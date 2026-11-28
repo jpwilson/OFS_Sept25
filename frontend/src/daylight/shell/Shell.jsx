@@ -3,7 +3,8 @@
 // people search, the bell, a solid "New story" button and the avatar menu.
 // Phone: a 52px top bar (wordmark, search, bell) and a bottom tab bar (Stories, Map, New,
 // Family, You) with safe-area padding. Pages hide parts of it with useChrome().
-// It mounts the existing WelcomeModal, TrialBanner, Footer and FeedbackWidget unchanged,
+// It mounts the existing WelcomeModal, TrialBanner and FeedbackWidget unchanged, draws a
+// small footer of its own,
 // and keeps the demo-account banner and the open-ai-create event from Layout and Header.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
@@ -11,7 +12,6 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import TrialBanner from '../../components/TrialBanner.jsx'
 import WelcomeModal from '../../components/WelcomeModal.jsx'
 import FeedbackWidget from '../../components/FeedbackWidget.jsx'
-import Footer from '../../components/Footer.jsx'
 import { Root } from '../ui/Root.jsx'
 import { Button } from '../ui/Button.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
@@ -24,6 +24,7 @@ import { useNotificationCounts } from '../lib/data.js'
 import { useDesktop } from '../lib/capability.js'
 import { useStoryChrome } from '../../landing/pages/chrome.js'
 import { Pin } from '../../landing/close/Wordmark.jsx'
+import { biz } from '../../landing/content/business.js'
 import { ChromeContext, STORIES_RESELECT } from './chrome.js'
 import { NewChoices, NewSheet } from './NewMenu.jsx'
 import { SearchSheet } from './SearchSheet.jsx'
@@ -109,6 +110,49 @@ function MoreBelow() {
     <div ref={ref} className={s.moreBelow} data-on={more || undefined} aria-hidden="true">
       <Icon name="chevron-down" size={20} />
     </div>
+  )
+}
+
+// The footer's links: a member's (no Pricing for someone who already pays) and a visitor's.
+// Every one is a page that exists; nothing points at an account we do not run.
+const MEMBER_LINKS = [
+  { to: '/blog', label: "What's new" },
+  { to: '/faq', label: 'FAQ' },
+  { to: '/privacy', label: 'Privacy Policy' },
+  { to: '/terms', label: 'Terms of Service' },
+  { to: '/contact', label: 'Contact' },
+]
+const VISITOR_LINKS = [
+  { to: '/', label: 'Home' },
+  { to: '/pricing', label: 'Pricing' },
+  { to: '/faq', label: 'FAQ' },
+  { to: '/privacy', label: 'Privacy Policy' },
+  { to: '/terms', label: 'Terms of Service' },
+  { to: '/contact', label: 'Contact' },
+]
+
+/** The app's footer in the new look: one row of links and the copyright, under every app page. */
+function AppFooter({ member }) {
+  return (
+    <footer className={s.appFooter} data-ui="app-footer">
+      <div className={s.appFooterInner}>
+        <nav aria-label="Footer">
+          <ul className={s.footLinks}>
+            {(member ? MEMBER_LINKS : VISITOR_LINKS).map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className={s.footLink}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className={s.footSmall}>
+          <Pin className={s.footPin} />
+          {biz('copyright')}
+        </p>
+      </div>
+    </footer>
   )
 }
 
@@ -289,7 +333,7 @@ export default function Shell({ override }) {
 
         {chrome.footer && !marketing && (
           <div className={s.footer}>
-            <Footer />
+            <AppFooter member={!!user || (authLoading && sessionHint())} />
           </div>
         )}
         {visitor ? null : (

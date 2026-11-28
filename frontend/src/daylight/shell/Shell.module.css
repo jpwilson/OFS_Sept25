@@ -207,16 +207,15 @@
   height: calc(var(--a-tab-h) + var(--a-safe-bottom));
 }
 /* From 769px the classic help button floats in the bottom-right corner (20px in, 44px wide):
-   at the end of a page it lay over the footer's last row (the social links). The footer
-   clears it. */
+   at the end of a page it lay over the footer's last row. The footer clears it. */
 @media (min-width: 769px) {
   .footer > :first-child {
     padding-bottom: 84px;
   }
 }
 /* A phone story brings its own bottom bar in place of the tab bar (66px: 52px row, 6px above
-   and below, the 2px keyline) and no spacer comes with it: the footer's last row (the social
-   links) lay under that bar at the end of the page. The footer clears it instead. */
+   and below, the 2px keyline) and no spacer comes with it: the footer's last row lay under
+   that bar at the end of the page. The footer clears it instead. */
 @media (max-width: 899px) {
   :global(html.ofsa-on):has([data-ui='story-bottombar']) .footer > :first-child {
     padding-bottom: calc(32px + 66px + var(--a-safe-bottom));
@@ -348,4 +347,54 @@
 }
 .moreBelow[data-on] {
   opacity: 1;
+}
+
+/* ---------------------------------------------------------------- footer
+   The app's own small footer (the classic site footer, with its Explore / Learn / Support
+   columns and social icons, no longer comes under the new look). */
+.appFooter {
+  background: var(--a-white);
+  border-top: var(--a-keyline);
+}
+.appFooterInner {
+  max-width: var(--a-max);
+  margin: 0 auto;
+  padding: 14px var(--a-gutter) 24px;
+  display: grid;
+  gap: 6px;
+}
+.footLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--a-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footSmall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--a-mute);
+}
+.footPin {
+  --l-zest: var(--a-zest);
+  height: 22px;
+  width: auto;
+  flex: none;
 }
