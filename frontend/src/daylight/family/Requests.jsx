@@ -146,7 +146,7 @@ export function RequestsSheet({ open, onClose, fam, canWrite }) {
             <p className={s.empty}>Everyone you asked has answered.</p>
           )}
         </section>
-        <Link to="/notifications" className={s.more}>
+        <Link to="/notifications?tab=tags" className={s.more} data-ui="tag-requests-link">
           Requests about your tags <Icon name="chevron-right" size={16} />
         </Link>
       </div>

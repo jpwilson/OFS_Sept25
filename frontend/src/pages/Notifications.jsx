@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import apiService from '../services/api'
@@ -10,7 +10,12 @@ export default function Notifications() {
   const navigate = useNavigate()
   const { showToast } = useToast()
 
-  const [activeTab, setActiveTab] = useState('follows') // 'follows', 'tags', 'relationships'
+  // a link can open a tab: /notifications?tab=tags (the family tree's "Requests about your tags")
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab')
+    return ['follows', 'tags', 'relationships'].includes(tab) ? tab : 'follows'
+  }) // 'follows', 'tags', 'relationships'
   const [loading, setLoading] = useState(true)
 
   // Follow state

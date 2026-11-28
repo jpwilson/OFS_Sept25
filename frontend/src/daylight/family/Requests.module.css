@@ -140,7 +140,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 22px;
+  min-height: var(--a-target);
+  margin-top: 12px;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

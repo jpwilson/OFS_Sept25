@@ -120,7 +120,7 @@ export default function FamilyPage() {
     { divider: true },
     { label: 'Tags', to: '/tags', icon: 'user', note: 'People without an account, and pets' },
     { label: 'Sharing and groups', to: '/groups', icon: 'people' },
-    { label: 'Requests about your tags', to: '/notifications', icon: 'bell' },
+    { label: 'Requests about your tags', to: '/notifications?tab=tags', icon: 'bell' },
   ]
   const more = (
     <Menu
