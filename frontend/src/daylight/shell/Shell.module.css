@@ -204,7 +204,8 @@
 }
 .tabSpacer {
   flex: none;
-  height: calc(var(--a-tab-h) + var(--a-safe-bottom));
+  /* and the "Get the OFS app" dock's height while it sits on the tab bar */
+  height: calc(var(--a-tab-h) + var(--a-safe-bottom) + var(--ofsa-dock-h, 0px));
 }
 /* From 769px the classic help button floats in the bottom-right corner (20px in, 44px wide):
    at the end of a page it lay over the footer's last row. The footer clears it. */
@@ -397,4 +398,71 @@
   height: 22px;
   width: auto;
   flex: none;
+}
+
+/* ---------------------------------------------------------------- "Get the OFS app"
+   Solid and docked. On a phone it sits on the tab bar, under the raised New disc (which pokes
+   into its bottom padding, as it pokes into the page), and the page keeps room for it: the
+   tab spacer above and every page's --a-bottom-clear grow by its height. On a desktop it is a
+   strip under the top bar. Sheets, dialogs and the photo viewer all cover it. */
+.dock {
+  background: var(--a-white);
+  color: var(--a-ink);
+}
+.dockTabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--a-tab-h) + var(--a-safe-bottom));
+  z-index: calc(var(--a-z-bar) - 1);
+  border-top: var(--a-keyline);
+  padding: 10px max(var(--a-gutter), var(--a-safe-right)) 22px max(var(--a-gutter), var(--a-safe-left));
+}
+.dockTop {
+  border-bottom: var(--a-keyline);
+  padding: 10px var(--a-gutter);
+}
+.dockInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: var(--a-max);
+  margin: 0 auto;
+}
+.dockIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 2px solid var(--a-ink);
+}
+.dockText {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.dockTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.dockSteps {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.dockShare {
+  display: inline-block;
+  vertical-align: -3px;
+}
+.dockActs {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 899px) {
+  :global(html[data-ofsa-dock] .ofsa) {
+    --a-bottom-clear: calc(var(--a-tab-h) + var(--a-safe-bottom) + var(--ofsa-dock-h, 0px));
+  }
 }

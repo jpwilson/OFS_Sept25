@@ -4,7 +4,7 @@
 // Phone: a 52px top bar (wordmark, search, bell) and a bottom tab bar (Stories, Map, New,
 // Family, You) with safe-area padding. Pages hide parts of it with useChrome().
 // It mounts the existing WelcomeModal, TrialBanner and FeedbackWidget unchanged, draws a
-// small footer of its own,
+// small footer and the "Get the OFS app" prompt in the new look (InstallDock),
 // and keeps the demo-account banner and the open-ai-create event from Layout and Header.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import TrialBanner from '../../components/TrialBanner.jsx'
 import WelcomeModal from '../../components/WelcomeModal.jsx'
 import FeedbackWidget from '../../components/FeedbackWidget.jsx'
+import { InstallSteps, dismissInstall, installNow, useInstall, useInstallHost } from '../../components/InstallPrompt.jsx'
 import { Root } from '../ui/Root.jsx'
 import { Button } from '../ui/Button.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
@@ -156,6 +157,60 @@ function AppFooter({ member }) {
   )
 }
 
+/**
+ * "Get the OFS app", docked: on a phone it sits on the tab bar, solid, and the page keeps room
+ * for it at its foot (the tab spacer and --a-bottom-clear grow by its height), so it never
+ * covers what someone is reading; on a desktop it is a strip under the top bar. Only on the
+ * signed-in app's own pages: the shell decides where it may show.
+ */
+function InstallDock({ place }) {
+  const st = useInstall()
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || place !== 'tabs') return
+    const html = document.documentElement
+    const put = () => html.style.setProperty('--ofsa-dock-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    put()
+    html.setAttribute('data-ofsa-dock', '')
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
+    ro?.observe(el)
+    return () => {
+      ro?.disconnect()
+      html.removeAttribute('data-ofsa-dock')
+      html.style.removeProperty('--ofsa-dock-h')
+    }
+  }, [place, st.open])
+  // asked for from the menu while far down a page: bring the desktop strip into view
+  useEffect(() => {
+    if (st.open && st.via === 'menu' && place === 'top') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [st.open, st.via, place])
+  if (!st.open) return null
+  return (
+    <div ref={ref} className={place === 'tabs' ? `${s.dock} ${s.dockTabs}` : `${s.dock} ${s.dockTop}`} role="region" aria-label="Get the OFS app" data-ui="install-dock">
+      <div className={s.dockInner}>
+        <img src="/icons/icon-192x192.png" alt="" width="40" height="40" className={s.dockIcon} />
+        <div className={s.dockText}>
+          <p className={s.dockTitle}>Get the OFS app</p>
+          <p className={s.dockSteps}>
+            <InstallSteps platform={st.platform} canInstall={st.canInstall} className={s.dockShare} />
+          </p>
+        </div>
+        <div className={s.dockActs}>
+          {st.canInstall ? (
+            <Button onClick={installNow} busy={st.installing}>
+              Install
+            </Button>
+          ) : null}
+          <Button variant="ghost" onClick={dismissInstall}>
+            {st.canInstall ? 'Not now' : 'Got it'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Wordmark({ to }) {
   return (
     <Link to={to} className={s.wordmark} aria-label="Our Family Socials, home">
@@ -180,6 +235,7 @@ export default function Shell({ override }) {
   }, [loc.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const desktop = useDesktop()
   const counts = useNotificationCounts()
+  useInstallHost()
   const [sheet, setSheet] = useState(null) // 'new' | 'search' | 'you' | 'family' | null
 
   // pages push overrides (useChrome); the latest wins
@@ -233,6 +289,10 @@ export default function Shell({ override }) {
   const visitor = marketing && !user && !(authLoading && sessionHint())
   // the frame's footer offers Log in and Start free: a member does not need them
   const member = marketing && !!user
+  // "Get the OFS app": inside the signed-in app only, never on a marketing page. On a phone it
+  // docks on the tab bar (a page with its own bars, such as a phone story, shows it once the
+  // member is back on a tabbed page); on a desktop it is a strip under the top bar.
+  const dock = !user || marketing ? null : showTabs ? 'tabs' : desktop && chrome.topBar ? 'top' : null
   useLayoutEffect(() => {
     if (!member) return
     document.documentElement.classList.add('ofsa-member-page')
@@ -327,6 +387,8 @@ export default function Shell({ override }) {
           </header>
         )}
 
+        {dock === 'top' ? <InstallDock place="top" /> : null}
+
         <main id="ofsa-main" tabIndex={-1} className={loc.pathname === '/billing' ? `${s.main} ${light.billing}` : s.main}>
           {override || <Outlet />}
         </main>
@@ -342,6 +404,7 @@ export default function Shell({ override }) {
           </div>
         )}
         {showTabs ? <div className={s.tabSpacer} aria-hidden="true" /> : null}
+        {dock === 'tabs' ? <InstallDock place="tabs" /> : null}
 
         {showTabs && (
           <nav className={s.tabs} aria-label="Main" data-ui="tabbar">
