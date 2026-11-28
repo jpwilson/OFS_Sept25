@@ -21,11 +21,16 @@
   padding-inline: 14px;
   pointer-events: none;
 }
-.grow {
-  flex: 1;
+.zoom {
+  margin-left: auto;
 }
 .moreSide .ctl {
   padding: 0 10px;
+}
+@media (max-width: 389px) {
+  .both .moreLabel {
+    display: none;
+  }
 }
 .controlsInner {
   pointer-events: auto;

@@ -25,7 +25,7 @@ const BAR_DOWN = 0.62 // descent bars, as a share of the row gap
 const BAR_INTO = 0.56 // the lines into you and your partner
 const BAR_SIBS = 0.38 // a sibling bar with no parents, above the row
 const LANE = 10
-const TOP_CLEAR = 40 // px above the highest tray: the controls' half that hangs inside the frame
+const CONTROLS_HANG = 30 // px: how far the zoom controls on the frame's top edge reach into it, with room
 
 export function sizeFor(width) {
   if (width < 600) return 'compact'
@@ -35,19 +35,21 @@ export function sizeFor(width) {
 
 const MIN_FACE = 40 // px: the smallest face (a child's, or one in a tray) stays a tap target
 const MIN_WORD = 7 // px: relation words stay readable
+/** The smallest zoom that keeps faces of 40px and relation words of 7px, for a size's metrics. */
+export function zoomFloor(M = {}) {
+  return Math.max(0.3, MIN_FACE / ((M.face || 80) * KID), MIN_WORD / (M.label || 12))
+}
 /**
  * How far the tree zooms, for a frame frameW px wide: {fit, min, open}.
- * min: Whole tree fits the frame, but never smaller than legible (faces of 40px, words of 7px);
- * past that the frame pans. open: the fit when the words stay at 10px or more (0.85 on a
- * phone, 0.83 on an iPad, 0.77 on a wide frame), else 1.
+ * min: Whole tree fits the frame, but never smaller than legible (zoomFloor); past that the
+ * frame pans. open: the fit when the words stay at 10px or more (0.85 on a phone, 0.83 on an
+ * iPad, 0.77 on a wide frame), else 1.
  */
 export function zoomLimits(g, frameW) {
   const M = g.metrics || {}
-  const face = (M.face || 80) * KID
   const label = M.label || 12
   const fit = frameW && g.width ? frameW / g.width : 1
-  const floor = Math.max(0.3, MIN_FACE / face, MIN_WORD / label)
-  const min = Math.min(1, Math.max(floor, fit))
+  const min = Math.min(1, Math.max(zoomFloor(M), fit))
   const legible = Math.min(0.85, 10 / label)
   const open = fit >= legible ? Math.min(1, fit) : 1
   return { fit, min, open }
@@ -344,7 +346,8 @@ export function layout(s, { size = 'wide', trayMax } = {}) {
   // the first row's line; a tray there (its caption above its faces) keeps clear of the frame's
   // top edge, where the zoom controls sit (TreeView), even zoomed out to the floor
   const trayInTop = trays.some(({ t }) => t.row === rowsUsed[0])
-  const top = Math.max(M.face / 2 + Math.round(M.face * 0.42) + captionH, trayInTop ? trayFace / 2 + captionH + 16 + TOP_CLEAR : 0)
+  const trayClear = Math.ceil(CONTROLS_HANG / zoomFloor(M))
+  const top = Math.max(M.face / 2 + Math.round(M.face * 0.42) + captionH, trayInTop ? trayFace / 2 + captionH + 16 + trayClear : 0)
   const labelBelow = Math.round(M.name * 1.05 + M.label * 1.5 + 14)
   // what each row holds, and how far it reaches above and below the row's line
   const items = new Map()

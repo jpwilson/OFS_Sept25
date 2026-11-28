@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { arrange } from './arrange.js'
-import { layout, sizeFor, elbow, SIZES, zoomLimits } from './layout.js'
+import { layout, sizeFor, elbow, SIZES, zoomFloor, zoomLimits } from './layout.js'
 import { HARTLEYS, LARGE, MEMBER_DETAILS, viewOf, truthLinks } from './fixtures.js'
 
 const view = (truth, who, links = false) => {
@@ -231,12 +231,14 @@ test('Whole tree stops at a legible size; the tree opens at 1 unless the fit kee
   assert.deepEqual(zoomLimits({ width: 300, metrics: SIZES.compact }, 365).min, 1)
 })
 
-test('nothing in the tree sits under the controls on the frame\'s top edge', () => {
+test("nothing in the tree sits under the controls on the frame's top edge, even zoomed out to the floor", () => {
   for (const [truth, who, links] of ALL) {
     for (const size of ['compact', 'regular', 'wide']) {
       const g = layout(arrange(view(truth, who, links)), { size })
-      const highest = Math.min(...g.nodes.map((n) => n.y - n.d / 2), ...g.trays.map((t) => t.y))
-      assert.ok(highest >= 40, `${who} ${size}${links ? ' links' : ''}: the top is ${highest}px from the edge`)
+      const highest = Math.min(...g.nodes.map((n) => n.y - n.d / 2), ...g.trays.map((t) => t.y), g.add.y - g.add.d / 2)
+      const z = zoomFloor(g.metrics)
+      // the controls reach 27px into the frame (half of a 54px pill); 30 leaves room
+      assert.ok(highest * z >= 30 - 0.5, `${who} ${size}${links ? ' links' : ''}: the top is ${(highest * z).toFixed(1)}px from the edge at zoom ${z.toFixed(2)}`)
     }
   }
 })
