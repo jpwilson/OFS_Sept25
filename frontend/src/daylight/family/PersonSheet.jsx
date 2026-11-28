@@ -297,7 +297,8 @@ function ToYou({ p, you, structure }) {
     const n = structure.count - 1
     return (
       <Block title="Your family" ui="person-to-you">
-        <p>{n ? `${n} ${n === 1 ? 'person is' : 'people are'} in your family tree.` : 'Add the people you love and they join you here.'}</p>
+        {/* the same count as the band's "10 people": you, and everyone with you */}
+        <p>{n ? `You and ${n} ${n === 1 ? 'other' : 'others'} make up your family tree.` : 'Add the people you love and they join you here.'}</p>
       </Block>
     )
   }
