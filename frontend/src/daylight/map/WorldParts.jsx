@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { imageSrc } from '../lib/data.js'
 import { dateRange, plural, shortPlace } from '../lib/format.js'
 import { prefersReducedMotion } from '../lib/capability.js'
-import { CATEGORY_WASH } from '../styles/tokens.js'
+import { categoryInfo } from '../feed/query.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Chip } from '../ui/Chip.jsx'
 import { Icon } from '../ui/Icon.jsx'
@@ -66,8 +66,8 @@ export function WorldFilters({ filters, facets, onChange, compact }) {
           <legend className="a-label">Kind</legend>
           <div className={s.chips}>
             {facets.cats.map((c) => (
-              <Chip key={c.name} size="sm" dot wash={CATEGORY_WASH[c.name] || 'tide'} selected={filters.cat === c.name} onClick={() => onChange('cat', filters.cat === c.name ? null : c.name)}>
-                {c.name}
+              <Chip key={c.name} size="sm" dot wash={categoryInfo(c.name).wash} selected={filters.cat === c.name} onClick={() => onChange('cat', filters.cat === c.name ? null : c.name)}>
+                {categoryInfo(c.name).label}
               </Chip>
             ))}
           </div>

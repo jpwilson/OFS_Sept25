@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dateRange, readTime, shortPlace } from '../lib/format.js'
 import { imageSrc, imageSrcSet } from '../lib/data.js'
-import { CATEGORY_WASH } from '../styles/tokens.js'
+import { categoryInfo } from '../feed/query.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
@@ -33,7 +33,7 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
   const audience = audienceWords(event.privacy_level, first, isAuthor)
   const tags = visibleTags(extras?.tags, isAuthor)
   const commentsN = extras?.comments?.length || 0
-  const wash = CATEGORY_WASH[event.category]
+  const cat = categoryInfo(event.category) // the feed's name and colour for it
   const draft = event.is_published === false
   const cover = event.cover_image_url
   const desktop = useDesktop()
@@ -56,9 +56,9 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
       <div className={s.text}>
         <p className={s.eyebrow}>
           {event.category ? (
-            <span className={s.cat} data-wash={wash}>
+            <span className={s.cat} data-wash={cat.wash}>
               <span className={s.catDot} aria-hidden="true" />
-              {event.category}
+              {cat.label}
             </span>
           ) : null}
           {draft ? <span className={s.draft}>Draft</span> : null}

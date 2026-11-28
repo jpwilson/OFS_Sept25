@@ -2,6 +2,7 @@
 // "People I follow and me", because the feed lists every member's non-private stories.
 // Filters live in the query string (who, person, cat, year), so Back keeps them.
 import { parseBackendDate } from '../lib/format.js'
+import { categoryInfo } from '../feed/query.js'
 
 export const SCOPES = [
   { value: 'following', label: 'People I follow and me', short: 'People I follow and me' },
@@ -72,11 +73,11 @@ export function facets(scoped, faceFor) {
 
 export const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || ''
 
-/** "People I follow and me", or what narrows it: "Tom · Vacation · 2026". */
+/** "People I follow and me", or what narrows it: "Tom · Vacations · 2026". */
 export function filterSummary(f, faceFor) {
   const bits = []
   if (f.person) bits.push(firstName(faceFor?.(f.person)?.name) || f.person)
-  if (f.cat) bits.push(f.cat)
+  if (f.cat) bits.push(categoryInfo(f.cat).label)
   if (f.year) bits.push(String(f.year))
   if (bits.length) return bits.join(' · ')
   return SCOPES.find((s) => s.value === f.who).short
