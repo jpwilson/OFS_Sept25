@@ -158,7 +158,7 @@ export default function StoryPage({ isShareMode = false }) {
           action={
             <>
               <Button onClick={story.reload} icon="swap">Try again</Button>
-              {!isShareMode ? <Button variant="ghost" to="/feed">Back to stories</Button> : null}
+              {isShareMode ? null : user ? <Button variant="ghost" to="/feed">Back to stories</Button> : <Button variant="ghost" to="/">Go to the home page</Button>}
             </>
           }
         />

@@ -50,7 +50,15 @@ export default function PrivacyBlock({ error, user, faceFor, share }) {
       <Button to="/login" size="lg" variant="ghost">Log in</Button>
     </>
   )
-  const back = <Button to="/feed" size="lg" variant={kind === 'missing' || kind === 'private' ? 'solid' : 'ghost'} icon="arrow-left">Back to stories</Button>
+  // a member goes back to their stories; a visitor (no feed to go back to) goes home, or logs in
+  const back = user ? (
+    <Button to="/feed" size="lg" variant={kind === 'missing' || kind === 'private' ? 'solid' : 'ghost'} icon="arrow-left">Back to stories</Button>
+  ) : (
+    <>
+      <Button to="/" size="lg" icon="arrow-left">Go to the home page</Button>
+      <Button to="/login" size="lg" variant="ghost">Log in</Button>
+    </>
+  )
 
   const v = {
     signin: {
