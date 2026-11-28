@@ -114,6 +114,8 @@
 }
 .composerReply {
   margin-top: 12px;
+  /* brought into view clear of the story's bottom bar (the tab bar's height) */
+  scroll-margin-bottom: calc(var(--a-bottom-clear, 0px) + 16px);
 }
 .box {
   flex: 1;
