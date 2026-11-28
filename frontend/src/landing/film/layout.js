@@ -137,8 +137,9 @@ export const HERO = {
   /** How close the camera is at each step: the household alone is large, then it eases back as the group grows. */
   camera: {
     d: { private: 1.12, close: 1, followers: 1, custom: 1, public: 0.96 },
-    // on a phone the sub line shares the first screen, so the household starts a little smaller
-    m: { private: 0.84, close: 1, followers: 1, custom: 1, public: 0.97 },
+    // on a phone the sub line shares the first screen, so the household starts a little smaller; for
+    // Public it eases further back, so the strangers' heads stay under the big word
+    m: { private: 0.84, close: 1, followers: 1, custom: 1, public: 0.82 },
   },
   crowd: {
     ruth: {
@@ -216,7 +217,8 @@ export const HERO = {
     { id: 'ui-card-year', d: { x: 61, y: 9.5, w: 20, r: -4 }, m: null, t: { x: 21, y: 5.5, w: 13, r: -4 } },
   ],
   anyone: [
-    { d: { x: -64, y: 45, w: 22 }, m: { x: -12.6, y: 34.6, w: 20 } },
+    // on a phone: under the big word, never across it (an upright tablet keeps its own place)
+    { d: { x: -64, y: 45, w: 22 }, m: { x: -12.6, y: 29, w: 20 }, t: { x: -14.49, y: 39.79, w: 23 } },
     { d: { x: 65, y: 45, w: 22 }, m: null },
   ],
 }
@@ -236,7 +238,7 @@ for (const p of Object.values(HERO.crowd)) {
   p.c.t = up(p.c.m)
 }
 HERO.strangers.forEach((p) => (p.t = up(p.m)))
-HERO.anyone.forEach((p) => (p.t = up(p.m)))
+HERO.anyone.forEach((p) => (p.t = p.t || up(p.m)))
 HERO.camera.t = { private: 1, close: 1, followers: 1, custom: 1, public: 0.97 }
 
 // ---------------------------------------------------------------------------------------
