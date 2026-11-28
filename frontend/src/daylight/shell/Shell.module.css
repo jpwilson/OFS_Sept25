@@ -326,3 +326,26 @@
 .tabNew:active .newDisc {
   transform: translateY(1px);
 }
+
+/* ---------------------------------------------------------------- the You sheet
+   Ten rows: on a short phone the last ones (Admin, Log out) are below the fold. While they are,
+   a fade and a chevron sit at the foot of the list, over the rows, and let taps through. At the
+   end of the list the fade is gone, so the last row shows whole. */
+.moreBelow {
+  position: sticky;
+  bottom: 0;
+  height: 44px;
+  margin: -44px -20px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--a-white) 75%);
+  color: var(--a-ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--a-dur) var(--a-ease);
+}
+.moreBelow[data-on] {
+  opacity: 1;
+}

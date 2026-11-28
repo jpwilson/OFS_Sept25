@@ -5,7 +5,7 @@
 // Family, You) with safe-area padding. Pages hide parts of it with useChrome().
 // It mounts the existing WelcomeModal, TrialBanner, Footer and FeedbackWidget unchanged,
 // and keeps the demo-account banner and the open-ai-create event from Layout and Header.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import TrialBanner from '../../components/TrialBanner.jsx'
@@ -56,7 +56,7 @@ function youItems({ user, isSuperuser, navigate, logout }) {
     isInstalledPWA()
       ? { label: 'Install the app (FAQ)', to: '/faq', icon: 'download' }
       : { label: 'Install the app', icon: 'download', onClick: () => window.dispatchEvent(new Event('show-install-prompt')) },
-    isSuperuser ? { label: 'Admin', to: '/admin', icon: 'settings' } : null,
+    isSuperuser ? { label: 'Admin', to: '/admin', icon: 'lock' } : null,
     { divider: true },
     // "Use the previous look" was removed for the production release; ?look=classic still
     // works (lib/look.js) and a page that fails offers it (seam/shared.jsx).
@@ -82,6 +82,34 @@ function sessionHint() {
     return false
   }
   return false
+}
+
+/**
+ * A fade with a chevron at the foot of a sheet's list while more of it is below the fold (the
+ * You sheet on a short phone: Admin and Log out). Gone once the list reaches its end. Sits in
+ * the sheet's scrolling body, so it follows that body's scroll.
+ */
+function MoreBelow() {
+  const ref = useRef(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const scroller = ref.current?.parentElement
+    if (!scroller) return
+    const check = () => setMore(scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 8)
+    check()
+    scroller.addEventListener('scroll', check, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+    ro?.observe(scroller)
+    return () => {
+      scroller.removeEventListener('scroll', check)
+      ro?.disconnect()
+    }
+  }, [])
+  return (
+    <div ref={ref} className={s.moreBelow} data-on={more || undefined} aria-hidden="true">
+      <Icon name="chevron-down" size={20} />
+    </div>
+  )
 }
 
 function Wordmark({ to }) {
@@ -309,6 +337,7 @@ export default function Shell({ override }) {
             </Sheet>
             <Sheet open={sheet === 'you'} onClose={() => setSheet(null)} title={user.full_name || user.username} wash="zest">
               <MenuList items={you} onDone={() => setSheet(null)} />
+              <MoreBelow />
             </Sheet>
           </>
         ) : null}
