@@ -5,7 +5,8 @@
 // from your tree. Someone you asked: Withdraw. A tag profile: its page, Edit, and links to your
 // other relatives. You: your profile, and your birthday.
 // Modes replace the body below the face: view, edit (a tag), link (a tag), write (a note or a
-// history entry), birthday (your own).
+// history entry), birthday (your own). The mode is in the URL (FamilyPage), so Back returns to
+// the card.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button.jsx'
@@ -41,10 +42,10 @@ function lifeLines(p, you) {
   return [bornLine(r.other_user_birth_date, 'day', r.other_user_birthplace)].filter(Boolean)
 }
 
-/** <PersonSheet open id structure fam onClose canWrite /> */
-export default function PersonSheet({ open, id, structure, fam, onClose, canWrite }) {
+/** <PersonSheet open id structure fam onClose canWrite mode onMode(mode) /> */
+export default function PersonSheet({ open, id, structure, fam, onClose, canWrite, mode = 'view', onMode }) {
   const p = id ? structure?.people.get(id) : null
-  const [mode, setModeRaw] = useState('view') // view | edit | link | write | birthday
+  // mode: view | edit | link | write | birthday
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -55,18 +56,29 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
   const [reveal, setReveal] = useState(0) // back from writing: show the notes again, not the top
   const hero = useRef(null)
   useEffect(() => {
-    setModeRaw('view')
     setError('')
     setNote('')
     setNotesTab(null)
+    setReveal(0) // the next person's sheet opens at its top
   }, [id])
-  // a mode replaces the body below the face: start it from the top
   const setMode = (m) => {
-    setModeRaw(m)
-    requestAnimationFrame(() => hero.current?.scrollIntoView({ block: 'start' }))
+    onMode?.(m)
   }
+  // a mode replaces the body below the face: start it from the top. The note composer brings
+  // its own words into view; back from writing, the notes show again rather than the top.
+  const lastMode = useRef(mode)
+  useEffect(() => {
+    const was = lastMode.current
+    lastMode.current = mode
+    if (was === mode || mode === 'write') return undefined
+    if (mode === 'view' && was === 'write') {
+      if (open) setReveal((r) => r + 1) // not when the sheet closed from the composer
+      return undefined
+    }
+    const f = requestAnimationFrame(() => hero.current?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(f)
+  }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
-    setModeRaw('view')
     setError('')
     setNote('')
     onClose()
@@ -119,7 +131,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         ) : null}
       </div>
 
-      {mode === 'edit' && p.kind === 'tag' ? (
+      {mode === 'edit' && p.kind === 'tag' && canWrite ? (
         <TagForm
           id="tag-edit"
           initial={{
@@ -133,29 +145,29 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
           submitLabel="Save"
           busy={busy}
           error={error}
+          onCancel={() => { setError(''); setMode('view') }}
           onSubmit={(v) => run(async () => {
             await fam.actions.updateTag(p.tagId, v)
             setMode('view')
           })}
         />
-      ) : mode === 'write' && p.status !== 'asked' ? (
+      ) : mode === 'write' && p.status !== 'asked' && canWrite ? (
         <NoteComposer
           key={writing.note?.id || 'new'}
           p={p}
           you={you}
           editing={writing.note}
           kind={writing.kind}
-          onCancel={() => { setModeRaw('view'); setReveal((r) => r + 1) }}
+          onCancel={() => setMode('view')}
           onSaved={(n) => {
             setNotesTab(n.kind)
             setNote(writing.note ? 'Saved.' : n.kind === 'history' ? `Added to ${you ? 'your' : possessive(first)} history.` : 'Your note is saved.')
-            setModeRaw('view')
-            setReveal((r) => r + 1)
+            setMode('view')
           }}
         />
-      ) : mode === 'birthday' && you ? (
+      ) : mode === 'birthday' && you && canWrite ? (
         <BirthdayForm fam={fam} onCancel={() => setMode('view')} onDone={(msg) => { setNote(msg); setMode('view') }} />
-      ) : mode === 'link' && p.kind === 'tag' ? (
+      ) : mode === 'link' && p.kind === 'tag' && canWrite ? (
         <LinkForm p={p} structure={structure} busy={busy} error={error} onCancel={() => setMode('view')} onLink={(userId, w, who) => run(async () => {
           const r = await fam.actions.linkTag(p.tagId, userId, w)
           setNote(r.pending ? `${who} confirms, then the link shows in your tree.` : `${first} is now ${possessive(who)} ${w}.`)

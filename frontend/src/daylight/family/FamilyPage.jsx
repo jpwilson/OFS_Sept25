@@ -3,9 +3,10 @@
 // Phone: the lime band (title, count, More), requests when someone has asked, a toolbar
 // (Tree | List, Waiting for N, Add), the tree in its frame, Friends and more. iPad puts the
 // toolbar in the band's row; desktop adds Save image. Every sheet is in the URL, so Back
-// closes it: ?person=u:2, ?person=t:41, ?add=1 (?add=tag), ?requests=1, ?tray=cousins.
+// closes it: ?person=u:2, ?person=t:41, ?add=1 (?add=tag), ?requests=1, ?tray=cousins. A person
+// sheet's form is in the URL too (&mode=edit|link|write|birthday), so Back returns to the card.
 // Data through useFamily (lib/http.js underneath: a failure shows an honest error with Retry).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useDesktop, useMedia } from '../lib/capability.js'
@@ -32,7 +33,7 @@ import { countLine } from './words.js'
 import sh from './Sheets.module.css'
 import s from './FamilyPage.module.css'
 
-const SHEETS = ['person', 'add', 'requests', 'tray']
+const SHEETS = ['person', 'add', 'requests', 'tray', 'mode']
 const VIEWS = [
   { value: 'tree', label: 'Tree', icon: 'family' },
   { value: 'list', label: 'List', icon: 'menu' },
@@ -73,6 +74,10 @@ export default function FamilyPage() {
   const view = sp.get('view') === 'list' ? 'list' : 'tree'
 
   // ---- sheets live in the URL
+  // what the URL says now: a sheet's actions close it or leave its form after an await, by when
+  // Back may have moved on (so never go back a step too many, out of the page)
+  const here = useRef(null)
+  here.current = { sp, state: loc.state }
   const openSheet = (key, value) => {
     const next = new URLSearchParams(sp)
     for (const k of SHEETS) next.delete(k)
@@ -80,9 +85,13 @@ export default function FamilyPage() {
     navigate({ search: `?${next}` }, { state: { sheet: (loc.state?.sheet || 0) + 1 } })
   }
   const closeSheet = () => {
-    if (loc.state?.sheet) navigate(-1)
+    const { sp: q, state } = here.current
+    if (!SHEETS.some((k) => q.has(k))) return // already closed
+    // a form pushed its own entry over the sheet's: close both when the sheet's was ours too
+    const back = state?.mode ? (state.sheet > 1 ? 2 : 0) : state?.sheet ? 1 : 0
+    if (back) navigate(-back)
     else {
-      const next = new URLSearchParams(sp)
+      const next = new URLSearchParams(q)
       for (const k of SHEETS) next.delete(k)
       setSp(next, { replace: true })
     }
@@ -92,6 +101,28 @@ export default function FamilyPage() {
     if (v === 'list') next.set('view', 'list')
     else next.delete('view')
     setSp(next, { replace: true })
+  }
+  // the person sheet's form: opening one pushes an entry (Back returns to the card); moving
+  // between forms replaces it; leaving it goes back over it
+  const sheetMode = sp.get('mode') || 'view'
+  const setSheetMode = (m) => {
+    const { sp: q, state } = here.current
+    const now = q.get('mode') || 'view'
+    if (m === now || !q.get('person')) return // already there, or the sheet has closed
+    const next = new URLSearchParams(q)
+    if (m === 'view') {
+      if (state?.mode) navigate(-1)
+      else {
+        next.delete('mode')
+        setSp(next, { replace: true })
+      }
+    } else if (now === 'view') {
+      next.set('mode', m)
+      navigate({ search: `?${next}` }, { state: { sheet: (state?.sheet || 0) + 1, mode: true } })
+    } else {
+      next.set('mode', m)
+      navigate({ search: `?${next}` }, { replace: true, state })
+    }
   }
   const [joined, setJoined] = useState('') // "Nico is in your tree.", after you confirm a request
   const personId = sp.get('person')
@@ -275,7 +306,16 @@ export default function FamilyPage() {
 
       {structure ? (
         <>
-          <PersonSheet open={!!personId && structure.people.has(personId)} id={personId} structure={structure} fam={fam} canWrite={canWrite} onClose={closeSheet} />
+          <PersonSheet
+            open={!!personId && structure.people.has(personId)}
+            id={personId}
+            structure={structure}
+            fam={fam}
+            canWrite={canWrite}
+            onClose={closeSheet}
+            mode={sheetMode}
+            onMode={setSheetMode}
+          />
           <AddSheet
             open={!!addStart && canWrite}
             start={addStart === 'tag' ? 'tag' : 'who'}
