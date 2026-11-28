@@ -403,7 +403,7 @@ export default function Billing() {
                 }}
                 style={{ marginTop: '12px', fontSize: '16px', padding: '14px 32px' }}
               >
-                Resubscribe
+                Choose a plan
               </button>
               <p className={styles.statusSubtext} style={{ marginTop: '8px' }}>
                 Enjoy all the benefits and share your life with your family.
@@ -422,7 +422,7 @@ export default function Billing() {
                 <div className={styles.planDetailRow}>
                   <span className={styles.planDetailLabel}>Plan</span>
                   <span className={styles.planDetailValue}>
-                    {isExpired ? 'Free (view-only)' :
+                    {isExpired ? 'Free to View' :
                      subscriptionTier === 'premium' ? 'Pro' : subscriptionTier}
                   </span>
                 </div>
@@ -569,13 +569,13 @@ export default function Billing() {
                 )}
 
                 <ul className={styles.features}>
-                  <li>Unlimited family events</li>
+                  <li>Create unlimited events</li>
                   <li>Photo and video uploads</li>
                   <li>Journey mapping</li>
-                  <li>Share events with anyone</li>
-                  <li>Timeline and map views</li>
                   <li>GPS extraction from photos</li>
                   <li>Privacy controls</li>
+                  <li>Rich text editor</li>
+                  <li>AI Create and Smart Import</li>
                 </ul>
 
                 <button
@@ -608,8 +608,11 @@ export default function Billing() {
 
                 <ul className={styles.features}>
                   <li>Everything in Pro</li>
-                  <li>Never pay again</li>
+                  <li>No recurring fees</li>
                   <li>All future updates</li>
+                  <li>Priority support</li>
+                  <li>Early access to features</li>
+                  <li>Best long-term value</li>
                 </ul>
 
                 <button
@@ -622,9 +625,6 @@ export default function Billing() {
               </div>
             </div>
 
-            <p className={styles.troubleshootNote}>
-              Having trouble with checkout? Try disabling ad blockers or use incognito mode.
-            </p>
           </div>
         )}
 
@@ -634,7 +634,7 @@ export default function Billing() {
 
           <div className={styles.faqItem}>
             <h3>What happens when my trial ends?</h3>
-            <p>You can still browse the feed, map, and timeline, but you won't be able to view event details or create new events until you subscribe.</p>
+            <p>Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription. Pick Pro or Lifetime whenever you are ready, and you are publishing again straight away.</p>
           </div>
 
           <div className={styles.faqItem}>
@@ -647,10 +647,6 @@ export default function Billing() {
             <p>We accept all major credit cards through our secure payment partner, Stripe.</p>
           </div>
 
-          <div className={styles.faqItem}>
-            <h3>Having trouble with checkout or promo codes?</h3>
-            <p>Ad blockers and browser extensions can sometimes interfere with our payment system. Try disabling them, using incognito/private mode, or switching to a different browser.</p>
-          </div>
         </div>
       </div>
     </div>
