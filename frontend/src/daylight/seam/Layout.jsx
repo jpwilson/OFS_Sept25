@@ -31,9 +31,11 @@ export default function Layout() {
   // A visitor on a page that needs an account goes to the sign-in page with the reason, and
   // comes back here after (docs/app/AUTH.md decision 7). The page itself never mounts, so it
   // cannot ask the server for anything first. With no stored session the answer is known at
-  // once; with one, wait for the account to load.
+  // once; with one, wait for the account to load. (The sample's ?only=ui and ?only=spike
+  // sheets replace every page, so they stay open signed out, as before.)
   const { user, loading: authLoading } = useAuth() || {}
-  const reason = !user ? signInReason(loc.pathname, loc.search) : null
+  const devSheet = (only === 'ui' && UiSheet) || (only === 'spike' && MapSpike)
+  const reason = !user && !devSheet ? signInReason(loc.pathname, loc.search) : null
   if (reason && (!authLoading || !hasStoredSession())) {
     return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search + loc.hash, message: reason }} />
   }
