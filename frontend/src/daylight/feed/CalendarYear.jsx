@@ -5,7 +5,8 @@
 // category colour. A day or a bar opens the story card (a centred card on desktop, a
 // bottom sheet on a phone). A month name zooms to that month. Arrow keys move day by day
 // (up and down by a week), Enter opens. ?year= and ?month= keep the place for Back.
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigationType } from 'react-router-dom'
 import { useDesktop } from '../lib/capability.js'
 import { imageSrc } from '../lib/data.js'
 import { dateRange, dayLabel, localDay, parseBackendDate, plural } from '../lib/format.js'
@@ -124,14 +125,14 @@ function MonthGrid({ year, m, model, big, todayKey, activeKey, onPick, onZoom, d
   const titleId = `cal-${year}-${m}`
   if (!big && empty && !desktop) {
     return (
-      <div className={s.emptyMonth} data-ui="cal-month-empty">
+      <div className={s.emptyMonth} data-ui="cal-month-empty" data-month={m}>
         <span className={s.emptyName}>{MONTHS[m]}</span>
         <span className="a-label a-mute">No stories</span>
       </div>
     )
   }
   return (
-    <section className={cx(s.month, big && s.big, empty && s.quiet)} aria-labelledby={titleId} data-ui="cal-month">
+    <section className={cx(s.month, big && s.big, empty && s.quiet)} aria-labelledby={titleId} data-ui="cal-month" data-month={m}>
       {big ? null : (
         <header className={s.monthHead}>
           <h3 id={titleId} className={s.monthName}>
@@ -232,6 +233,32 @@ export default function CalendarYear({ events, q, set, faceFor, onOpen, loadingA
     },
     [],
   )
+
+  // A phone lists the months from January down: open the year at its newest story (up to
+  // today), else at this month, not ten months back. Once, after every story has loaded (the
+  // months above would grow under it); Back and Forward keep their own place.
+  const navType = useNavigationType()
+  const opened = useRef(false)
+  const loadingNow = useRef(loadingAll)
+  loadingNow.current = loadingAll
+  useEffect(() => {
+    if (desktop || zoom != null || opened.current || loadingAll) return
+    // a frame later: the feed may only now start loading the rest
+    const id = requestAnimationFrame(() => {
+      if (opened.current || loadingNow.current) return
+      opened.current = true
+      if (navType === 'POP' && window.scrollY > 0) return
+      const now = new Date()
+      let m = 11
+      while (m >= 0 && !(models[m].count > 0 && models[m].first <= now)) m--
+      if (m < 0 && year === now.getFullYear()) m = now.getMonth()
+      const el = m > 0 ? ref.current?.querySelector(`[data-month="${m}"]`) : null
+      if (!el) return
+      const bar = parseFloat(getComputedStyle(el).getPropertyValue('--a-bar-h')) || 52
+      window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - bar - 12) })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [desktop, zoom, loadingAll, models, year, navType])
 
   const [pick, setPick] = useState(null)
   const picked = useMemo(() => {
