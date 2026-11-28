@@ -19,12 +19,13 @@ export const AUDIENCE_DEFAULT = fact('audienceDefault')
 
 /**
  * The hero's control: a native radio group styled as a segmented control with a sliding
- * thumb. Works before hydration (uncontrolled, default Followers): arrow keys move natively,
+ * thumb. Works before hydration (uncontrolled, default Followers, or defaultValue): arrow keys move natively,
  * and the state is readable in CSS from any ancestor, e.g.
  *   .scene:has([data-aud] input[value='close']:checked) .crowd { ... }
  * Each input also carries data-aud-name with the app's name.
  *
  * value / onChange(name): optional. Pass value to control it (an app name, 'Close Family').
+ * defaultValue: optional. The app name an uncontrolled switch starts on (default: the app's, Followers).
  * name: the radio group name; give each switch on the page its own.
  * label: the visible legend (default "WHO CAN OPEN THIS STORY"); hideLabel to visually hide it.
  * size: 'md' (default) | 'lg' (taller, larger type, wider).
@@ -32,7 +33,7 @@ export const AUDIENCE_DEFAULT = fact('audienceDefault')
  *   --l-aud-h (option height), --l-aud-fs (font size), --l-aud-pad (track padding),
  *   --l-aud-max (max width), --l-aud-opt-px (option side padding).
  */
-export function AudienceSwitch({ value, onChange, name = 'ofsl-audience', label = 'Who can open this story', hideLabel, size = 'md', className, style }) {
+export function AudienceSwitch({ value, defaultValue = AUDIENCE_DEFAULT, onChange, name = 'ofsl-audience', label = 'Who can open this story', hideLabel, size = 'md', className, style }) {
   const uid = useId()
   const controlled = value != null
   const handle = (e) => {
@@ -55,7 +56,7 @@ export function AudienceSwitch({ value, onChange, name = 'ofsl-audience', label 
                 name={name}
                 value={a.slug}
                 data-aud-name={a.name}
-                {...(controlled ? { checked: value === a.name, onChange: handle } : { defaultChecked: a.name === AUDIENCE_DEFAULT, onChange: handle })}
+                {...(controlled ? { checked: value === a.name, onChange: handle } : { defaultChecked: a.name === defaultValue, onChange: handle })}
               />
               <span className={s.text}>{a.name}</span>
             </label>

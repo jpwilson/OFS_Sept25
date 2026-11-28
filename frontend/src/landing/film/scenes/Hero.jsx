@@ -3,8 +3,8 @@
 // big word and the readout change with the people.
 //
 // Two drivers, one DOM. Pinned: the engine places everyone from the scroll and the switch
-// follows it. Poster (reduced motion, no script): the checked radio drives it from CSS
-// through :has(), resting on Followers.
+// follows it. Poster (reduced motion, no script, a short screen): the checked radio drives it
+// from CSS through :has(), opening on Private like the film.
 import { art } from '../../art/manifest.js'
 import { HERO as C } from '../../content/film.js'
 import { ArtImg, AUDIENCES, AudienceSwitch, Button, cx } from '../../ui/index.js'
@@ -151,7 +151,7 @@ export function Hero() {
           <b>{C.switchLabel}</b>
           <span>{C.switchHint}</span>
         </p>
-        <AudienceSwitch name="ofsl-film-audience" label={C.switchLabel} hideLabel size="lg" className={h.switch} />
+        <AudienceSwitch name="ofsl-film-audience" defaultValue={AUDIENCES[0].name} label={C.switchLabel} hideLabel size="lg" className={h.switch} />
       </div>
 
     </Scene>

@@ -303,38 +303,6 @@
 }
 
 
-/* ---------- the first paint with script on opens on Private (see crowd.module.css) ----------
-   The server renders the switch on Followers (the no-script state). Where the script is about
-   to pin the film, the word, the readout and the switch's thumb already show Private, so
-   nothing moves when it arrives. */
-@media (prefers-reduced-motion: no-preference) and (min-height: 650px), (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 700px) {
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .word[data-v='followers'],
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .canVal[data-v='followers'] {
-    transform: translateY(-105%);
-    transition: none;
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .canVal[data-v='followers'] {
-    visibility: hidden;
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .canVal[data-v='private'] {
-    visibility: visible;
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .word[data-v='private'],
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .canVal[data-v='private'] {
-    transform: none;
-    transition: none;
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .switch > div {
-    --i: 0;
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .switch input:checked + span {
-    color: var(--l-ink);
-  }
-  :global(html[data-boot='landing'] [data-mode='poster']:not([data-settled])) .hero .switch input[value='private'] + span {
-    color: var(--l-white);
-  }
-}
-
 /* ---------- phone ---------- */
 
 @media (max-aspect-ratio: 9/10) {

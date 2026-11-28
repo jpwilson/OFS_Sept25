@@ -70,7 +70,7 @@ export function Film() {
   const engine = useRef(null)
   const failed = useRef(false)
   const before = useRef(null)
-  // settled: the script has decided to leave the posters standing (see crowd.module.css)
+  // settled: the script has decided to leave the posters standing (see stage.module.css, hero.module.css)
   const [settled, setSettled] = useState(false)
 
   // Decide the mode once mounted, and again when the motion preference or the screen changes.
