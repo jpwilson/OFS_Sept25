@@ -13,7 +13,7 @@ import s from './Requests.module.css'
 
 const firstOf = (name) => String(name || '').trim().split(/\s+/)[0] || 'They'
 
-function IncomingCard({ r, fam, canWrite }) {
+function IncomingCard({ r, fam, canWrite, onJoined }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -26,6 +26,8 @@ function IncomingCard({ r, fam, canWrite }) {
       if (kind === 'yes') {
         await fam.actions.accept(r.id)
         setDone(`${first} joins your tree.`)
+        // the card leaves the list at once, so the page says it where the card was
+        onJoined?.(`${first} is in your tree.`)
       } else {
         await fam.actions.reject(r.id)
       }
@@ -114,7 +116,7 @@ export function RequestsStrip({ fam, canWrite, onSeeAll }) {
       </div>
       <div className={s.cards}>
         {shown.map((r) => (
-          <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} />
+          <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} onJoined={onJoined} />
         ))}
       </div>
     </section>
@@ -122,15 +124,16 @@ export function RequestsStrip({ fam, canWrite, onSeeAll }) {
 }
 
 /** Everything: requests to you, and the people you asked. */
-export function RequestsSheet({ open, onClose, fam, canWrite }) {
+export function RequestsSheet({ open, onClose, fam, canWrite, onJoined, notice }) {
   return (
     <Sheet open={open} onClose={onClose} title="Requests" wash="lime">
       <div data-ui="requests-sheet">
         <section className={s.group}>
           <h3 className={s.groupHead}>Asking to join · {fam.pending.length}</h3>
+          {notice ? <p className={s.done} role="status">{notice}</p> : null}
           {fam.pending.length ? (
             <div className={s.list}>
-              {fam.pending.map((r) => <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} />)}
+              {fam.pending.map((r) => <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} onJoined={onJoined} />)}
             </div>
           ) : (
             <p className={s.empty}>Nobody is waiting for you to confirm.</p>

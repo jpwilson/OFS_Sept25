@@ -93,6 +93,7 @@ export default function FamilyPage() {
     else next.delete('view')
     setSp(next, { replace: true })
   }
+  const [joined, setJoined] = useState('') // "Nico is in your tree.", after you confirm a request
   const personId = sp.get('person')
   const addStart = sp.get('add')
   const trayId = sp.get('tray')
@@ -249,7 +250,12 @@ export default function FamilyPage() {
             <Button to="/billing">See plans</Button>
           </div>
         ) : null}
-        {structure ? <RequestsStrip fam={fam} canWrite={canWrite} onSeeAll={() => openSheet('requests', '1')} /> : null}
+        {joined ? (
+          <p className={s.joined} role="status" data-wash="lime" data-ui="family-joined">
+            <Icon name="check" size={18} /> {joined}
+          </p>
+        ) : null}
+        {structure ? <RequestsStrip fam={fam} canWrite={canWrite} onSeeAll={() => openSheet('requests', '1')} onJoined={setJoined} /> : null}
         {!wide && structure && !empty ? (
           <div className={s.toolbar} data-ui="family-toolbar">
             <Segmented label="Show your family as" value={view} onChange={setView} options={waiting ? VIEWS.map(({ icon, ...o }) => o) : VIEWS} size="sm" />
@@ -280,7 +286,7 @@ export default function FamilyPage() {
             onOpenPerson={(id) => openSheet('person', id)}
             onOpenRequests={() => openSheet('requests', '1')}
           />
-          <RequestsSheet open={sp.get('requests') === '1'} onClose={closeSheet} fam={fam} canWrite={canWrite} />
+          <RequestsSheet open={sp.get('requests') === '1'} onClose={closeSheet} fam={fam} canWrite={canWrite} onJoined={setJoined} notice={joined} />
           <Sheet open={!!tray} onClose={closeSheet} title={tray?.caption || 'Family'} wash="lime">
             {tray ? (
               <div className={sh.rows} data-ui="tray-sheet">
