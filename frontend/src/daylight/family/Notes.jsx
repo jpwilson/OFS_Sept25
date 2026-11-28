@@ -13,7 +13,7 @@ import { Segmented } from '../ui/Segmented.jsx'
 import { Skeleton } from '../ui/Skeleton.jsx'
 import { cx } from '../ui/cx.js'
 import { parseBackendDate } from '../lib/format.js'
-import { partialLabel, stampParts } from './dates.js'
+import { notesTab, partialLabel, stampParts } from './dates.js'
 import { Face } from './Person.jsx'
 import { noteActions, shown, useNotes } from './useNotes.js'
 import { possessive } from './words.js'
@@ -53,6 +53,8 @@ export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWri
   }, [open, ready, near, p?.id])
   const n = useNotes(p, { enabled: open && ready && near })
   const [doomed, setDoomed] = useState(null)
+  const doomedKind = useRef('note') // the dialog keeps its words while it closes
+  if (doomed) doomedKind.current = doomed.kind
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [moreError, setMoreError] = useState('')
@@ -67,7 +69,7 @@ export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWri
   const history = shown(n.history, 'history')
   const notes = shown(n.notes, 'note')
   const ready_ = n.status === 'ready'
-  const active = tab || (history.length || !notes.length ? 'history' : 'note')
+  const active = notesTab(tab, history.length, notes.length)
   const list = active === 'history' ? history : notes
   const page = active === 'history' ? n.history : n.notes
   const writable = canWrite && n.canWrite && ready_
@@ -171,7 +173,7 @@ export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWri
       <Dialog
         open={!!doomed}
         onClose={() => setDoomed(null)}
-        title="Delete this note?"
+        title={doomedKind.current === 'history' ? 'Delete this entry?' : 'Delete this note?'}
         actions={
           <>
             <Button variant="ghost" onClick={() => setDoomed(null)}>
