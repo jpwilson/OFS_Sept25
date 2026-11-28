@@ -2,6 +2,7 @@
 // ({like_count, is_liked, recent_likes, all}); every person row links to their profile.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { Avatar, AvatarStack } from '../ui/Avatar.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
 import { cx } from '../ui/cx.js'
@@ -30,9 +31,13 @@ export function LikeButton({ likes, onToggle, size = 'md', className }) {
 
 export default function Likes({ likes, onToggle, canLike }) {
   const [all, setAll] = useState(false)
+  const { user } = useAuth() || {}
   const people = likes.all?.length ? likes.all : likes.recent_likes || []
-  const shown = people.slice(0, 3)
-  const rest = Math.max(0, (likes.like_count || 0) - shown.length)
+  // you are "You", and first, when you liked it (even if the recent few left you out)
+  const me = user?.username
+  const youLiked = !!me && (likes.is_liked ?? people.some((p) => p.username === me)) // is_liked turns at once on a tap
+  const names = [...(youLiked ? ['You'] : []), ...people.filter((p) => p.username !== me).slice(0, youLiked ? 2 : 3).map(nm)]
+  const rest = Math.max(0, (likes.like_count || 0) - names.length)
   return (
     <section className={s.card} aria-labelledby="ofsa-likes-h" data-ui="likes">
       <h2 id="ofsa-likes-h" className={s.h}>
@@ -42,7 +47,7 @@ export default function Likes({ likes, onToggle, canLike }) {
         <button type="button" className={s.who} onClick={() => setAll(true)} aria-haspopup="dialog">
           <AvatarStack people={people.slice(0, 5).map((p) => ({ name: nm(p), src: p.avatar_url }))} size={34} max={5} />
           <span className={s.whoText}>
-            {shown.map(nm).join(', ')}
+            {names.join(', ')}
             {rest ? ` and ${rest} ${rest === 1 ? 'other' : 'others'}` : ''}
           </span>
         </button>
