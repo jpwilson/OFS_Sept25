@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import CreateTagProfileModal from '../components/CreateTagProfileModal'
@@ -9,6 +9,8 @@ import styles from './Tags.module.css'
 export default function Tags() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  // opened from the family tree's More menu: the back link returns there
+  const fromTree = useLocation().state?.from === 'family-tree'
   const { showToast } = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -57,8 +59,8 @@ export default function Tags() {
     <div className={styles.container}>
       <div className={styles.content}>
         <div className={styles.header}>
-          <button className={styles.backButton} onClick={() => navigate(`/profile/${user?.username}`)}>
-            ← Back to Profile
+          <button className={styles.backButton} onClick={() => (fromTree ? navigate(-1) : navigate(`/profile/${user?.username}`))}>
+            {fromTree ? '← Back to your family tree' : '← Back to Profile'}
           </button>
           <h1 className={styles.title}>Tag Profiles</h1>
           <p className={styles.subtitle}>People without accounts that you've created for tagging</p>

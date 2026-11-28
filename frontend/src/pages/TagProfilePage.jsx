@@ -324,10 +324,10 @@ function TagProfilePage() {
             <div className={styles.relationshipsSection}>
               {profile.relationships.map(rel => (
                 <div key={rel.id} className={styles.relationshipItem}>
-                  <Link to={`/profile/${rel.username}`}>
-                    {rel.display_name || rel.username}
-                  </Link>
-                  's {rel.relationship_type}
+                  {/* one flex item, so the chip's gap never opens between the name and 's */}
+                  <span>
+                    <Link to={`/profile/${rel.username}`}>{rel.display_name || rel.username}</Link>'s {rel.relationship_type}
+                  </span>
                   {isOwner && (
                     <button
                       className={styles.removeRelButton}

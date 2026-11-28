@@ -9,6 +9,7 @@ import { Button } from '../ui/Button.jsx'
 import { Dialog } from '../ui/Dialog.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
+import { FROM_TREE } from './fromTree.js'
 import { Face } from './Person.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Requests.module.css'
@@ -174,7 +175,7 @@ export function RequestsSheet({ open, onClose, fam, canWrite, onJoined, notice }
             <p className={s.empty}>Everyone you asked has answered.</p>
           )}
         </section>
-        <Link to="/notifications?tab=tags" className={s.more} data-ui="tag-requests-link">
+        <Link to="/notifications?tab=tags" state={FROM_TREE} className={s.more} data-ui="tag-requests-link">
           Requests about your tags <Icon name="chevron-right" size={16} />
         </Link>
       </div>

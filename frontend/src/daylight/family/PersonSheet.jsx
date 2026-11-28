@@ -27,12 +27,11 @@ import NoteComposer from './NoteComposer.jsx'
 import Notes from './Notes.jsx'
 import { Face, FaceSticker } from './Person.jsx'
 import { WithdrawDialog } from './Requests.jsx'
+import { FROM_TREE } from './fromTree.js'
 import TagForm from './TagForm.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Sheets.module.css'
 
-// a tag's page (a classic page) offers the way back to the tree when you came from it
-const FROM_TREE = { from: 'family-tree' }
 const since = (iso) => {
   const d = parseBackendDate(iso)
   return d ? monthLabel(d) : null

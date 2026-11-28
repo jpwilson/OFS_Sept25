@@ -29,6 +29,7 @@ import AddSheet from './AddSheet.jsx'
 import EmptyTree from './EmptyTree.jsx'
 import { RequestsSheet, RequestsStrip } from './Requests.jsx'
 import { Face, FaceSticker } from './Person.jsx'
+import { FROM_TREE } from './fromTree.js'
 import { countLine } from './words.js'
 import sh from './Sheets.module.css'
 import s from './FamilyPage.module.css'
@@ -150,9 +151,10 @@ export default function FamilyPage() {
   const menuItems = [
     { label: saving ? 'Saving the picture…' : 'Save image', icon: 'download', onClick: saveImage },
     { divider: true },
-    { label: 'Tags', to: '/tags', icon: 'user', note: 'People without an account, and pets' },
-    { label: 'Sharing and groups', to: '/groups', icon: 'people' },
-    { label: 'Requests about your tags', to: '/notifications?tab=tags', icon: 'bell' },
+    // classic pages: FROM_TREE gives Tags and Notifications a way back here
+    { label: 'Tags', to: '/tags', state: FROM_TREE, icon: 'user', note: 'People without an account, and pets' },
+    { label: 'Sharing and groups', to: '/groups', state: FROM_TREE, icon: 'people' },
+    { label: 'Requests about your tags', to: '/notifications?tab=tags', state: FROM_TREE, icon: 'bell' },
   ]
   const more = (
     <Menu
