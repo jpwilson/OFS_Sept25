@@ -318,7 +318,8 @@ export const TETONS = {
     }),
   },
   /** Where a day's two prints pop to (u from the centre and above the floor), and how far apart they sit. */
-  pop: { d: { x: [-57, -57, -50, 42, 46, 51, 57], y: 21, gap: 11 }, m: { x: [0, 0, 0, 0, 0, 0, 0], y: 12, gap: 8.8 } },
+  // phone: high enough that a day's second print, popped, clears the row of stops under it
+  pop: { d: { x: [-57, -57, -50, 42, 46, 51, 57], y: 21, gap: 11 }, m: { x: [0, 0, 0, 0, 0, 0, 0], y: 13.5, gap: 8.8 } },
   route: {
     d: 'M-80 2 C-78 1.6 -77 1.5 -76 1.5 L-26 1.5 C-18 1.5 -14 4.4 -5 4.6 C6 4.4 10 1.5 16 1.5 L76 1.5 C77 1.5 78 1.6 80 2',
     m: 'M-24 7.9 C-22 7.7 -21.5 7.7 -21 7.7 L21 7.7 C21.5 7.7 22 7.7 24 7.9',
