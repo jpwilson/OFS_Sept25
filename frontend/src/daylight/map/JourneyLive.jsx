@@ -34,11 +34,12 @@ const shapeOf = (j) => j.stops.map((x) => `${x.id}:${x.lat.toFixed(5)},${x.lng.t
 
 // What the overlays cover, so the camera frames what is left: the chips and tools at the
 // top (an active stop also carries a fan of prints above it, so the top is generous) and,
-// in the panel, the one-line dock at the bottom (taller while it carries the transport). A
-// short map (the creation rail) gives the top a smaller share, so a fit never runs out of room.
+// in the panel, the one-line dock at the bottom (taller while it carries the transport); in
+// the phone's sheet, the credits (two lines on a narrow phone). A short map (the creation
+// rail, a small phone's sheet) gives the top a smaller share, so a fit never runs out of room.
 const bandOf = (w) => (w >= 680 ? 2 : w >= 540 ? 1 : 0)
-const insetFor = (mode, w, playing, h = 800) =>
-  mode === 'sheet' ? { top: 150, bottom: 34, left: 40, right: 76 } : { top: Math.min(150, Math.round(h * 0.28)), bottom: (bandOf(w) ? 92 : 98) + (playing ? 96 : 0), left: 40, right: 80 }
+const insetFor = (mode, w, playing, h = 800, credits = 20) =>
+  mode === 'sheet' ? { top: Math.min(150, Math.round(h * 0.28)), bottom: Math.max(34, credits + 14), left: 40, right: 76 } : { top: Math.min(150, Math.round(h * 0.28)), bottom: (bandOf(w) ? 92 : 98) + (playing ? 96 : 0), left: 40, right: 80 }
 
 function DayChips({ journey, current, focus, onPick, playing }) {
   const ref = useRef(null)
@@ -150,6 +151,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
   const node = useRef(null)
   const root = useRef(null)
   const dock = useRef(null)
+  const credits = useRef(null) // the sheet's credits: the camera keeps the stops above them
   const scene = useRef(null)
   const player = useRef(null)
   const [ready, setReady] = useState(false)
@@ -198,7 +200,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
       level,
       reduced,
       cooperative: !sheet,
-      inset: insetFor(mode, node.current.clientWidth, false, node.current.clientHeight),
+      inset: insetFor(mode, node.current.clientWidth, false, node.current.clientHeight, credits.current?.offsetHeight),
       alive: () => !dead,
       on: {
         stop: (id) => pick.current(id),
@@ -245,7 +247,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
 
   useEffect(() => {
     if (!ready || !node.current || typeof ResizeObserver === 'undefined') return
-    const keyOf = () => `${bandOf(node.current.clientWidth)}:${Math.min(150, Math.round(node.current.clientHeight * 0.28))}`
+    const keyOf = () => `${bandOf(node.current.clientWidth)}:${Math.min(150, Math.round(node.current.clientHeight * 0.28))}:${credits.current?.offsetHeight || 0}`
     let band = keyOf()
     const ro = new ResizeObserver(() => {
       if (!node.current) return
@@ -253,7 +255,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
       const next = keyOf()
       if (next !== band) {
         band = next
-        scene.current?.setInset(insetFor(mode, node.current.clientWidth, live.current.inPlayback, node.current.clientHeight))
+        scene.current?.setInset(insetFor(mode, node.current.clientWidth, live.current.inPlayback, node.current.clientHeight, credits.current?.offsetHeight))
       }
     })
     ro.observe(node.current)
@@ -261,7 +263,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
   }, [ready, mode])
   // the dock is taller while it carries the transport
   useEffect(() => {
-    if (ready && node.current) scene.current?.setInset(insetFor(mode, node.current.clientWidth, inPlayback, node.current.clientHeight))
+    if (ready && node.current) scene.current?.setInset(insetFor(mode, node.current.clientWidth, inPlayback, node.current.clientHeight, credits.current?.offsetHeight))
   }, [ready, mode, inPlayback])
 
   // ---- reading: the map follows the story
@@ -506,7 +508,7 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
           </div>
         ) : null}
         {sheet ? (
-          <div className={s.attrib}>
+          <div ref={credits} className={s.attrib}>
             <MapAttribution terrain />
           </div>
         ) : null}
