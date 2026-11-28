@@ -30,6 +30,8 @@ import TagForm from './TagForm.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Sheets.module.css'
 
+// a tag's page (a classic page) offers the way back to the tree when you came from it
+const FROM_TREE = { from: 'family-tree' }
 const since = (iso) => {
   const d = parseBackendDate(iso)
   return d ? monthLabel(d) : null
@@ -206,7 +208,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
               </>
             ) : p.kind === 'tag' ? (
               <>
-                <Button to={`/tag-profile/${p.tagId}`} iconAfter="chevron-right" full>
+                <Button to={`/tag-profile/${p.tagId}`} state={FROM_TREE} iconAfter="chevron-right" full>
                   Open {possessive(first)} page
                 </Button>
                 {canWrite ? (
@@ -373,7 +375,7 @@ function Stories({ p, you, open, onSettled }) {
   const all = p.kind === 'tag' ? `/tag-profile/${p.tagId}` : `/profile/${p.username}`
   const list = state.key === key ? state.list : null
   const allLink = (
-    <Link to={all} className={s.allLink}>
+    <Link to={all} state={p.kind === 'tag' ? FROM_TREE : undefined} className={s.allLink}>
       {p.kind === 'tag' ? `Every story with ${p.first}` : you ? 'All your stories' : `All ${possessive(p.first)} stories`} <Icon name="chevron-right" size={16} />
     </Link>
   )
@@ -398,7 +400,8 @@ function Stories({ p, you, open, onSettled }) {
               </span>
             </Link>
           ))}
-          {allLink}
+          {/* a tag's page is "Open {first}'s page" below: one way there, not two */}
+          {p.kind === 'tag' ? null : allLink}
         </>
       ) : (
         // the server lists only the stories you may open: never claim they have none
