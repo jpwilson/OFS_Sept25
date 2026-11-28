@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { arrange } from './arrange.js'
-import { layout, sizeFor, elbow, SIZES } from './layout.js'
+import { layout, sizeFor, elbow, SIZES, zoomLimits } from './layout.js'
 import { HARTLEYS, LARGE, MEMBER_DETAILS, viewOf, truthLinks } from './fixtures.js'
 
 const view = (truth, who, links = false) => {
@@ -207,5 +207,36 @@ test('you by age: a younger brother or sister stands on your other side, never d
     const x = (id) => g.nodes.find((n) => n.id === id)?.x
     assert.ok(x('u:3') != null && x('u:4') != null, `${birth}: both drawn`)
     assert.deepEqual([...order].sort((a, b) => x(a) - x(b)), order, birth)
+  }
+})
+
+test('Whole tree stops at a legible size; the tree opens at 1 unless the fit keeps words at 10px', () => {
+  for (const [truth, who] of [[HARTLEYS, 'maya'], [LARGE, 'maya']]) {
+    for (const [size, frameW] of [['compact', 365], ['regular', 780], ['wide', 1200]]) {
+      const g = layout(arrange(view(truth, who)), { size })
+      const z = zoomLimits(g, frameW)
+      const label = `${who} ${size}`
+      assert.ok(g.metrics.face * g.metrics.kid * z.min >= 40 - 1e-9, `${label}: the smallest face stays 40px or more`)
+      assert.ok(g.metrics.label * z.min >= 7 - 1e-9, `${label}: relation words stay 7px or more`)
+      assert.ok(z.min <= 1 && z.open <= 1 && z.open >= z.min, `${label}: ${JSON.stringify(z)}`)
+      if (z.fit >= z.min && z.fit <= 1) assert.equal(z.min, z.fit, `${label}: a tree that fits legibly fits whole`)
+    }
+  }
+  // the Hartleys on a phone: wider than the frame, so it opens at 1 and Whole tree stops at 0.71, not 0.56
+  const g = layout(arrange(view(HARTLEYS, 'maya')), { size: 'compact' })
+  const z = zoomLimits(g, 365)
+  assert.equal(z.open, 1)
+  assert.ok(z.fit < 0.6 && Math.abs(z.min - 40 / (64 * 0.88)) < 1e-9)
+  // a tree narrower than the frame never zooms past 1
+  assert.deepEqual(zoomLimits({ width: 300, metrics: SIZES.compact }, 365).min, 1)
+})
+
+test('nothing in the tree sits under the controls on the frame\'s top edge', () => {
+  for (const [truth, who, links] of ALL) {
+    for (const size of ['compact', 'regular', 'wide']) {
+      const g = layout(arrange(view(truth, who, links)), { size })
+      const highest = Math.min(...g.nodes.map((n) => n.y - n.d / 2), ...g.trays.map((t) => t.y))
+      assert.ok(highest >= 40, `${who} ${size}${links ? ' links' : ''}: the top is ${highest}px from the edge`)
+    }
   }
 })
