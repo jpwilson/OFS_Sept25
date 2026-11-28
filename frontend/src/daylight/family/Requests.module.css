@@ -146,3 +146,9 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.dialogText {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+}

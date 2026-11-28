@@ -1,10 +1,12 @@
 // Requests to join your family tree (owner: FAMILY). docs/app/FAMILY.md sections 4 and 5.
 // The strip on the page (only when someone has asked) and the sheet with everything:
 // "Nico Russo says you're family · Your brother · You're Nico's sister", Confirm or Not now;
-// and the people you asked, with Withdraw. Notifications keeps them too.
+// and the people you asked, with Withdraw (after a yes in a Dialog). Notifications keeps them
+// too, and holds the requests about your tags (its Tags tab, /notifications?tab=tags).
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button.jsx'
+import { Dialog } from '../ui/Dialog.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
 import { Face } from './Person.jsx'
@@ -64,8 +66,20 @@ function IncomingCard({ r, fam, canWrite, onJoined }) {
 function SentCard({ r, fam, canWrite }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirm, setConfirm] = useState(false)
   const name = r.recipient_display_name || r.recipient_username
   const first = firstOf(name)
+  const withdraw = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await fam.actions.withdraw(r.id)
+    } catch (e) {
+      setError(e?.message || 'That did not go through. Try again in a moment.')
+      setBusy(false)
+      setConfirm(false)
+    }
+  }
   return (
     <article className={s.card} data-ui="sent-card">
       <Face name={name} src={r.recipient_avatar_url} size={52} asked className={s.face} />
@@ -75,32 +89,43 @@ function SentCard({ r, fam, canWrite }) {
       </p>
       {canWrite ? (
         <div className={s.buttons}>
-          <Button
-            size="sm"
-            variant="ghost"
-            busy={busy}
-            onClick={async () => {
-              setBusy(true)
-              setError('')
-              try {
-                await fam.actions.withdraw(r.id)
-              } catch (e) {
-                setError(e?.message || 'That did not go through. Try again in a moment.')
-                setBusy(false)
-              }
-            }}
-          >
+          <Button size="sm" variant="ghost" onClick={() => setConfirm(true)} data-ui="sent-withdraw">
             Withdraw
           </Button>
         </div>
       ) : null}
       {error ? <p className={s.err} role="alert">{error}</p> : null}
+      <WithdrawDialog open={confirm} first={first} busy={busy} onKeep={() => setConfirm(false)} onWithdraw={withdraw} />
     </article>
   )
 }
 
+/** "Withdraw your request to Gina?" Keep | Withdraw (also the person sheet's). */
+export function WithdrawDialog({ open, first, busy, error, onKeep, onWithdraw }) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onKeep}
+      title={`Withdraw your request to ${first}?`}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onKeep}>
+            Keep it
+          </Button>
+          <Button variant="danger" busy={busy} onClick={onWithdraw} data-ui="withdraw-confirm">
+            Withdraw
+          </Button>
+        </>
+      }
+    >
+      <p className={s.dialogText}>{first} will not see it any more. You can ask again whenever you like.</p>
+      {error ? <p className={s.err} role="alert">{error}</p> : null}
+    </Dialog>
+  )
+}
+
 /** The strip: shown only when someone has asked you. */
-export function RequestsStrip({ fam, canWrite, onSeeAll }) {
+export function RequestsStrip({ fam, canWrite, onSeeAll, onJoined }) {
   const list = fam.pending
   if (!list.length) return null
   const shown = list.slice(0, 3)
