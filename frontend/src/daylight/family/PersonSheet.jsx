@@ -6,7 +6,7 @@
 // other relatives. You: your profile, and your birthday.
 // Modes replace the body below the face: view, edit (a tag), link (a tag), write (a note or a
 // history entry), birthday (your own). The mode is in the URL (FamilyPage), so Back returns to
-// the card.
+// the card. Anything that removes something asks first, in a Dialog.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button.jsx'
@@ -26,6 +26,7 @@ import { COMMON, TYPE_GROUPS, capitalise } from './kin.js'
 import NoteComposer from './NoteComposer.jsx'
 import Notes from './Notes.jsx'
 import { Face, FaceSticker } from './Person.jsx'
+import { WithdrawDialog } from './Requests.jsx'
 import TagForm from './TagForm.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Sheets.module.css'
@@ -48,7 +49,8 @@ function lifeLines(p, you) {
 export default function PersonSheet({ open, id, structure, fam, onClose, canWrite, mode = 'view', onMode }) {
   const p = id ? structure?.people.get(id) : null
   // mode: view | edit | link | write | birthday
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState(false) // false | 'remove' | 'withdraw'
+  const [unlinking, setUnlinking] = useState(null) // the tag link you are removing
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -57,13 +59,18 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
   const [settled, setSettled] = useState(null) // the person whose Stories have arrived: notes may ask now
   const [reveal, setReveal] = useState(0) // back from writing: show the notes again, not the top
   const hero = useRef(null)
+  const lastUnlink = useRef(null) // the unlink Dialog keeps its words while it closes
+  if (unlinking) lastUnlink.current = unlinking
   useEffect(() => {
     setError('')
     setNote('')
     setNotesTab(null)
+    setUnlinking(null)
+    setConfirm(false)
     setReveal(0) // the next person's sheet opens at its top
   }, [id])
   const setMode = (m) => {
+    if (m !== 'view') setNote('') // a new form: the last one's message is done with
     onMode?.(m)
   }
   // a mode replaces the body below the face: start it from the top. The note composer brings
@@ -110,6 +117,13 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         ? { kind: 'tag', text: 'No account needed' }
         : { kind: 'ok', text: 'Confirmed' }
 
+  const unlink = () => run(async () => {
+    const { l, who } = unlinking
+    await fam.actions.unlinkTag(p.tagId, l.id)
+    setUnlinking(null)
+    setNote(`${possessive(first)} link to ${who} is removed.`)
+  })
+
   return (
     <Sheet open={open} onClose={close} title={p.name} hideTitle wash="lime">
       <div className={s.hero} data-ui="person-sheet" data-person={id} data-mode={mode} ref={hero}>
@@ -150,6 +164,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
           onCancel={() => { setError(''); setMode('view') }}
           onSubmit={(v) => run(async () => {
             await fam.actions.updateTag(p.tagId, v)
+            setNote('Saved.')
             setMode('view')
           })}
         />
@@ -178,7 +193,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
       ) : (
         <>
           <ToYou p={p} you={you} structure={structure} />
-          <Details p={p} you={you} structure={structure} canWrite={canWrite} busy={busy} onUnlink={(linkId) => run(() => fam.actions.unlinkTag(p.tagId, linkId))} />
+          <Details p={p} you={you} structure={structure} canWrite={canWrite} busy={busy} onUnlink={(l, who) => { setError(''); setUnlinking({ l, who }) }} />
           <Stories p={p} you={you} open={open} onSettled={() => setSettled(id)} />
           <Notes
             p={p}
@@ -191,6 +206,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
             reveal={reveal}
             meId={structure.people.get(structure.me)?.userId}
             onWrite={(n, kind) => { setNote(''); setWriting({ note: n, kind: kind || 'note' }); setMode('write') }}
+            onDeleted={(kind) => setNote(kind === 'history' ? 'The entry is deleted.' : 'The note is deleted.')}
           />
           {note ? <p className={s.done} role="status" style={{ marginBottom: 14 }}>{note}</p> : null}
           <div className={s.actions} data-ui="person-actions">
@@ -228,7 +244,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
                   Open {possessive(first)} profile
                 </Button>
                 {canWrite ? (
-                  <Button variant="quiet" full busy={busy} onClick={() => run(async () => { await fam.actions.withdraw(p.relId); close() })}>
+                  <Button variant="quiet" full onClick={() => { setError(''); setConfirm('withdraw') }} data-ui="person-withdraw">
                     Withdraw request
                   </Button>
                 ) : null}
@@ -239,7 +255,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
                   Open {possessive(first)} profile
                 </Button>
                 {canWrite ? (
-                  <Button variant="quiet" full onClick={() => setConfirm(true)} data-ui="remove-relative">
+                  <Button variant="quiet" full onClick={() => setConfirm('remove')} data-ui="remove-relative">
                     Remove from your tree
                   </Button>
                 ) : null}
@@ -255,8 +271,40 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         </>
       )}
 
+      <WithdrawDialog
+        open={confirm === 'withdraw'}
+        first={first}
+        busy={busy}
+        error={confirm === 'withdraw' ? error : ''}
+        onKeep={() => setConfirm(false)}
+        onWithdraw={() => run(async () => {
+          await fam.actions.withdraw(p.relId)
+          setConfirm(false)
+          close()
+        })}
+      />
       <Dialog
-        open={confirm}
+        open={!!unlinking}
+        onClose={() => setUnlinking(null)}
+        title={lastUnlink.current ? `Remove ${possessive(first)} link to ${lastUnlink.current.who}?` : ''}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setUnlinking(null)}>
+              Keep
+            </Button>
+            <Button variant="danger" busy={busy} onClick={unlink} data-ui="unlink-confirm">
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p className={s.done}>
+          {first} stays in your tree. You can link {first} to {lastUnlink.current?.who} again whenever you like.
+        </p>
+        {error ? <p className={s.error} role="alert">{error}</p> : null}
+      </Dialog>
+      <Dialog
+        open={confirm === 'remove'}
         onClose={() => setConfirm(false)}
         title={`Remove ${first} from your tree?`}
         actions={
@@ -336,14 +384,17 @@ function Details({ p, you, structure, canWrite, busy, onUnlink }) {
   if (others.length) {
     lines.push(
       <div key="links" className={s.links}>
-        {others.map((l) => (
-          <div key={l.id} className={s.link}>
-            <span>
-              {p.first} is {possessive(l.display_name?.split(/\s+/)[0] || l.username)} {inSentence(l.relationship_type)}
-            </span>
-            {canWrite ? <IconButton icon="close" label={`Remove the link to ${l.display_name || l.username}`} onClick={() => onUnlink(l.id)} disabled={busy} /> : null}
-          </div>
-        ))}
+        {others.map((l) => {
+          const who = l.display_name?.split(/\s+/)[0] || l.username
+          return (
+            <div key={l.id} className={s.link}>
+              <span>
+                {p.first} is {possessive(who)} {inSentence(l.relationship_type)}
+              </span>
+              {canWrite ? <IconButton icon="close" label={`Remove the link to ${l.display_name || l.username}`} onClick={() => onUnlink(l, who)} disabled={busy} data-ui="tag-unlink" /> : null}
+            </div>
+          )
+        })}
       </div>,
     )
   }

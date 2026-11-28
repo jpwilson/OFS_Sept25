@@ -27,11 +27,11 @@ const written = (iso) => {
 const count = (page, kind) => `${shown(page, kind).length}${page.hasMore ? '+' : ''}`
 
 /**
- * <Notes p you open ready canWrite tab onTab onWrite(note | null, kind) meId reveal />
+ * <Notes p you open ready canWrite tab onTab onWrite(note | null, kind) onDeleted(kind) meId reveal />
  * reveal: a number that changes when the sheet comes back from writing (scroll the block into view).
- * tab: 'history' | 'note' | null (null: whichever has something, history first).
+ * tab: 'history' | 'note' | null (dates.js notesTab: null is whichever has something, history first).
  */
-export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWrite, meId, reveal }) {
+export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWrite, onDeleted, meId, reveal }) {
   const ref = useRef(null)
   useEffect(() => {
     if (!reveal) return undefined
@@ -79,6 +79,7 @@ export default function Notes({ p, you, open, ready, canWrite, tab, onTab, onWri
     setError('')
     try {
       await noteActions.remove(p, doomed.id)
+      onDeleted?.(doomed.kind)
       setDoomed(null)
     } catch (e) {
       setError(typeof e?.data?.detail === 'string' ? e.data.detail : 'That did not go through. Try again in a moment.')
