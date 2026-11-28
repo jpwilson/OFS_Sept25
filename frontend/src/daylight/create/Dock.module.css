@@ -348,3 +348,52 @@
 .lead .fine {
   font-weight: 400;
 }
+
+/* the short note on a phone and in an answer card: one row, with a close button */
+.troubleCompact {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+}
+.troubleCompact p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.troubleType,
+.troubleClose {
+  appearance: none;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--a-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.troubleType {
+  /* inline in the sentence; the hit area reaches 40px tall around the words */
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.troubleType::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
+}
+.troubleClose {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  border-radius: 50%;
+}
+.troubleType:focus-visible,
+.troubleClose:focus-visible {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}

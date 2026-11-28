@@ -1,12 +1,13 @@
 // "Make it better" (owner: CREATE): the write-up's honest state, the author's own words as
 // editable cards, and question cards. All optional. PLAN-DAYLIGHT 4.2 step 4.
+import { useRef } from 'react'
 import { Button } from '../ui/Button.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
 import { Label } from '../../landing/ui/Label.jsx'
 import { cx } from '../ui/cx.js'
 import { AI_PER_DAY } from './maker.js'
-import { Recording } from './Dock.jsx'
+import { MicTrouble, Recording } from './Dock.jsx'
 import { PeoplePicker } from './Settings.jsx'
 import { clock } from './useRecorder.js'
 import s from './Words.module.css'
@@ -109,6 +110,11 @@ function WordCard({ w, maker }) {
 
 function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
   const recording = rec.state === 'recording' && voiceFor === a.id
+  const area = useRef(null)
+  // a blocked, missing or unsupported mic says so here, next to this answer, with Type instead
+  const trouble = voiceFor === a.id && !recording ? (
+    <MicTrouble compact state={rec.state} onType={() => { rec.reset(); area.current?.focus() }} onDismiss={rec.reset} />
+  ) : null
   return (
     <article className={cx(s.card, s.q)} data-ui="question-card">
       <p className={s.question}>{a.question}</p>
@@ -116,7 +122,7 @@ function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
         <Recording rec={rec} compact />
       ) : (
         <>
-          <textarea className={s.answer} value={a.answer} onChange={(e) => maker.answer(a.id, e.target.value)} rows={2} placeholder="Your answer, if you like" aria-label={a.question} />
+          <textarea ref={area} className={s.answer} value={a.answer} onChange={(e) => maker.answer(a.id, e.target.value)} rows={2} placeholder="Your answer, if you like" aria-label={a.question} />
           <div className={s.qFoot}>
             {a.transcribing ? <span className={s.working}><Spinner size={14} /> Turning it into text</span> : null}
             {a.error ? <span className={s.err}>{a.error}</span> : null}
@@ -127,6 +133,7 @@ function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
             ) : null}
             {a.source === 'asked' ? <span className={s.by}>Asked by AI</span> : null}
           </div>
+          {trouble}
         </>
       )}
     </article>
