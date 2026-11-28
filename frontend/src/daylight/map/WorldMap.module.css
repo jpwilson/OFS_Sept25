@@ -99,6 +99,11 @@
     left: 6px;
     right: 64px;
   }
+  /* the phone page always gives the map its height; on a phone on its side that is under
+     320px, and a taller map would put its bottom edge (and these controls) under the sheet */
+  .world {
+    min-height: 0;
+  }
 }
 
 /* ---------------------------------------------------------------- static level */

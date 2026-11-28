@@ -114,20 +114,23 @@ export default function WorldPage() {
   usePageTop(page, `${loading}|${!!error}|${peopleReady}|${desktop}|${level}`)
   const hs = sheetHeights(areaH)
   const half = hs.half
+  // where whole cards cannot fit (a phone on its side) there is no half: a chosen story shows in the list
+  const cardsSnap = hs.snaps.includes('half') ? 'half' : 'full'
+  const snapNow = hs.snaps.includes(snap) ? snap : 'full'
   const onSheetHeight = useCallback((px) => page.current?.style.setProperty('--world-bottom', `${Math.round(Math.min(px, half))}px`), [half])
   const pickFromMap = useCallback(
     (id) => {
       select(id)
-      if (id != null && !desktop) setSnap((cur) => (cur === 'half' ? cur : 'half'))
+      if (id != null && !desktop) setSnap(cardsSnap)
     },
-    [select, desktop],
+    [select, desktop, cardsSnap],
   )
   const pickFromList = useCallback(
     (id) => {
       select(id)
-      if (!desktop) setSnap('half')
+      if (!desktop) setSnap(cardsSnap)
     },
-    [select, desktop],
+    [select, desktop, cardsSnap],
   )
   // raising the sheet with nothing chosen puts the first card's story on the map
   const onSnap = useCallback(
@@ -137,7 +140,7 @@ export default function WorldPage() {
     },
     [selectedId, placed, select],
   )
-  const padding = useMemo(() => (desktop ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 64, bottom: Math.min(hs[snap], hs.half), left: 0, right: 0 }), [desktop, snap, hs.half, hs.peek])
+  const padding = useMemo(() => (desktop ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 64, bottom: Math.min(hs[snapNow], hs.half), left: 0, right: 0 }), [desktop, snapNow, hs.half, hs.peek])
 
   const camera = useMemo(() => (navType === 'POP' ? readCamera() : null), [])
   const onView = useCallback((v) => {
@@ -245,7 +248,7 @@ export default function WorldPage() {
     )
 
   return (
-    <div ref={page} className={s.page} data-wash="azure" data-ui="world-page" data-snap={snap} style={{ '--world-bottom': `${Math.min(hs[snap], hs.half)}px` }}>
+    <div ref={page} className={s.page} data-wash="azure" data-ui="world-page" data-snap={snapNow} style={{ '--world-bottom': `${Math.min(hs[snapNow], hs.half)}px` }}>
       <div className={s.mapWrap}>{map}</div>
       <div className={s.top}>
         <button type="button" className={s.pill} onClick={() => setFilterOpen(true)} aria-haspopup="dialog" data-ui="world-pill">
@@ -256,7 +259,7 @@ export default function WorldPage() {
         </button>
       </div>
       <WorldSheet
-        snap={snap}
+        snap={snapNow}
         onSnap={onSnap}
         areaH={areaH}
         onHeight={onSheetHeight}
@@ -268,14 +271,14 @@ export default function WorldPage() {
             <button type="button" className={s.sheetLink} onClick={() => setSpot(null)}>
               Show all
             </button>
-          ) : snap === 'peek' && placed.length ? (
+          ) : snapNow === 'peek' && placed.length ? (
             <span className={s.covers} aria-hidden="true">
               {placed.slice(0, 4).map((e) => (e.cover_image_url ? <img key={e.id} src={imageSrc(e.cover_image_url, 'micro')} alt="" /> : null))}
             </span>
           ) : null
         }
       >
-        {snap === 'full' ? (
+        {snapNow === 'full' ? (
           <StoryRows events={placed} unplaced={unplaced} selectedId={selectedId} onSelect={pickFromList} faceFor={people.faceFor} empty={empty} />
         ) : cards.length ? (
           <StoryCarousel events={cards} selectedId={selectedId} onSelect={select} faceFor={people.faceFor} />
