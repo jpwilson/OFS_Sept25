@@ -191,7 +191,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
   }, [maker])
 
   const busy = p.state === 'running' || p.state === 'waiting'
-  const pubLabel = p.state === 'waiting' ? `Uploading ${uploadCounts.done} of ${uploadCounts.total}` : p.state === 'running' ? (p.step === 'captions' ? 'Saving captions' : p.step === 'people' ? 'Tagging people' : p.asDraft ? 'Saving' : 'Publishing') : 'Publish'
+  const pubLabel = p.state === 'waiting' ? (p.step === 'places' ? `Naming places ${state.places.done} of ${state.places.total}` : `Uploading ${uploadCounts.done} of ${uploadCounts.total}`) : p.state === 'running' ? (p.step === 'captions' ? 'Saving captions' : p.step === 'people' ? 'Tagging people' : p.asDraft ? 'Saving' : 'Publishing') : 'Publish'
   const publish = () => maker.publish({ asDraft: false })
   const saveDraft = () => maker.publish({ asDraft: true })
   const qCount = Math.max(0, openQuestions(state))
