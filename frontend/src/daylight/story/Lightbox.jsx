@@ -160,7 +160,9 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
         carousel={{ finite: media.length <= 1, padding: 0, spacing: '8%', imageFit: 'contain' }}
         animation={{ swipe: 260, fade: 200 }}
         controller={{ closeOnBackdropClick: true, closeOnPullDown: true }}
-        zoom={{ maxZoomPixelRatio: 2.5, scrollToZoom: true }}
+        // at most the photo's own pixels (a double tap goes to about 2x, a second one to full
+        // size): past that the served file only gets blurrier
+        zoom={{ maxZoomPixelRatio: 1, zoomInMultiplier: 2, doubleClickMaxStops: 2, scrollToZoom: true }}
         video={{ playsInline: true, controls: true }}
         toolbar={{ buttons: [] }}
         className={cx(s.lb, phone && s.lbPhone)}
