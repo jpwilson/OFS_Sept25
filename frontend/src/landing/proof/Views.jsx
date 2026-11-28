@@ -61,7 +61,7 @@ function Switcher({ stageRef, pinRef }) {
       <div className={s.deck}>
         <div className={s.phones}>
           {V.reel.map((r, i) => (
-            <div key={r.id} className={s.phone} data-f="phone" data-i={i} data-d={i === 0 ? 0 : 1}>
+            <div key={r.id} className={s.phone} data-f="phone" data-i={i} data-view={r.id} data-d={i === 0 ? 0 : 1}>
               <Device id={r.shot} alt={`The ${r.name} view on a phone, showing the family’s stories`} caption={false} className={s.device} width="100%" />
             </div>
           ))}
@@ -179,8 +179,12 @@ function Browse() {
   )
 }
 
+// Pinned on any screen at least 761px wide; a phone pins only when it is tall enough to show the
+// phone under the switch (as the film, Film.jsx MIN_H_PHONE). Shorter phones get the four phones in a row.
+const PIN_WHEN = '(min-width: 761px), (min-height: 650px)'
+
 export function Views() {
-  const mode = usePinMode(0)
+  const mode = usePinMode(PIN_WHEN)
   const pinned = mode === 'pin'
   const stageRef = useRef(null)
   const pinRef = useRef(null)
