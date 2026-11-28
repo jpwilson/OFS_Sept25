@@ -341,6 +341,8 @@ const at = (k, lon, lat) => {
   return { x: b.x0 + (lon - WORLD_VIEW.lon0) * per, y: b.top - (WORLD_VIEW.lat0 - lat) * per }
 }
 const both = (lon, lat) => ({ d: at('d', lon, lat), m: at('m', lon, lat) })
+/** A pin moved by dx u on a phone only, where the map is too small for every name to sit clear. */
+const nudge = (p, dx) => ({ ...p, m: { ...p.m, x: p.m.x + dx } })
 export const WORLD = {
   box: WORLD_BOX,
   // the family on the beach in Maui (never the Tetons hikers again); the stand-in until that cut-out lands
@@ -356,13 +358,15 @@ export const WORLD = {
     tetons: { pin: both(-110.7, 43.7), print: { d: { dx: -7.5, dy: -9.5, w: 10, r: -4 }, m: { dx: -3, dy: -7, w: 6.4, r: -4 } }, name: 'left' },
     // its print sits a little higher than the others, so its caption clears Grandpa Joe's name tag below it
     coast: { pin: both(-68.5, 44.3), print: { d: { dx: 8.5, dy: -5.4, w: 10, r: 4 }, m: { dx: 3.4, dy: -7, w: 6.4, r: 4 } }, name: 'right' },
-    maui: { pin: both(-156.7, 20.9), print: { d: { dx: 2, dy: -8.6, w: 10, r: 3 }, m: { dx: 1.4, dy: -6.4, w: 6.4, r: 3 } } },
+    // on a phone its pin sits a hair west, clear of Nana Ruth's name tag on the postcard below
+    maui: { pin: nudge(both(-156.7, 20.9), -1.6), print: { d: { dx: 2, dy: -8.6, w: 10, r: 3 }, m: { dx: 1.4, dy: -6.4, w: 6.4, r: 3 } } },
   },
-  /** The relatives' own stories: a pin, and a postcard with its author beside it. */
+  /** The relatives' own stories: a pin, and a postcard with its author beside it. On a phone Grandpa
+   *  Joe's card is a little wider and he a little shorter, so 'Galway,' fits beside him. */
   cards: {
-    ruth: { pin: both(-134.4, 58.3), d: { x: 13, y: 61.4, w: 14, r: -3 }, m: { x: -14, y: 21.8, w: 10.4, r: -3 }, who: { h: 15, hm: 10.5 } },
-    joe: { pin: both(-9, 53.3), d: { x: 40.5, y: 29.6, w: 14, r: 3 }, m: { x: 0.2, y: 21.2, w: 10.4, r: 2 }, who: { h: 16.4, hm: 11.4 } },
-    kate: { pin: both(14.6, 40.6), d: { x: 67, y: 27.6, w: 14, r: -2 }, m: { x: 14, y: 22, w: 10.4, r: 3 }, who: { h: 15.6, hm: 10.8 } },
+    ruth: { pin: both(-134.4, 58.3), d: { x: 13, y: 61.4, w: 14, r: -3 }, m: { x: -13.4, y: 21.8, w: 10.4, r: -3 }, who: { h: 15, hm: 10.5 } },
+    joe: { pin: both(-9, 53.3), d: { x: 40.5, y: 29.6, w: 14, r: 3 }, m: { x: 0.2, y: 21.2, w: 11, r: 2 }, who: { h: 16.4, hm: 10.8 } },
+    kate: { pin: both(14.6, 40.6), d: { x: 67, y: 27.6, w: 14, r: -2 }, m: { x: 14.4, y: 22, w: 10.4, r: 3 }, who: { h: 15.6, hm: 10.8 } },
   },
 }
 

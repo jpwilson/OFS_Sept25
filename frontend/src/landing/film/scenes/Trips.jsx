@@ -267,7 +267,8 @@ export function World() {
           </Air>
         )
       })}
-      <Air f="world:cluster" a={{ d: { ...LW.home.d, w: 7 }, m: { ...LW.home.m, w: 5.4 }, z: 9 }} className={m.clusterSlot} par={10}>
+      {/* on a phone the bubble is a little smaller, so Maine's pin and the Tetons' sit clear of it */}
+      <Air f="world:cluster" a={{ d: { ...LW.home.d, w: 7 }, m: { ...LW.home.m, w: 4.8 }, z: 9 }} className={m.clusterSlot} par={10}>
         <span className={m.cluster}>
           <b>{WORLD_CLUSTER}</b>
         </span>
