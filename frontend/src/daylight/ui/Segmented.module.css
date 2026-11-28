@@ -42,7 +42,14 @@
   }
 }
 .sm .opt {
+  position: relative;
   min-height: 32px;
   padding: 0 12px;
   font-size: 14px;
+}
+/* the small switch keeps its 32px look with the 44px hit area every control has */
+.sm .opt::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
