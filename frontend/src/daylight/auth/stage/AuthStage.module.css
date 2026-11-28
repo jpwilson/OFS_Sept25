@@ -144,7 +144,9 @@
 .fig {
   position: relative;
   flex: none;
-  height: calc(var(--h) * 100cqh);
+  /* as tall as the row, but never wider than the column the words leave free (a long intro
+     makes the row taller than --cast-h; a wide figure would then grow under the words) */
+  height: calc(var(--h) * min(100cqh, 100cqw / var(--phone-w, 0.7)));
   aspect-ratio: var(--ratio);
   margin-inline: -2%;
   animation: pop 720ms var(--a-ease-pop) both;
