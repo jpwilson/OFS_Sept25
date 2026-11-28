@@ -75,6 +75,8 @@ function Transport({ journey, play, player, onEnd, compact }) {
   const stops = journey.stops
   const i = Math.max(0, play.index)
   const stop = stops[i]
+  // the scrubber leads to where the camera is heading; the counter names the card on screen
+  const onCard = stops[play.shown >= 0 ? play.shown : i]
   // the scrubber's track wears the days' colours
   const track = useMemo(() => {
     const n = Math.max(1, stops.length - 1)
@@ -120,7 +122,7 @@ function Transport({ journey, play, player, onEnd, compact }) {
           </button>
         )}
         <span className={cx(s.tCount, 'a-mono')} aria-hidden="true">
-          {stop.n != null ? `${stop.n} / ${stops.filter((x) => x.n != null).length}` : 'On the way'}
+          {onCard.n != null ? `${onCard.n} / ${stops.filter((x) => x.n != null).length}` : 'On the way'}
         </span>
         {play.stepping ? null : (
           <button type="button" className={cx(s.tBtn, s.tText, 'a-mono')} onClick={() => player.setSpeed(play.speed === 1 ? 2 : 1)} aria-pressed={play.speed === 2} aria-label="Double speed" title="Speed">
