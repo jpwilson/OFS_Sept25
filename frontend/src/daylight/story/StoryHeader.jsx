@@ -3,6 +3,7 @@
 // reads the same whatever the picture. Only what the detail response returns is shown.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { dateRange, readTime, shortPlace } from '../lib/format.js'
 import { imageSrc, imageSrcSet } from '../lib/data.js'
 import { CATEGORY_WASH } from '../styles/tokens.js'
@@ -38,6 +39,9 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
   const cover = event.cover_image_url
   const desktop = useDesktop()
   const [opts, setOpts] = useState(false)
+  // people's pages open for members only: a visitor reading a public story sees the names
+  // without a link that would end on a sign-in wall or a "not found"
+  const signedIn = !!(useAuth() || {}).user
   return (
     <header className={s.head} data-ui="story-header" data-preview={preview || undefined}>
       {cover ? (
@@ -101,7 +105,7 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
             <span className={cx(s.withLabel, 'a-mono')}>With</span>
             <ul className={s.tagList}>
               {tags.map((t) => {
-                const to = tagLink(t)
+                const to = signedIn ? tagLink(t) : null
                 const inner = (
                   <>
                     <Avatar name={tagName(t)} src={tagFace(t)} size={28} />
