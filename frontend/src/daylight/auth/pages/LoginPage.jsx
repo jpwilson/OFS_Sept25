@@ -14,7 +14,7 @@ import { Divider, Fine, MonoNote, Notice, PasswordBox, Providers, Stack, SwitchL
 import { currentSession, hasStoredSession, LEGACY_FALLBACK, resendConfirmation, signInWithGoogle, signInWithPassword, signUpWithEmail } from '../lib/client.js'
 import { legacyLogin, resolveAccount } from '../lib/account.js'
 import { errorCode, messageFor } from '../lib/errors.js'
-import { lastPath, savePending } from '../lib/intent.js'
+import { lastPath, loginReason, savePending } from '../lib/intent.js'
 import { useCountdown, useMemberNavigate, useNextPath } from '../lib/hooks.js'
 import { FirstRun, InboxScreen, Opening, Welcome } from './flows.jsx'
 import s from './LoginPage.module.css'
@@ -59,6 +59,10 @@ export default function LoginPage() {
   const [left, startCountdown] = useCountdown()
   const emailRef = useRef(null)
   const passwordRef = useRef(null)
+
+  // Why they are here, when a page that needs an account sent them (state.message). Shown on
+  // Log in; on Start free the card's own words say what comes next.
+  const reason = mode === 'login' ? loginReason(loc.state?.message) : null
 
   // Where a signed-in visitor goes: where they were headed, else where they just were.
   const onwards = () => (params.get('next') || loc.state?.from ? next : lastPath() || next)
@@ -208,6 +212,11 @@ export default function LoginPage() {
       barEnd={<BarSwitch mode={mode} onClick={switchMode} />}
     >
       <Stack>
+        {reason ? (
+          <Notice tone="info" id="ofsa-login-reason">
+            {reason}
+          </Notice>
+        ) : null}
         <Providers onGoogle={google} busy={busy === 'google'} disabled={busy === 'email'} />
         <Divider />
         <form className={s.form} onSubmit={submit} noValidate aria-label={mode === 'login' ? 'Log in with email' : 'Sign up with email'}>
