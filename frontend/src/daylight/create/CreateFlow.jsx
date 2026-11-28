@@ -26,6 +26,7 @@ import { cx } from '../ui/cx.js'
 import { useMaker } from './maker.js'
 import { previewStory } from './draft.js'
 import { useRecorder } from './useRecorder.js'
+import { useLeaveGuard } from './useLeaveGuard.js'
 import { Status } from './Status.jsx'
 import { Dock, PhoneDock } from './Dock.jsx'
 import { Inline, Questions, openQuestions } from './Words.jsx'
@@ -86,7 +87,7 @@ function Summary({ state, journey, phone, activeStopId, onOpenMap }) {
   )
 }
 
-function PublishDialogs({ state, maker, onOpen, navigate }) {
+function PublishDialogs({ state, maker, go }) {
   const p = state.publish
   const u = state.uploadCounts
   const close = () => maker.clearPublish()
@@ -120,7 +121,7 @@ function PublishDialogs({ state, maker, onOpen, navigate }) {
   if (p.state === 'done' && p.result?.warnings?.length) {
     const ev = p.result.event
     return (
-      <Dialog open onClose={() => navigate(`/event/${ev.slug || ev.id}`)} title={p.result.asDraft ? 'Saved as a draft' : 'Published'} actions={<Button onClick={() => navigate(`/event/${ev.slug || ev.id}`)}>Open the story</Button>}>
+      <Dialog open onClose={() => go(`/event/${ev.slug || ev.id}`)} title={p.result.asDraft ? 'Saved as a draft' : 'Published'} actions={<Button onClick={() => go(`/event/${ev.slug || ev.id}`)}>Open the story</Button>}>
         {p.result.warnings.map((w) => <p key={w}>{w}</p>)}
       </Dialog>
     )
@@ -128,7 +129,7 @@ function PublishDialogs({ state, maker, onOpen, navigate }) {
   return null
 }
 
-export default function CreateFlow({ maker, onLeave, leaveLabel = 'Start over', canUseAI }) {
+export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUseAI }) {
   const state = useMaker(maker)
   const desktop = useDesktop()
   const navigate = useNavigate()
@@ -166,10 +167,13 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Start over', 
 
   // publishing
   const p = state.publish
+  // Back asks before the draft is thrown away; leaving takes the guard's history entry off first
+  const leave = useLeaveGuard({ active: p.state !== 'done', onBack: () => setLeaving(true) })
+  const go = (url) => leave(() => navigate(url, { replace: true }))
   useEffect(() => {
     if (p.state === 'done' && !p.result?.warnings?.length) {
       const ev = p.result.event
-      navigate(`/event/${ev.slug || ev.id}`, { replace: true })
+      go(`/event/${ev.slug || ev.id}`)
     }
     if (p.state === 'needs' && (p.step === 'dates' || p.step === 'group')) {
       setSheet(p.step === 'dates' ? 'dates' : 'audience')
@@ -286,11 +290,11 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Start over', 
         <p className={s.sheetLead}>All optional. Answers go into the write-up.</p>
         {questions}
       </Sheet>
-      <PublishDialogs state={view} maker={maker} navigate={navigate} />
+      <PublishDialogs state={view} maker={maker} go={go} />
       <Dialog open={leaving} onClose={() => setLeaving(false)} title="Leave this story?" actions={
         <>
-          <Button variant="ghost" onClick={() => setLeaving(false)}>Keep working</Button>
-          <Button variant="danger" onClick={() => { setLeaving(false); onLeave() }}>Leave</Button>
+          <Button variant="ghost" onClick={() => setLeaving(false)}>Keep editing</Button>
+          <Button variant="danger" onClick={() => { setLeaving(false); leave(onLeave) }} data-ui="leave-discard">Discard</Button>
         </>
       }>
         <p>Nothing has been posted. Your photos stay on your device; the words and settings here will be lost.</p>
