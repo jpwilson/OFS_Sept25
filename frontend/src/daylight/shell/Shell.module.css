@@ -118,6 +118,11 @@
 .newBtn {
   margin: 0 6px 0 8px;
 }
+/* a visitor's Log in and Start free: the small button's hit area starts inside its 2px
+   keyline (40px); make it a full 44px, still inside the 52px bar */
+.actions .barBtn::after {
+  inset: -6px 0;
+}
 .me {
   display: inline-flex;
   align-items: center;

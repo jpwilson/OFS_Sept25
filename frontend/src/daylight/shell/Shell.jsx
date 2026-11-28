@@ -242,10 +242,10 @@ export default function Shell({ override }) {
                   </>
                 ) : authLoading ? null : (
                   <>
-                    <Button variant="quiet" to="/login" size="sm">
+                    <Button variant="quiet" to="/login" size="sm" className={s.barBtn}>
                       Log in
                     </Button>
-                    <Button to="/login?signup=true" size="sm">
+                    <Button to="/login?signup=true" size="sm" className={s.barBtn}>
                       Start free
                     </Button>
                   </>

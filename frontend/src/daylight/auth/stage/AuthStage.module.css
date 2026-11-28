@@ -91,6 +91,10 @@
   align-items: center;
   gap: 6px;
 }
+/* the small button's hit area starts inside its 2px keyline (40px); make it a full 44px */
+.barEnd [data-ui='bar-switch']::after {
+  inset: -6px 0;
+}
 
 /* ------------------------------------------------------------------ words */
 .words {

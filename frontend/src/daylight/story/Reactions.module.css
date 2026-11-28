@@ -80,7 +80,8 @@
 .chip::after {
   content: '';
   position: absolute;
-  inset: -7px -4px;
+  /* measured from inside the 2px keyline: 32px + 2 x 7px = a 46px tall, 47px wide hit area */
+  inset: -9px -6px;
 }
 .chip:hover {
   box-shadow: var(--a-shadow-sm);
