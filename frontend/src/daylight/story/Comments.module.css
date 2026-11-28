@@ -126,6 +126,15 @@
 .box:focus-within {
   box-shadow: var(--a-shadow-sm);
 }
+/* The box is the field: one focus ring, round the box. The shared ring also drew round the
+   text area inside it, a second outline offset from the box's own. */
+.box .input:focus-visible {
+  outline: none;
+}
+.box:has(.input:focus-visible) {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}
 .input {
   display: block;
   width: 100%;
