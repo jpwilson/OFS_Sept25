@@ -418,12 +418,15 @@ function LinkForm({ p, structure, busy, error, onCancel, onLink }) {
   const [word, setWord] = useState('')
   const [more, setMore] = useState(false)
   const person = structure.people.get(who)
+  // the words a tag is most likely to be: a pet's first
+  const common = [...COMMON, 'pet', 'child']
+  const words = more ? TYPE_GROUPS.flatMap((g) => g.words) : p.info?.pet ? ['pet', ...common.filter((w) => w !== 'pet')] : common
   return (
     <form className={s.linkForm} onSubmit={(e) => { e.preventDefault(); if (who && word) onLink(person.userId, word, person.first) }} data-ui="tag-link-form">
       {options.length ? (
         <>
-          <Field label={`${p.first} is the…`}>
-            <select value={who} onChange={(e) => setWho(e.target.value)} className={s.select}>
+          <Field label={`Link ${p.first} to`}>
+            <select value={who} onChange={(e) => setWho(e.target.value)} className={s.select} data-ui="tag-link-who">
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -431,9 +434,12 @@ function LinkForm({ p, structure, busy, error, onCancel, onLink }) {
               ))}
             </select>
           </Field>
-          <div className={s.chips} role="group" aria-label="Word">
-            {(more ? TYPE_GROUPS.flatMap((g) => g.words) : [...COMMON, 'pet', 'child']).map((w) => (
-              <Chip key={w} size="sm" selected={word === w} onClick={() => setWord(word === w ? '' : w)}>
+          <span className={s.sectionHead} id="tag-link-word">
+            {p.first} is {person ? possessive(person.first) : 'their'}…
+          </span>
+          <div className={s.chips} role="group" aria-labelledby="tag-link-word">
+            {words.map((w) => (
+              <Chip key={w} selected={word === w} onClick={() => setWord(word === w ? '' : w)}>
                 {capitalise(w)}
               </Chip>
             ))}
