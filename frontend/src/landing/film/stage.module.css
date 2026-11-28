@@ -751,8 +751,11 @@
     width: auto;
     gap: 8px;
   }
+  /* the chapter counter sits at the right end of this row: the slate and eyebrow keep clear of
+     it, the eyebrow moving under the slate when the two do not fit beside it */
   .copyTop {
-    max-width: 100%;
+    --counter-room: 64px;
+    max-width: calc(100% - var(--counter-room));
     gap: 6px 10px;
   }
   .photo > figcaption {

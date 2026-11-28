@@ -20,7 +20,7 @@ import { Coast, Tetons, World } from './scenes/Trips.jsx'
 import { Wedding } from './scenes/Wedding.jsx'
 import { Year } from './scenes/Year.jsx'
 import s from './stage.module.css'
-import { ANCHOR, CHAPTERS, ORDER, STAGE_SVH } from './timeline.js'
+import { ANCHOR, CHAPTER_COUNT, ORDER, STAGE_SVH } from './timeline.js'
 
 const useIso = typeof window === 'undefined' ? useEffect : useLayoutEffect
 // The film pins only on a screen tall enough to hold a chapter: below these heights the posters
@@ -44,7 +44,7 @@ function Hud({ onJump }) {
     <div className={s.hud}>
       <p className={s.counter} data-f="hud:counter" aria-hidden="true">
         <b data-f="hud:num">{two(1)}</b>
-        <span>/ {two(CHAPTERS.length)}</span>
+        <span>/ {two(CHAPTER_COUNT)}</span>
       </p>
       <div className={s.railSlot}>
         <nav className={s.rail} data-f="hud:rail" aria-label={HUD.railLabel}>

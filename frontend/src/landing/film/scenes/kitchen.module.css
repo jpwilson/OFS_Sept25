@@ -410,9 +410,10 @@
 }
 
 /* The ways in sit at the top, right of the copy: the copy's slate row keeps to the copy's own
-   column (its eyebrow wraps under the slate) instead of running on under them. */
+   column (its eyebrow wraps under the slate) instead of running on under them. On a phone it
+   also keeps clear of the chapter counter (--counter-room, stage.module.css). */
 .kitchenCopy > :first-child {
-  max-width: 100%;
+  max-width: calc(100% - var(--counter-room, 0px));
 }
 /* A short landscape window: the page, set in px, would run from under the ways in at the top
    to the readouts at the bottom. It keeps its headings and photos and lets the lines under each
