@@ -76,6 +76,23 @@
   opacity: 1;
 }
 
+/* a Tetons stop and day chip are buttons (a tap takes the film to that day): they draw nothing
+   themselves, and reach a little past the dot or chip so a finger finds them */
+.stopBtn {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.stopBtn::after,
+.dayBtn::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.dayBtn::after {
+  inset: -5px;
+}
+
 /* a stop's print, with the coordinates read from the photo */
 .stopSlot .coord {
   position: absolute;
@@ -127,6 +144,7 @@
   gap: 6px;
 }
 .day {
+  position: relative;
   padding: 6px 10px 7px;
   background: var(--l-white);
   border: 2px solid var(--l-ink);
@@ -356,10 +374,10 @@
     border-width: 1.5px;
     box-shadow: 2px 2px 0 var(--l-ink);
   }
-  .day > span {
+  .day span {
     display: none;
   }
-  .day[data-on] > span {
+  .day[data-on] span {
     display: inline;
   }
   .day[data-on] {

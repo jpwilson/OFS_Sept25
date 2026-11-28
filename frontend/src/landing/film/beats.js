@@ -268,6 +268,28 @@ function coast(e, S) {
 // =========================================================================================
 // 02 TETONS: seven days, thirteen stops
 // =========================================================================================
+/**
+ * Day `day` of the Tetons trip (-1: before the first): its chip on, every stop up to that day lit,
+ * and its number and place written. The engine calls it as the scroll moves through the days;
+ * Film calls it for a tap on a chip or a stop while the film stands as posters.
+ */
+export function showTetonsDay(scene, day, word, places) {
+  if (!scene) return
+  for (let d = 0; d < 7; d++) {
+    const chip = scene.querySelector(`[data-f="tetons:day${d}"]`)
+    if (chip) chip.toggleAttribute('data-on', d === day)
+  }
+  L.TETON_DAY.forEach((d, i) => {
+    const dot = scene.querySelector(`[data-f="tetons:pin${i}"] [data-stop]`)
+    if (dot) dot.toggleAttribute('data-on', d <= day)
+  })
+  if (day < 0 || !places) return
+  const dayn = scene.querySelector('[data-f="tetons:dayn"]')
+  const place = scene.querySelector('[data-f="tetons:place"]')
+  if (dayn) dayn.textContent = `${word} ${pad2(day + 1)}`
+  if (place) place.textContent = places[day]
+}
+
 function tetons(e, S) {
   const B = T.TETONS
   const k = e.k
@@ -310,18 +332,7 @@ function tetons(e, S) {
   const day = S < B.days.a ? -1 : Math.min(6, Math.floor((S - B.days.a) / B.days.step))
   if (day !== e.geo.tetonsDay) {
     e.geo.tetonsDay = day
-    for (let d = 0; d < 7; d++) e.n(`tetons:day${d}`).attr('data-on', d === day)
-    for (let i = 0; i < 13; i++) {
-      const pin = e.n(`tetons:pin${i}`)
-      if (pin.el && pin.el.firstElementChild) {
-        if (L.TETON_DAY[i] <= day) pin.el.firstElementChild.setAttribute('data-on', '')
-        else pin.el.firstElementChild.removeAttribute('data-on')
-      }
-    }
-    if (day >= 0 && e.geo.tetonsDays) {
-      e.n('tetons:dayn').text(`${e.geo.tetonsWord} ${pad2(day + 1)}`)
-      e.n('tetons:place').text(e.geo.tetonsDays[day])
-    }
+    showTetonsDay(e.scenes.tetons && e.scenes.tetons.el, day, e.geo.tetonsWord, e.geo.tetonsDays)
   }
   e.fadeUp('tetons:days', win(S, B.chips.a - 4, B.chips.a + 8), 10)
   const place = e.n('tetons:place')

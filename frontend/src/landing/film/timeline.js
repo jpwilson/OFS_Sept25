@@ -234,6 +234,8 @@ export const STAGE_SVH = SPAN + 100
 
 export const COAST = built.coast
 export const TETONS = built.tetons
+/** Where a tap on a Tetons day chip or stop glides to: the middle of that day, its two prints popped. */
+export const tetonsDayAt = (d) => TETONS.days.a + (d + 0.5) * TETONS.days.step
 export const WORLD = built.world
 export const WEDDING = built.wedding
 export const KITCHEN = built.kitchen

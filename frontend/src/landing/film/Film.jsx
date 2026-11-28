@@ -6,10 +6,11 @@
 // scenes stack inside it, and engine.js plays the arrivals around each poster. Reduced
 // motion, no script, a very short screen or an engine error all leave the posters standing.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { FILM_IDS, HUD, SR, YEAR } from '../content/film.js'
+import { FILM_IDS, HUD, SR, TETONS as TC, YEAR } from '../content/film.js'
 import { TETONS as TETONS_SAMPLE, YEARS, ageLabel } from '../content/film.sample.js'
 import { onFrame, prefersReducedMotion, refreshScroll, scrollToId, stageProgress } from '../lib/scroll.js'
 import { Icon } from '../ui/index.js'
+import { showTetonsDay } from './beats.js'
 import { FilmEngine } from './engine.js'
 import { fit } from './fit.js'
 import { App, End, Ours } from './scenes/Finale.jsx'
@@ -20,7 +21,7 @@ import { Coast, Tetons, World } from './scenes/Trips.jsx'
 import { Wedding } from './scenes/Wedding.jsx'
 import { Year } from './scenes/Year.jsx'
 import s from './stage.module.css'
-import { ANCHOR, CHAPTER_COUNT, ORDER, STAGE_SVH } from './timeline.js'
+import { ANCHOR, CHAPTER_COUNT, ORDER, STAGE_SVH, tetonsDayAt } from './timeline.js'
 
 const useIso = typeof window === 'undefined' ? useEffect : useLayoutEffect
 // The film pins only on a screen tall enough to hold a chapter: below these heights the posters
@@ -162,6 +163,21 @@ export function Film() {
       refreshScroll()
     }
   }, [mode])
+
+  // A tap on a Tetons day chip or stop: the film glides to that day; as posters, the poster shows it.
+  useEffect(() => {
+    const el = section.current
+    if (!el) return undefined
+    const onTap = (ev) => {
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-tetons-day]') : null
+      if (!t) return
+      const d = Number(t.getAttribute('data-tetons-day'))
+      if (engine.current) engine.current.glide(tetonsDayAt(d))
+      else showTetonsDay(t.closest('[data-scene]'), d, TC.day, TETONS_SAMPLE.days.map((x) => x.place))
+    }
+    el.addEventListener('click', onTap)
+    return () => el.removeEventListener('click', onTap)
+  }, [])
 
   const pinned = mode === 'pinned'
   const ids = pinned ? {} : FILM_IDS
