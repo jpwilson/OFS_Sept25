@@ -1,7 +1,15 @@
 import { Link } from 'react-router-dom'
+import { useSeoHead, pageDescriptor } from '../content/useSeoHead.js'
 import styles from './Legal.module.css'
 
+const TERMS_PAGE = pageDescriptor({
+  path: '/terms',
+  title: 'Terms of Service - Our Family Socials',
+  description: 'The terms for using Our Family Socials: your account, your content, the plans and how the service works.'
+})
+
 function Terms() {
+  useSeoHead(TERMS_PAGE)
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -12,7 +20,7 @@ function Terms() {
 
       <div className={styles.content}>
         <h1>Terms of Service</h1>
-        <p className={styles.lastUpdated}>Last Updated: January 2025</p>
+        <p className={styles.lastUpdated}>Last Updated: November 2026</p>
 
         <section>
           <h2>1. Acceptance of Terms</h2>
@@ -94,7 +102,7 @@ function Terms() {
 
         <section>
           <h2>12. Termination</h2>
-          <p>You may terminate your account at any time through account settings. We may terminate or suspend your account for violations of these Terms or for any other reason with or without notice.</p>
+          <p>You may close your account at any time: email support@ourfamilysocials.com and we'll delete it for you. We may terminate or suspend your account for violations of these Terms or for any other reason with or without notice.</p>
         </section>
 
         <section>

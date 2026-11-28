@@ -1,6 +1,38 @@
+import { useSeoHead, pageDescriptor } from '../content/useSeoHead.js'
 import styles from './Blog.module.css'
 
+const BLOG_PAGE = pageDescriptor({
+  path: '/blog',
+  title: "What's New - Our Family Socials",
+  description: 'New features and updates in Our Family Socials, newest first.'
+})
+
 const posts = [
+  {
+    date: 'November 2026',
+    title: 'Continue with Google',
+    description: 'Sign up and log in with your Google account in one tap. No new password to remember: choose "Continue with Google" and you are in.'
+  },
+  {
+    date: 'November 2026',
+    title: 'A brand new look',
+    description: 'Our Family Socials is brighter, cleaner and easier to use on every screen. Stories open with their own journey map, every story with a place has its pin on the family map, and starting a new story from your photos takes just a few taps.'
+  },
+  {
+    date: 'July 2026',
+    title: 'Smart Import',
+    description: 'Add a whole bunch of photos from your phone at once, and Smart Import groups them into albums for you, the vacations, the birthdays, the weekends, and writes the first draft of each one.'
+  },
+  {
+    date: 'March 2026',
+    title: 'AI Create',
+    description: 'Add your photos, then type or simply say what happened, and AI Create writes the story: a title, section headings and a caption for every photo. Choose Quick Publish, AI Draft or AI Interview, where it asks you a few questions first.'
+  },
+  {
+    date: 'February 2026',
+    title: 'Replies and reactions',
+    description: 'Reply to a comment and keep the conversation together, and react to photos and comments with more than just a like.'
+  },
   {
     date: 'February 2025',
     title: 'AI Assist',
@@ -39,6 +71,7 @@ const posts = [
 ]
 
 export default function Blog() {
+  useSeoHead(BLOG_PAGE)
   return (
     <div className={styles.container}>
       <div className={styles.content}>
