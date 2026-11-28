@@ -52,6 +52,17 @@ export default function StoryPage({ isShareMode = false }) {
   const ownBars = !desktop && !!user && !isShareMode && (!!event || (story.loading && !story.privacyError && !story.error))
   useChrome(ownBars ? { tabBar: false, topBar: false } : {})
 
+  // the tab (and a saved bookmark) names the story; the site's own title comes back on leaving
+  const storyTitle = event?.title
+  useEffect(() => {
+    if (!storyTitle) return
+    const before = document.title
+    document.title = `${storyTitle} · Our Family Socials`
+    return () => {
+      document.title = before
+    }
+  }, [storyTitle])
+
   const bodyRef = useRef(null)
   const coverRef = useRef(null)
   const { activeStopId, scrollToStop } = useJourneySync({ journey, containerRef: bodyRef })
