@@ -57,9 +57,9 @@ function useScene(boxRef, canvasRef, fixed) {
   return scene
 }
 
-function RuleCard({ st, i }) {
+function RuleCard({ st, i, cur }) {
   return (
-    <div className={s.card} data-cur={i === 0 ? '' : undefined}>
+    <div className={s.card} data-cur={cur ? '' : undefined}>
       <div className={s.cardTop}>
         <span className="l-mono">
           {two(i + 1)} / {two(STATES)}
@@ -180,6 +180,8 @@ function Pinned() {
         if (k === cur) c.setAttribute('aria-current', 'step')
         else c.removeAttribute('aria-current')
       })
+      // the current card alone sizes the card slot on a phone (Import.module.css)
+      if (cards.current) [...cards.current.children].forEach((c, k) => c.toggleAttribute('data-cur', k === cur))
     }
     const list = cards.current ? cards.current.children : []
     for (let i = 0; i < list.length; i++) {
@@ -191,9 +193,6 @@ function Pinned() {
       const vout = i === STATES - 1 ? 1 : 1 - smoothstep(win(p, b - 0.012, b))
       const v = clamp(Math.min(vin, vout))
       const k = list[i]
-      // the current card alone sizes the card slot on a phone (Import.module.css)
-      if (i === cur) k.setAttribute('data-cur', '')
-      else k.removeAttribute('data-cur')
       k.style.opacity = String(v)
       k.style.visibility = v < 0.01 ? 'hidden' : 'visible'
       k.style.transform = `translate3d(${(1 - v) * 28}px, 0, 0) rotate(${(1 - v) * 2}deg)`
@@ -238,7 +237,7 @@ function Pinned() {
           </ol>
           <div ref={cards} className={s.cards}>
             {I.states.map((st, i) => (
-              <RuleCard key={st.key} st={st} i={i} />
+              <RuleCard key={st.key} st={st} i={i} cur={i === 0} />
             ))}
           </div>
         </div>
