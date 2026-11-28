@@ -59,7 +59,7 @@ function useScene(boxRef, canvasRef, fixed) {
 
 function RuleCard({ st, i }) {
   return (
-    <div className={s.card}>
+    <div className={s.card} data-cur={i === 0 ? '' : undefined}>
       <div className={s.cardTop}>
         <span className="l-mono">
           {two(i + 1)} / {two(STATES)}
@@ -185,10 +185,15 @@ function Pinned() {
     for (let i = 0; i < list.length; i++) {
       const a = i / STATES
       const b = (i + 1) / STATES
-      const vin = i === 0 ? 1 : smoothstep(win(p, a - 0.012, a + 0.012))
-      const vout = i === STATES - 1 ? 1 : 1 - smoothstep(win(p, b - 0.012, b + 0.012))
+      // one card at a time: the old one is gone by the boundary, the new one arrives after it,
+      // so stopping mid-swap never leaves two cards' words on top of each other
+      const vin = i === 0 ? 1 : smoothstep(win(p, a, a + 0.012))
+      const vout = i === STATES - 1 ? 1 : 1 - smoothstep(win(p, b - 0.012, b))
       const v = clamp(Math.min(vin, vout))
       const k = list[i]
+      // the current card alone sizes the card slot on a phone (Import.module.css)
+      if (i === cur) k.setAttribute('data-cur', '')
+      else k.removeAttribute('data-cur')
       k.style.opacity = String(v)
       k.style.visibility = v < 0.01 ? 'hidden' : 'visible'
       k.style.transform = `translate3d(${(1 - v) * 28}px, 0, 0) rotate(${(1 - v) * 2}deg)`
