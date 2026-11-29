@@ -16,6 +16,7 @@ from helpers import make_session, add_user, add_follow
 from app.core.database import get_db
 from app.models.follow import Follow
 from app.models.invited_viewer import InvitedViewer
+from app.models.app_setting import AppSetting
 from app.models.tag_profile import TagProfile
 from app.models.tag_profile_relationship import TagProfileRelationship
 from app.models.tag_profile_relationship_request import TagProfileRelationshipRequest
@@ -172,6 +173,48 @@ class InvitationTest(unittest.TestCase):
         for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY):
             self._create(email=f"n{i}@example.com")
         self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
+
+    def test_cancelling_invitations_does_not_reset_the_cap(self):
+        for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY):
+            inv = self._create(email=f"c{i}@example.com")
+            inv_api.cancel_invitation(inv.id, current_user=self.me, db=self.db)
+        self.assertEqual(self.db.query(InvitedViewer).filter(InvitedViewer.inviter_id == self.me.id).count(), 0)
+        self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
+
+    def test_resends_count_towards_the_cap(self):
+        inv = self._create(email="r@example.com")
+        for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY - 3):
+            self._create(email=f"n{i}@example.com")
+        inv_api.resend_invitation(inv.id, BackgroundTasks(), current_user=self.me, db=self.db)
+        inv_api.resend_invitation(inv.id, BackgroundTasks(), current_user=self.me, db=self.db)
+        self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
+
+    def test_cap_starts_again_the_next_day(self):
+        yesterday = (datetime.utcnow() - timedelta(days=1)).strftime("%Y-%m-%d")
+        self.db.add(AppSetting(key=f"invitation_emails:{self.me.id}",
+                               value=f"{yesterday}:{inv_api.MAX_INVITATION_EMAILS_PER_DAY}"))
+        self.db.commit()
+        self._create(email="today@example.com")
+
+    def test_inviter_name_with_a_link_is_left_out_of_the_email(self):
+        self.me.display_name = "Win a prize at cheap-pills.com"
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="gran@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "me")
+        self.me.display_name = "N" * 101
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="gramps@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "me")
+        self.me.display_name = "Maya Lee"
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="aunt@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "Maya Lee")
 
     def test_old_invitations_do_not_count_towards_cap(self):
         long_ago = datetime.utcnow() - timedelta(days=3)
