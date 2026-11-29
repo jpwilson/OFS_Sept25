@@ -354,8 +354,9 @@
   .voiceSlot {
     --pu: calc(var(--w) * var(--u) / 19);
   }
+  /* the bubble is drawn to the scene's unit and holds 'VOICE NOTE 2:14' on one line only at 9px */
   .vtop {
-    font-size: 11px;
+    font-size: 9px;
     letter-spacing: 0.06em;
     white-space: nowrap;
   }
