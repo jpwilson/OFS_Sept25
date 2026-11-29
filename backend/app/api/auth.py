@@ -266,19 +266,32 @@ def create_supabase_profile(
         invitations_processed = []
         if profile_data.invite_token:
             try:
+                # An email invitation is used once. A shared link (no email) is
+                # reusable, as validate_invite_token says, whatever its status.
                 invitation = db.query(InvitedViewer).filter(
                     InvitedViewer.invite_token == profile_data.invite_token,
-                    InvitedViewer.status == 'pending'
+                    (InvitedViewer.status == 'pending') | (InvitedViewer.invited_email == None)
                 ).first()
 
                 if invitation:
                     # Mark user as invited viewer
                     user.is_invited_viewer = True
 
+                    if invitation.invited_email is None:
+                        # The link stays pending for the next person; this sign-up
+                        # is recorded on its own row (so the inviter stays linked).
+                        invitation = InvitedViewer(
+                            inviter_id=invitation.inviter_id,
+                            invited_email=None,
+                            invite_token=InvitedViewer.generate_token(),
+                        )
+                        db.add(invitation)
+
                     # Mark invitation as signed up
                     invitation.status = 'signed_up'
                     invitation.resulting_user_id = user.id
                     invitation.signed_up_at = datetime.utcnow()
+                    db.flush()
                     invitations_processed.append(invitation)
 
                     print(f"🟢 Processed invitation from user {invitation.inviter_id}")

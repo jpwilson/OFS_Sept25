@@ -263,6 +263,63 @@ class SignupInvitationTest(unittest.TestCase):
         self.assertEqual(self.other_invite.status, "pending")
 
 
+class SignupInviteLinkTest(unittest.TestCase):
+    """A shared invite link connects everyone who joins with it, not only the first."""
+
+    def setUp(self):
+        db = self.db = make_session()
+        self.gran = add_user(db, "gran")
+        self.link = InvitedViewer(inviter_id=self.gran.id, invited_email=None,
+                                  invite_token="gran-link", status="pending")
+        db.add(self.link)
+        db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def _join(self, username, token="gran-link"):
+        payload = {"sub": str(uuid.uuid4()), "email": f"{username}@example.com"}
+        with mock.patch.object(auth_api, "validate_supabase_token", return_value=payload):
+            auth_api.create_supabase_profile(
+                auth_api.SupabaseProfileCreate(username=username, supabase_token="t", invite_token=token),
+                BackgroundTasks(), db=self.db)
+        return self.db.query(auth_api.User).filter_by(username=username).one()
+
+    def _connected(self, user):
+        pairs = {(f.follower_id, f.following_id) for f in self.db.query(Follow).filter(Follow.status == "accepted")}
+        return (user.id, self.gran.id) in pairs and (self.gran.id, user.id) in pairs
+
+    def test_everyone_who_joins_with_the_link_is_connected(self):
+        a, b = self._join("cousina"), self._join("cousinb")
+        self.assertTrue(self._connected(a))
+        self.assertTrue(self._connected(b))
+        self.assertTrue(a.is_invited_viewer and b.is_invited_viewer)
+        self.db.refresh(self.link)
+        self.assertEqual(self.link.status, "pending")
+        self.assertTrue(auth_api.validate_invite_token("gran-link", db=self.db).valid)
+        # Each sign-up is recorded on its own row, so the inviter stays linked to each joiner
+        joined = {inv.resulting_user_id for inv in self.db.query(InvitedViewer)
+                  .filter(InvitedViewer.inviter_id == self.gran.id, InvitedViewer.status == "signed_up")}
+        self.assertEqual(joined, {a.id, b.id})
+        # ...and the inviter still has the same link to share
+        self.assertEqual(inv_api.create_invite_link(current_user=self.gran, db=self.db).token, "gran-link")
+
+    def test_a_link_already_used_once_still_connects(self):
+        self.link.status = "signed_up"  # as the old code left it after the first sign-up
+        self.db.commit()
+        c = self._join("cousinc")
+        self.assertTrue(self._connected(c))
+
+    def test_an_email_invitation_is_used_once(self):
+        self.db.add(InvitedViewer(inviter_id=self.gran.id, invited_email="d@example.com",
+                                  invite_token="email-token", status="pending"))
+        self.db.commit()
+        d = self._join("cousind", token="email-token")
+        self.assertTrue(self._connected(d))
+        e = self._join("cousine", token="email-token")
+        self.assertFalse(self._connected(e))
+
+
 class UserSearchTest(unittest.TestCase):
     """Item 8: user search needs sign-in."""
 
