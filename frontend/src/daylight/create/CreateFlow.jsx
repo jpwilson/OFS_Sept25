@@ -167,8 +167,13 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
 
   // publishing
   const p = state.publish
-  // Back asks before the draft is thrown away; leaving takes the guard's history entry off first
-  const leave = useLeaveGuard({ active: p.state !== 'done', onBack: () => setLeaving(true) })
+  // Back and links ask before the draft is thrown away; leaving takes the guard's history entry off first
+  const away = useRef(null) // where a link was going, while "Leave this story?" asks
+  const ask = (to = null) => {
+    away.current = to
+    setLeaving(true)
+  }
+  const leave = useLeaveGuard({ active: p.state !== 'done', onBack: () => ask(), onLink: ask })
   const go = (url) => leave(() => navigate(url, { replace: true }))
   useEffect(() => {
     if (p.state === 'done' && !p.result?.warnings?.length) {
@@ -213,11 +218,11 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
             <Label strong>New story · from photos</Label>
             {status}
           </div>
-          <Button variant="quiet" size="sm" onClick={() => setLeaving(true)}>{leaveLabel}</Button>
+          <Button variant="quiet" size="sm" onClick={() => ask()}>{leaveLabel}</Button>
         </header>
       ) : (
         <header className={s.pbar} data-ui="create-phone-top">
-          <IconButton icon="close" label="Leave this story" onClick={() => setLeaving(true)} />
+          <IconButton icon="close" label="Leave this story" onClick={() => ask()} />
           <p className={s.pTitle}>New story</p>
           <Button variant="quiet" size="sm" onClick={saveDraft} disabled={busy}>Save draft</Button>
         </header>
@@ -294,7 +299,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
       <Dialog open={leaving} onClose={() => setLeaving(false)} title="Leave this story?" actions={
         <>
           <Button variant="ghost" onClick={() => setLeaving(false)}>Keep editing</Button>
-          <Button variant="danger" onClick={() => { setLeaving(false); leave(onLeave) }} data-ui="leave-discard">Discard</Button>
+          <Button variant="danger" onClick={() => { const to = away.current; setLeaving(false); leave(to ? () => navigate(to) : onLeave) }} data-ui="leave-discard">Discard</Button>
         </>
       }>
         <p>Nothing has been posted. Your photos stay on your device; the words and settings here will be lost.</p>
