@@ -6,7 +6,7 @@
 // id in the art manifest), which the page head draws standing on its floor.
 //
 // It runs inside the app (react-router, AuthContext), never on its own.
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import '../styles/fonts.css'
 import '../styles/tokens.css'
 import '../styles/base.css'
@@ -16,6 +16,7 @@ import { Nav } from '../close/Nav.jsx'
 import { Footer } from '../close/Footer.jsx'
 import { maybeArt } from '../art/manifest.js'
 import { claimChrome } from './chrome.js'
+import { initAnalytics } from '../lib/analytics.js'
 import { LOOK } from './look.js'
 import s from './Frame.module.css'
 
@@ -60,6 +61,11 @@ export function Frame({ path, standalone, children }) {
       html.classList.remove('ofsl-on')
       release()
     }
+  }, [])
+
+  // The nav's 'Start free' and other landing events (track()) are sent from these pages too.
+  useEffect(() => {
+    initAnalytics()
   }, [])
 
   return (
