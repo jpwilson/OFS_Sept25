@@ -587,7 +587,7 @@ export default function Billing() {
                 </button>
 
                 <p className={styles.guarantee}>
-                  30-day money-back guarantee. Cancel anytime.
+                  Cancel anytime.
                 </p>
               </div>
 
