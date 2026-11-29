@@ -12,6 +12,17 @@ export function useAuth() {
   return useContext(AuthContext)
 }
 
+// The old JWT sign-in (demo and pre-Supabase accounts), or null when none is stored.
+function storedLegacyUser() {
+  try {
+    const storedUser = localStorage.getItem('user')
+    const token = localStorage.getItem('token')
+    return storedUser && token ? JSON.parse(storedUser) : null
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -26,10 +37,9 @@ export function AuthProvider({ children }) {
         fetchUserProfile(session.access_token)
       } else {
         // Fallback: check for old JWT auth (for demo accounts)
-        const storedUser = localStorage.getItem('user')
-        const token = localStorage.getItem('token')
-        if (storedUser && token) {
-          setUser(JSON.parse(storedUser))
+        const storedUser = storedLegacyUser()
+        if (storedUser) {
+          setUser(storedUser)
         }
         setLoading(false)
       }
@@ -43,7 +53,9 @@ export function AuthProvider({ children }) {
       if (session) {
         fetchUserProfile(session.access_token)
       } else {
-        setUser(null)
+        // No Supabase session (INITIAL_SESSION on every load, or SIGNED_OUT): an old JWT
+        // sign-in has none either, so keep it. logout() removes those keys and the user itself.
+        setUser(storedLegacyUser())
         setLoading(false)
       }
     })
