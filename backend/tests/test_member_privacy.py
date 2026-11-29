@@ -368,7 +368,8 @@ class FollowRequestEmailTest(unittest.TestCase):
         self._request()
         self._cancel()
         res = users_api.check_if_following("target", current_user=self.asker, db=self.db)
-        self.assertEqual(res, {"is_following": False, "status": None})
+        # the withdrawn ask counts: four of the five are left
+        self.assertEqual(res, {"is_following": False, "status": None, "asks_left": 4, "blocked": False})
         self.assertEqual(users_api.get_follow_requests(current_user=self.target, db=self.db), [])
 
     def test_emails_again_after_a_day(self):
