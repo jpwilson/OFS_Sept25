@@ -32,12 +32,17 @@ const ok = (json) => ({ status: 200, json })
 const err = (status, detail) => ({ status, json: { detail } })
 let seq = 1
 
+// The sample's clock: noon on 26 November 2026 in America/Chicago, the time capture.mjs and
+// walk.mjs install in the browser. Anything the sample makes now is stamped with it, so a new
+// comment or like reads "Just now".
+const NOW_UTC = '2026-11-26T18:00:00Z'
+
 export function createState(snapshot) {
   const s = clone(snapshot)
   // Most real users are on the dark theme (AuthContext defaults to it): sample as they do,
   // so the classic-variable bridge is always exercised.
   for (const k of Object.keys(s.me)) s.me[k].theme_preference = 'dark'
-  return {
+  const st = {
     db: s,
     viewer: 'maya',
     origin: 'http://127.0.0.1:5330',
@@ -45,6 +50,57 @@ export function createState(snapshot) {
     nextEventId: 900,
     nextCommentId: 90000,
   }
+  // each person's own counts, from the same follows as their lists (Maya's are unchanged)
+  for (const k of Object.keys(s.me)) if (s.users[k]) Object.assign(s.me[k], followCounts(st, k))
+  return st
+}
+
+// ---------------------------------------------------------------- who follows whom
+// Maya's lists are the snapshot's (db.following, db.followers). The rest agree with the family
+// package's mutual(): the Hartleys all follow each other, and the people a family set brings in
+// follow each other both ways (state.family.mutualOf). The run club (Priya, Sam, Deb) follow
+// each other too. Nobody follows themselves.
+const CIRCLES = [['tom', 'ivy', 'leo', 'ruth', 'joe', 'kate', 'marcus', 'finn'], ['priya', 'sam', 'deb']]
+function follows(st, a, b) {
+  if (!a || !b || a === b) return false
+  const db = st.db
+  const mo = st.family?.mutualOf || {}
+  if ((mo[a] || []).includes(b) || (mo[b] || []).includes(a)) return true
+  if (a === 'maya') return (db.following || []).includes(b)
+  if (b === 'maya') return (db.followers || []).includes(a)
+  return CIRCLES.some((c) => c.includes(a) && c.includes(b))
+}
+const keyOfUsername = (db, username) => Object.keys(db.users).find((k) => db.users[k].username === username)
+function followCounts(st, key) {
+  const all = Object.keys(st.db.users)
+  return { follower_count: all.filter((k) => follows(st, k, key)).length, following_count: all.filter((k) => follows(st, key, k)).length }
+}
+// GET /users/{username}/followers | /following (backend/app/api/users.py get_user_followers)
+function followList(st, key, which) {
+  const db = st.db
+  return Object.keys(db.users)
+    .filter((k) => (which === 'followers' ? follows(st, k, key) : follows(st, key, k)))
+    .map((k) => {
+      const u = db.users[k]
+      return { id: u.id, username: u.username, full_name: u.full_name, avatar_url: u.avatar_url ?? null, is_following: follows(st, st.viewer, k), follows_you: follows(st, k, st.viewer) }
+    })
+}
+
+// ---------------------------------------------------------------- uploads
+// POST /upload answers with the file that was sent. The middleware passes the multipart
+// file's name as body.filename (scripts/daylight/vite-seam.mjs); a kit photo is matched by its
+// stem ("tetons-07.jpg" -> photo-tetons-07.<hash>.webp). Without a name, or for a file the
+// sample does not have, it hands out the sample files in the order the uploads arrived (the
+// slot answer() reserves before the create package's delay), not the order they finish.
+const stemOf = (name) => String(name || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '').replace(/\.[0-9a-f]{6,}$/i, '').replace(/^photo-/, '').toLowerCase()
+function uploadFor(st, req) {
+  const list = st.db.uploads
+  const want = stemOf(req.body?.filename)
+  const named = want ? list.find((u) => stemOf(u) === want) : null
+  const slot = req.uploadSlot ?? st.uploaded.length
+  const url = named || list[slot % list.length]
+  st.uploaded[slot] = url
+  return url
 }
 
 function withOrigin(json, origin) {
@@ -82,9 +138,13 @@ function core(req, st) {
     return ok(Object.values(db.users).filter((u) => term && (u.username.includes(term) || u.full_name.toLowerCase().includes(term))).map((u) => ({ id: u.id, username: u.username, full_name: u.full_name, avatar_url: u.avatar_url })))
   }
   if (m === 'GET' && is(/^\/users\/([^/]+)\/is-following(-me)?$/)) {
-    const key = Object.keys(db.users).find((k) => db.users[k].username === r[1])
-    const yes = r[2] ? db.followers.includes(key) : db.following.includes(key)
+    const key = keyOfUsername(db, r[1])
+    const yes = r[2] ? follows(st, key, st.viewer) : follows(st, st.viewer, key)
     return ok({ is_following: !!yes, status: yes ? 'accepted' : null })
+  }
+  if (m === 'GET' && is(/^\/users\/([^/]+)\/(followers|following)$/) && r[1] !== 'me') {
+    const key = keyOfUsername(db, r[1])
+    return key ? ok(followList(st, key, r[2])) : err(404, 'User not found')
   }
   if ((m === 'POST' || m === 'DELETE') && is(/^\/users\/([^/]+)\/follow$/)) return ok({ status: m === 'POST' ? 'pending' : 'removed', message: 'ok' })
   if ((m === 'POST' || m === 'DELETE') && is(/^\/users\/(\d+)\/mute$/)) {
@@ -94,7 +154,10 @@ function core(req, st) {
     if (m === 'DELETE') db.routes['GET /users/me/muted'] = muted.filter((x) => x.id !== Number(r[1]))
     return ok({ message: 'ok' })
   }
-  if (m === 'GET' && is(/^\/users\/([^/]+)$/) && db.profiles[r[1]]) return ok(db.profiles[r[1]])
+  if (m === 'GET' && is(/^\/users\/([^/]+)$/) && db.profiles[r[1]]) {
+    const key = keyOfUsername(db, r[1])
+    return ok(key ? { ...db.profiles[r[1]], ...followCounts(st, key) } : db.profiles[r[1]])
+  }
 
   // ---------------------------------------------------------------- events
   if (m === 'GET' && p === '/events') {
@@ -147,15 +210,21 @@ function core(req, st) {
     const parent = ex.comments.find((c) => c.id === body?.parent_id)
     const c = {
       id: st.nextCommentId++, event_id: Number(r[1]), author_id: u.id, author_username: u.username, author_full_name: u.full_name, author_display_name: u.full_name,
-      author_avatar_url: u.avatar_url, content: body?.content || '', created_at: '2026-11-26T12:00:00Z', parent_id: body?.parent_id ?? null,
+      author_avatar_url: u.avatar_url, content: body?.content || '', created_at: NOW_UTC, parent_id: body?.parent_id ?? null,
       depth: parent ? (parent.depth || 0) + 1 : 0, reaction_count: 0, reaction_counts: {}, user_reaction: null,
     }
     ex.comments.push(c)
     return { status: 201, json: c }
   }
   if (m === 'DELETE' && is(/^\/events\/(\d+)\/comments\/(\d+)$/)) {
+    // its replies go with it, and theirs (Comment.replies cascade='all, delete-orphan')
     const ex = extrasOf(st, r[1])
-    ex.comments = ex.comments.filter((c) => c.id !== Number(r[2]))
+    const gone = new Set([Number(r[2])])
+    for (let more = true; more;) {
+      more = false
+      for (const c of ex.comments) if (!gone.has(c.id) && gone.has(c.parent_id)) { gone.add(c.id); more = true }
+    }
+    ex.comments = ex.comments.filter((c) => !gone.has(c.id))
     return ok({ message: 'deleted' })
   }
   if ((m === 'POST' || m === 'DELETE') && is(/^\/events\/(\d+)\/comments\/(\d+)\/reactions$/)) {
@@ -177,7 +246,7 @@ function core(req, st) {
     if (on !== ex.likes.is_liked) {
       ex.likes.is_liked = on
       ex.likes.like_count = Math.max(0, ex.likes.like_count + (on ? 1 : -1))
-      ex.likesAll = on ? [{ id: seq++, user_id: u.id, username: u.username, full_name: u.full_name, avatar_url: u.avatar_url, created_at: '2026-11-26T12:00:00Z' }, ...ex.likesAll] : ex.likesAll.filter((l) => l.user_id !== u.id)
+      ex.likesAll = on ? [{ id: seq++, user_id: u.id, username: u.username, full_name: u.full_name, avatar_url: u.avatar_url, created_at: NOW_UTC }, ...ex.likesAll] : ex.likesAll.filter((l) => l.user_id !== u.id)
       ex.likes.recent_likes = ex.likesAll.slice(0, 3)
     }
     return ok({ message: 'ok', like_count: ex.likes.like_count })
@@ -230,8 +299,7 @@ function core(req, st) {
 
   // ---------------------------------------------------------------- create, AI, places
   if (m === 'POST' && p === '/upload') {
-    const url = db.uploads[st.uploaded.length % db.uploads.length]
-    st.uploaded.push(url)
+    const url = uploadFor(st, req)
     return ok({ filename: url.split('/').pop(), url, urls: { thumbnail: url, medium: url, full: url }, metadata: {} })
   }
   if (m === 'GET' && p === '/geocoding/reverse') {
@@ -277,6 +345,8 @@ function imagesFromHtml(html, eventId) {
 
 export async function answer(req, state) {
   const helpers = { ok, err, clone, detailOf: (ident) => detailOf(state, ident), extrasOf: (id) => extrasOf(state, id) }
+  // an upload's place in the sample files is the order it arrived in (see uploadFor)
+  if (req.method === 'POST' && req.path === '/upload' && req.uploadSlot == null) req.uploadSlot = state.uploaded.push(null) - 1
   for (const ext of EXTENSIONS) {
     const r = await ext.answer(req, state, helpers)
     if (r) return { status: r.status, json: withOrigin(r.json, state.origin) }
