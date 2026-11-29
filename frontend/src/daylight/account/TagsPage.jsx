@@ -76,7 +76,8 @@ export function TagSheet({ open, tag, onClose, onSaved, onDeleted }) {
     setAsking(false)
     setDeleteError('')
     setRound((r) => r + 1)
-  }, [open, tag])
+    // keyed on the id, not the object: a background refresh of the list must not wipe what is typed
+  }, [open, tag?.id])
 
   const save = async (values) => {
     setBusy(true)
