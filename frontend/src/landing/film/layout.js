@@ -140,6 +140,14 @@ export const HERO = {
     // on a phone the sub line shares the first screen, so the household starts a little smaller; for
     // Public it eases further back, so the strangers' heads stay under the big word
     m: { private: 0.84, close: 1, followers: 1, custom: 1, public: 0.82 },
+    /**
+     * A phone shorter than maxH: the sub line and the household share less room, so the household
+     * starts smaller and its albums stand lower by the same share (beats.js heroCam, hero.module.css).
+     */
+    short: [
+      { maxH: 700, private: 0.64 },
+      { maxH: 760, private: 0.74 },
+    ],
   },
   crowd: {
     ruth: {

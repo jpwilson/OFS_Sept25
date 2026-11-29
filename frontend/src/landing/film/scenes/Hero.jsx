@@ -36,7 +36,11 @@ function customVars(p) {
 }
 
 /** The camera's scale at each step, for the poster's CSS (the engine reads layout.js directly). */
-const CAM = Object.fromEntries(['d', 'm', 't'].flatMap((k) => ['private', 'close', 'public'].map((step) => [`--cam-${step}-${k}`, L.camera[k][step]])))
+const CAM = {
+  ...Object.fromEntries(['d', 'm', 't'].flatMap((k) => ['private', 'close', 'public'].map((step) => [`--cam-${step}-${k}`, L.camera[k][step]]))),
+  // a short phone's household, by height (hero.module.css)
+  ...Object.fromEntries(L.camera.short.map((b) => [`--cam-private-s${b.maxH}`, b.private])),
+}
 
 export function Hero() {
   const stage = STAGE.hero

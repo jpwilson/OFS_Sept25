@@ -21,6 +21,12 @@ const arrive = (S, fl) => 1 + 0.05 * bump(win(S, fl[0] + 5, fl[0] + 24))
 // =========================================================================================
 const STEPS = T.STEPS
 const HC = L.HERO
+/** The hero's camera at each step for this screen: on a short phone the household starts smaller. */
+function heroCam(e) {
+  const c = pick(HC.camera, e.k)
+  const s = e.k === 'm' && HC.camera.short.find((b) => e.H < b.maxH)
+  return s ? { ...c, private: s.private } : c
+}
 const CROWD = Object.keys(HC.crowd)
 const GROUPS = Object.fromEntries(CROWD.map((id) => [id, HC.crowd[id].g.split(' ')]))
 const RUN = CROWD.filter((id) => GROUPS[id].includes('custom'))
@@ -82,7 +88,8 @@ function hero(e, S) {
   const ce = easeInOutCubic(c)
 
   // ---- the camera: close on the household alone, easing back as the group grows
-  const cam = lerp(pick(HC.camera, k)[from], pick(HC.camera, k)[to], em)
+  const cams = heroCam(e)
+  const cam = lerp(cams[from], cams[to], em)
   e.n('hero:group').tf(Math.abs(cam - 1) < 0.0005 ? '' : `scale(${f3(cam)})`)
 
   // ---- the people
