@@ -194,6 +194,17 @@
   text-overflow: ellipsis;
 }
 
+/* A landscape window tall enough for the captions: the second card's text (at least 13px) and
+   its replies tag (set in px) make it taller, in stage units, on a smaller screen, and centred
+   on its y it grew up into the lightbox's caption. Its top edge is placed instead, under that
+   caption, and it grows downwards, into the room above the floor. */
+@media (min-aspect-ratio: 9001/10000) and (min-height: 820px) {
+  .commentSlot:has(> [data-f='wedding:c1']) {
+    --y: 15.2;
+    --ay: 0%;
+  }
+}
+
 /* A short landscape window: the right column (the wall, the clip and the lightbox, two comment
    cards) is taller than the room above the readouts. The captions on the wall, the clip and the
    lightbox step aside as on a phone, the second card sits a little higher, and below 760px it

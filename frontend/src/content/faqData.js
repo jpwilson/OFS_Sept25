@@ -73,7 +73,7 @@ export const faqCategories = [
     questions: [
       {
         q: 'Who can see my stories?',
-        a: 'You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.'
+        a: 'You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. Only the people in a story\'s audience see it in their feed and can open it. Private keeps it just for you.'
       },
       {
         q: 'Can I share a story with someone who doesn\'t have an account?',

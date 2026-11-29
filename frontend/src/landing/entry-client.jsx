@@ -34,6 +34,8 @@ if (import.meta.env.DEV && only) {
         /* already gone */
       }
       document.documentElement.classList.remove('ofsl-on')
+      // the static page runs no script: drop the first-paint rules that wait for it (base.css styles html:not([data-boot]))
+      document.documentElement.removeAttribute('data-boot')
       if (saved != null) el.innerHTML = saved
     })
   }

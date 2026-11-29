@@ -184,7 +184,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
       ) : mode === 'birthday' && you && canWrite ? (
         <BirthdayForm fam={fam} onCancel={() => setMode('view')} onDone={(msg) => { setNote(msg); setMode('view') }} />
       ) : mode === 'link' && p.kind === 'tag' && canWrite ? (
-        <LinkForm p={p} structure={structure} busy={busy} error={error} onCancel={() => setMode('view')} onLink={(userId, w, who) => run(async () => {
+        <LinkForm p={p} structure={structure} busy={busy} error={error} onCancel={() => { setError(''); setMode('view') }} onLink={(userId, w, who) => run(async () => {
           const r = await fam.actions.linkTag(p.tagId, userId, w)
           setNote(r.pending ? `${who} confirms, then the link shows in your tree.` : `${first} is now ${possessive(who)} ${w}.`)
           setMode('view')
@@ -254,14 +254,14 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
                   Open {possessive(first)} profile
                 </Button>
                 {canWrite ? (
-                  <Button variant="quiet" full onClick={() => setConfirm('remove')} data-ui="remove-relative">
+                  <Button variant="quiet" full onClick={() => { setError(''); setConfirm('remove') }} data-ui="remove-relative">
                     Remove from your tree
                   </Button>
                 ) : null}
               </>
             )}
           </div>
-          {error ? <p className={s.error} role="alert">{error}</p> : null}
+          {error && !confirm ? <p className={s.error} role="alert">{error}</p> : null}
           {!you && p.kind === 'user' && p.status === 'confirmed' && canWrite ? (
             <p className={s.note}>
               Want a different word? Remove {first} here, then add {first} again with the word you prefer.
@@ -304,11 +304,11 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
       </Dialog>
       <Dialog
         open={confirm === 'remove'}
-        onClose={() => setConfirm(false)}
+        onClose={() => { setError(''); setConfirm(false) }}
         title={`Remove ${first} from your tree?`}
         actions={
           <>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>
+            <Button variant="ghost" onClick={() => { setError(''); setConfirm(false) }}>
               Keep
             </Button>
             <Button
@@ -326,6 +326,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         }
       >
         <p className={s.done}>{first} leaves your tree, and you leave {possessive(first)}. You still follow each other.</p>
+        {confirm === 'remove' && error ? <p className={s.error} role="alert">{error}</p> : null}
       </Dialog>
     </Sheet>
   )

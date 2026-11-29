@@ -41,27 +41,36 @@ function whenIdle(fn) {
   else setTimeout(fn, 2000)
 }
 
-/** Start analytics once, after idle. Call from an effect. */
+/** Use the app's PostHog if the app has started it. Resolves true when it did. */
+async function attachAppPostHog() {
+  try {
+    const mod = await import('posthog-js')
+    const posthog = mod.default
+    if (posthog.__loaded) {
+      ph = posthog
+      flush()
+      return true
+    }
+  } catch {
+    /* ignore */
+  }
+  return false
+}
+
+/** Start analytics once (the landing's own tools after idle). Call from an effect. */
 export function initAnalytics() {
   if (started || typeof window === 'undefined') return
   started = true
   const insideApp = document.documentElement.dataset.boot === 'app'
 
-  whenIdle(async () => {
-    if (insideApp) {
-      try {
-        const mod = await import('posthog-js')
-        const posthog = mod.default
-        if (posthog.__loaded) {
-          ph = posthog
-          flush()
-        }
-      } catch {
-        /* ignore */
-      }
-      return
-    }
+  // Inside the app PostHog is already in the bundle, so pick it up straight away (a tap in
+  // the first seconds is not lost), and once more after idle if the app had not started it.
+  if (insideApp) {
+    attachAppPostHog().then((ok) => ok || whenIdle(attachAppPostHog))
+    return
+  }
 
+  whenIdle(async () => {
     import('@vercel/analytics')
       .then((m) => m.inject())
       .catch(() => {})

@@ -411,9 +411,11 @@ def visitors(
     range_: str = Query("7d", alias="range"),
     interval: Optional[str] = None,
     include_staff: bool = False,
+    fresh: bool = False,
     db: Session = Depends(get_db),
 ):
-    """Always HTTP 200: not configured, PostHog failed, or the numbers."""
+    """Always HTTP 200: not configured, PostHog failed, or the numbers.
+    `fresh` (a Refresh tap) skips a cached answer older than a minute."""
     range_, interval = normalize(range_, interval)
     missing = _posthog_missing()
     if missing:
@@ -425,7 +427,7 @@ def visitors(
 
     key = (range_, interval, include_staff)
     hit = _visitors.get(key)
-    if hit is not None:
+    if hit is not None and not (fresh and (_now() - parse_ts(hit["cached_at"])).total_seconds() >= RESULT_TTL_S):
         return hit
     with _failsafe(db, "visitors") as stage:
         now = _now()
@@ -433,14 +435,17 @@ def visitors(
         _prepare(db)
         stage.name = "window"
         first = _first_signup(db) if range_ == "all" else None
+        w = resolve_window(range_, interval, now, _tz(), first)
         stage.name = "staff"
         staff = [] if include_staff else [r["id"] for r in sql.run(db, sql.staff_ids(), {})]
+        stage.name = "members"
+        members_before = [r["id"] for r in sql.run(db, sql.member_ids_before(), {"start": w.start})]
         db.close()  # give the pooler connection back before the slow HTTP call
-        w = resolve_window(range_, interval, now, _tz(), first)
     try:
         report = posthog_query.visitor_report(
             w, staff, host=settings.POSTHOG_API_HOST, project_id=project_id,
-            key=settings.POSTHOG_PERSONAL_API_KEY.strip())
+            key=settings.POSTHOG_PERSONAL_API_KEY.strip(), member_user_ids=members_before,
+            supabase_url=settings.SUPABASE_URL)
     except posthog_query.PostHogError as e:
         log.warning("admin analytics visitors: %s", e.reason)
         return VisitorsFailed(error=e.reason).model_dump()

@@ -9,6 +9,7 @@ from ..models.event import Event
 from ..models.event_tag import EventTag
 from ..models.tag_profile import TagProfile
 from ..models.follow import Follow
+from ..utils.privacy import can_view_event, filter_events_by_privacy
 from ..schemas.event_tag import (
     EventTagCreate,
     EventTagBulkCreate,
@@ -216,23 +217,33 @@ def remove_event_tag(
 tag_requests_router = APIRouter(prefix="/me", tags=["tag-requests"])
 
 
+def visible_tag_requests(user: User, db: Session):
+    """(tag, event) for the user's pending tag requests on stories they may open now.
+    Being tagged never widens the audience, so a request on a story that is now
+    Private, a draft, in the trash or outside their audience is not shown."""
+    tags = db.query(EventTag).filter(
+        EventTag.tagged_user_id == user.id,
+        EventTag.status == "pending"
+    ).order_by(EventTag.created_at.desc()).all()
+    pairs = []
+    for tag in tags:
+        event = db.query(Event).filter(Event.id == tag.event_id).first()
+        if event and can_view_event(event, user, db):
+            pairs.append((tag, event))
+    return pairs
+
+
 @tag_requests_router.get("/tag-requests", response_model=List[TagRequestResponse])
 def get_my_tag_requests(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Get all pending tag requests for the current user."""
-    tags = db.query(EventTag).filter(
-        EventTag.tagged_user_id == current_user.id,
-        EventTag.status == "pending"
-    ).order_by(EventTag.created_at.desc()).all()
-
     results = []
-    for tag in tags:
-        event = db.query(Event).filter(Event.id == tag.event_id).first()
+    for tag, event in visible_tag_requests(current_user, db):
         tagged_by = db.query(User).filter(User.id == tag.tagged_by_id).first()
 
-        if event and tagged_by:
+        if tagged_by:
             results.append(TagRequestResponse(
                 id=tag.id,
                 event_id=tag.event_id,
@@ -255,10 +266,7 @@ def get_tag_request_count(
     db: Session = Depends(get_db)
 ):
     """Get count of pending tag requests for notification badges."""
-    count = db.query(EventTag).filter(
-        EventTag.tagged_user_id == current_user.id,
-        EventTag.status == "pending"
-    ).count()
+    count = len(visible_tag_requests(current_user, db))
 
     return {"count": count}
 
@@ -374,11 +382,14 @@ def get_tagged_events(
         EventTag.status == "accepted"
     ).subquery()
 
-    events = db.query(Event).filter(
+    # Only stories the user may open now: being tagged never widens the audience
+    query = db.query(Event).filter(
         Event.id.in_(tagged_event_ids),
         Event.is_published == True,
         Event.is_deleted == False
-    ).order_by(Event.start_date.desc()).offset(skip).limit(limit).all()
+    )
+    events = filter_events_by_privacy(query, current_user, db) \
+        .order_by(Event.start_date.desc()).offset(skip).limit(limit).all()
 
     results = []
     for event in events:

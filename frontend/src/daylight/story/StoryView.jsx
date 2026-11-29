@@ -70,6 +70,16 @@ export default function StoryView({
   }, [read, near, bodyRef])
   const mediaIds = useMemo(() => (near ? parsed.media.map((m) => m.imageId).filter((x) => x != null) : []), [near, parsed])
   const ms = useMediaStats(mediaIds, shareToken)
+  // a photo's comment count, once its thread has been opened, is the thread's own length
+  const [talkN, setTalkN] = useState({})
+  const onCommentCount = useCallback((imageId, n) => setTalkN((x) => (x[imageId] === n ? x : { ...x, [imageId]: n })), [])
+  const stats = useMemo(() => {
+    const ids = Object.keys(talkN)
+    if (!ids.length) return ms.stats
+    const m = { ...ms.stats }
+    for (const k of ids) m[k] = { ...(m[k] || {}), comment_count: talkN[k] }
+    return m
+  }, [ms.stats, talkN])
   const react = useCallback(
     async (imageId, type) => {
       try {
@@ -103,8 +113,8 @@ export default function StoryView({
   }, [lb.withCover, coverUrl, coverAt, parsed, event?.title])
 
   const ctx = useMemo(
-    () => ({ stats: ms.stats, react: social_ ? react : null, canReact: read && !!me, open: openId, journey, onSignIn }),
-    [ms.stats, react, social_, read, me, openId, journey, onSignIn],
+    () => ({ stats, react: social_ ? react : null, canReact: read && !!me, open: openId, journey, onSignIn }),
+    [stats, react, social_, read, me, openId, journey, onSignIn],
   )
 
   const onLike = useCallback(async () => {
@@ -122,7 +132,16 @@ export default function StoryView({
   if (!event) return null
   const layout = aside ? 'split' : rail ? 'rail' : 'single'
   const commentActions = extras
-    ? { comment: extras.actions.comment, deleteComment: extras.actions.deleteComment, react: extras.actions.reactToComment, unreact: extras.actions.unreactComment }
+    ? {
+        comment: extras.actions.comment,
+        // the server deletes the comment's replies with it: reload so the list and every count match
+        deleteComment: async (id) => {
+          await extras.actions.deleteComment(id)
+          extras.actions.reload()
+        },
+        react: extras.actions.reactToComment,
+        unreact: extras.actions.unreactComment,
+      }
     : null
   const photos = parsed.media.length
 
@@ -156,7 +175,7 @@ export default function StoryView({
               <h2 id="ofsa-photos-h" className={s.h}>All photos</h2>
               <span className={cx(s.count, 'a-mono')}>{photos}</span>
             </div>
-            <Gallery media={parsed.media} onOpen={openAt} stats={ms.stats} />
+            <Gallery media={parsed.media} onOpen={openAt} stats={stats} />
           </section>
         ) : null}
 
@@ -200,7 +219,8 @@ export default function StoryView({
             media={lbMedia}
             onClose={() => setLb((x) => ({ ...x, open: false }))}
             onIndex={(i) => setLb((x) => ({ ...x, index: i }))}
-            stats={ms.stats}
+            stats={stats}
+            onCommentCount={onCommentCount}
             react={social_ && mode === 'read' ? react : null}
             canReact={read && !!me}
             onSignIn={onSignIn}

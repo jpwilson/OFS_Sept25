@@ -15,9 +15,12 @@ import s from './Words.module.css'
 const COST = `Uses 1 of the day's ${AI_PER_DAY} AI actions.`
 const STANDS = 'Your photo story is complete as it is, with its days, places and map. You can publish it now.'
 
+/** AI actions left today on this device's count; a superuser has no limit on the server. */
+const leftToday = (ai) => (ai.unlimited ? AI_PER_DAY : Math.max(0, AI_PER_DAY - ai.used))
+
 export function WriteNotice({ state, maker }) {
   const w = state.write
-  const left = Math.max(0, AI_PER_DAY - state.ai.used)
+  const left = leftToday(state.ai)
   if (w.state === 'failed') {
     return (
       <div className={cx(s.notice, s.warn)} role="alert" data-ui="write-failed">
@@ -173,7 +176,7 @@ export function Inline({ state, maker }) {
 
 /** The question cards: in the dock's tray on a desktop, in a sheet on a phone. */
 export function Questions({ state, maker, rec, voiceFor, canUseAI, choices, phone }) {
-  const left = Math.max(0, AI_PER_DAY - state.ai.used)
+  const left = leftToday(state.ai)
   const q = state.questions
   const ready = state.uploadsDone > 0 && !state.uploadsBusy
   return (
@@ -182,7 +185,7 @@ export function Questions({ state, maker, rec, voiceFor, canUseAI, choices, phon
         <p className={s.question}>Who is in it?</p>
         <PeoplePicker people={state.people} onAdd={(p) => maker.addPerson(p)} onRemove={(p) => maker.removePerson(p)} choices={choices} limit={phone ? 6 : 8} />
       </article>
-      {state.answers.map((a) => <AnswerCard key={a.id} a={a} maker={maker} rec={rec} voiceFor={voiceFor} canUseAI={canUseAI} />)}
+      {canUseAI ? state.answers.map((a) => <AnswerCard key={a.id} a={a} maker={maker} rec={rec} voiceFor={voiceFor} canUseAI={canUseAI} />) : null}
       {canUseAI && q.state !== 'done' ? (
         <article className={cx(s.card, s.q, s.ask)} data-ui="question-ask">
           <p className={s.question}>Want a few questions about these photos?</p>
@@ -201,4 +204,4 @@ export function Questions({ state, maker, rec, voiceFor, canUseAI, choices, phon
 }
 
 /** How many questions are waiting for an answer (the dock's badge). */
-export const openQuestions = (state) => 1 + state.answers.filter((a) => !a.answer?.trim()).length - (state.people.length ? 1 : 0)
+export const openQuestions = (state, canUseAI = true) => 1 + (canUseAI ? state.answers.filter((a) => !a.answer?.trim()).length : 0) - (state.people.length ? 1 : 0)

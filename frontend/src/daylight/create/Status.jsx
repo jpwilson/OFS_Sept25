@@ -74,7 +74,7 @@ export function Status({ uploads, places, write, hold, used, onRetryUploads, onR
         <Job ui="job-places" tone={p.tone}>{p.text}</Job>
         <Job ui="job-write" tone={w.tone} action={write.state === 'failed' ? <button type="button" className={s.act} onClick={onRetryWrite}>Try again</button> : null}>{w.text}</Job>
       </ul>
-      {write.state !== 'noaccess' ? (
+      {write.state !== 'noaccess' && used != null ? (
         <p className={s.meter} data-ui="ai-meter" title={`Up to ${AI_PER_DAY} AI actions a day, shared by write-ups, voice notes and questions.`}>
           <span className="a-mono">AI {Math.min(used, AI_PER_DAY)} of {AI_PER_DAY} today</span>
           <span className={s.pips} aria-hidden="true">

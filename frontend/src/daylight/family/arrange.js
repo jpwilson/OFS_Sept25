@@ -52,14 +52,37 @@ export function orderSiblings(list) {
   return [...ageMerge(list.filter((p) => !isPet(p))), ...ageMerge(list.filter(isPet))]
 }
 function ageMerge(list) {
-  const byName = [...list].sort(cmpPeople)
-  const slots = byName.map((p, i) => (p.birth ? i : -1)).filter((i) => i >= 0)
-  const dated = slots.map((i) => byName[i]).sort((a, b) => (a.birth < b.birth ? -1 : a.birth > b.birth ? 1 : cmpPeople(a, b)))
-  const out = [...byName]
+  return byAge([...list].sort(cmpPeople), 1)
+}
+// How much of a birth date we know: 0 none, 1 the year, 2 the month, 3 the day. A tag's date
+// can be year or month only (stored as YYYY-01-01, YYYY-MM-01): those parts are not a date.
+const KNOWN = { year: 1, month: 2 }
+const known = (p) => (p.birth ? KNOWN[p.birthPrecision] || 3 : 0)
+const UPTO = [0, 4, 7, 10] // the length of YYYY, YYYY-MM, YYYY-MM-DD
+/** The people known to this part (1 year, 2 month, 3 day) move among their own places by it; a tie keeps its order and goes on to the next part. */
+function byAge(list, level) {
+  if (level > 3) return list
+  const part = (p) => p.birth.slice(0, UPTO[level])
+  const slots = list.map((p, i) => (known(p) >= level ? i : -1)).filter((i) => i >= 0)
+  const moved = slots.map((i) => list[i]).sort((a, b) => (part(a) < part(b) ? -1 : part(a) > part(b) ? 1 : 0))
+  const out = [...list]
   slots.forEach((slot, k) => {
-    out[slot] = dated[k]
+    out[slot] = moved[k]
   })
+  for (let i = 0, j; i < moved.length; i = j) {
+    for (j = i + 1; j < moved.length && part(moved[j]) === part(moved[i]); j++);
+    if (j - i < 2) continue
+    const run = slots.slice(i, j)
+    byAge(run.map((slot) => out[slot]), level + 1).forEach((p, k) => {
+      out[run[k]] = p
+    })
+  }
   return out
+}
+/** a was born before b as far as both dates go: compared at the coarser of the two, so a tie is no. */
+function bornBefore(a, b) {
+  const n = UPTO[Math.min(known(a), known(b))]
+  return n > 0 && a.birth.slice(0, n) < b.birth.slice(0, n)
 }
 const cmpSiblings = orderSiblings
 
@@ -90,7 +113,7 @@ function personFromTag(t) {
   const name = t.name || 'Someone'
   return {
     id: `t:${t.id}`, kind: 'tag', status: 'confirmed', name, first: shortName(name),
-    username: null, userId: null, tagId: t.id, avatar: t.photo_url || null, birth: birthOf(t),
+    username: null, userId: null, tagId: t.id, avatar: t.photo_url || null, birth: birthOf(t), birthPrecision: t.birth_date_precision || null,
     word: t.relationship_to_creator || '', theirWord: '', relId: null, source: t,
   }
 }
@@ -485,7 +508,7 @@ export function arrange(input) {
       // left flank: [siblings..., LINE]; right flank: [LINE, siblings...]; you by age when it is all known
       let children = isLine ? (flank === 'right' ? ['LINE', ...blocks] : [...blocks, 'LINE']) : blocks
       if (youByAge) {
-        const older = blocks.filter((b) => b.asked || (P(b.blood).birth && P(b.blood).birth < me.birth))
+        const older = blocks.filter((b) => b.asked || (P(b.blood).birth && bornBefore(P(b.blood), me)))
         children = [...older, 'LINE', ...blocks.filter((b) => !older.includes(b))]
       }
       if (children.length) groups.push({ anchor: a.members, children, line: isLine })

@@ -7,17 +7,19 @@
 //   world.setProjection('globe'|'flat')
 //   world.setPadding({top, bottom, left, right})   what the sheet or panel covers
 //   world.fitAll({animate})  world.zoomBy(±1)  world.north()  world.destroy()
+//   world.taken                        true once the reader has moved the map (or it opened on a kept camera)
 //   world.anchorEl                     a DOM node that rides on the selected pin (the desktop card hangs from it)
 //   on: {select(id|null), hover(id|null), spot(ids, place), state('busy'|'idle'), view({zoom, bearing, globe})}
 //
 // The globe is a "sticker globe": the canvas is transparent outside the planet, so a
 // keyline ring and a hard offset shadow are two DOM circles kept on the planet's
 // silhouette on every frame (no glow, no dark space).
-import { createMap, loadMapLibre } from './engine.js'
+import { createMap, loadMapLibre, MapUnavailable } from './engine.js'
 import { buildStyle } from './style.js'
 import { clusterAt, expansionZoom, toPoints, zoomStep } from './cluster.js'
 import { storyPin, clusterPin, setFlag, anchorClass, fanLeg } from './markers.js'
 import { shortPlace } from '../lib/format.js'
+import { lngRange } from '../lib/geo.js'
 import { COLOR, WASH } from '../styles/tokens.js'
 
 const RAD = Math.PI / 180
@@ -30,6 +32,9 @@ const angle = (a, b) => {
   const h = Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lng - a.lng) * RAD) / 2) ** 2
   return 2 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
+
+/** Web Mercator y of a latitude, 0 at the top of the world and 1 at the bottom. */
+const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * RAD) / 2)) / Math.PI) / 2
 
 /** The centre of a set of points on the sphere, and the widest angle from it. */
 function sphereCentre(points) {
@@ -49,7 +54,9 @@ function sphereCentre(points) {
 
 export async function createWorld(container, { events = [], level = 'full', projection = 'globe', padding = {}, reduced = false, phone = () => false, camera = null, alive = () => true, on = {} } = {}) {
   const emit = { select: noop, hover: noop, spot: noop, state: noop, view: noop, ...on }
-  const ml = await loadMapLibre()
+  const ml = await loadMapLibre().catch((e) => {
+    throw new MapUnavailable('chunk', e)
+  })
   if (!alive()) return null // unmounted while the library loaded
   const lite = level === 'lite'
   let globe = projection === 'globe' && !lite
@@ -137,6 +144,7 @@ export async function createWorld(container, { events = [], level = 'full', proj
   let hoverId = null
   let destroyed = false
   let lastTouch = -1e9
+  let taken = !!camera // the reader has moved the map: nothing reframes it on its own
 
   const anchorEl = document.createElement('div')
   anchorEl.className = anchorClass
@@ -161,28 +169,33 @@ export async function createWorld(container, { events = [], level = 'full', proj
     return 16
   }
   function tapCluster(cl) {
+    taken = true
     if (cl.members.length === 1) return emit.select(cl.members[0].id)
     const all = splitZoom(cl.members)
     if (all == null) {
       emit.spot(cl.members.map((m) => m.id), shortPlace(cl.members[0].event.location_name))
       return
     }
-    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity
+    // a group across 180 (Auckland and Tonga) runs past 180 on its east side, so its middle is between them
+    const [w, e] = lngRange(cl.members.map((p) => p.lng))
+    let s = Infinity, n = -Infinity
     for (const p of cl.members) {
-      w = Math.min(w, p.lng); e = Math.max(e, p.lng); s = Math.min(s, p.lat); n = Math.max(n, p.lat)
+      s = Math.min(s, p.lat); n = Math.max(n, p.lat)
     }
-    // the margin inside what the pill and the sheet cover (`pad`): a pin is 48px across, so half
-    // of that and a little more keeps the outer ones whole. cameraForBounds sizes the group to
-    // the whole canvas unless told what `pad` covers, which left the outer pins under the
-    // filter pill and the sheet, so both go in.
+    // The zoom that fits the group inside what the pill and the sheet leave visible (`pad`),
+    // less a margin: a pin is 48px across, so half of that and a little more keeps the outer
+    // ones whole. Worked out on the flat map, where the group is never smaller than on the
+    // globe. (MapLibre's cameraForBounds adds the map's own padding to the padding it is given,
+    // and on the globe it lets the group run under the pill and the sheet.)
     const margin = phone() ? { top: 48, bottom: 40, left: 38, right: 38 } : { top: 90, bottom: 90, left: 70, right: 70 }
-    const box = { top: pad.top + margin.top, bottom: pad.bottom + margin.bottom, left: pad.left + margin.left, right: pad.right + margin.right }
-    const fit = map.cameraForBounds([[w, s], [e, n]], { padding: box, maxZoom: 11 })
-    const zFit = Math.min(fit?.zoom ?? all, 11)
+    const v = visible()
+    const room = Math.min(Math.max(40, v.w - margin.left - margin.right) / (((e - w) / 360) * TILE), Math.max(40, v.h - margin.top - margin.bottom) / ((mercY(s) - mercY(n)) * TILE))
+    const zFit = Math.min(Math.log2(room), 11)
     fan = all > zFit ? { ids: new Set(cl.members.map((m) => m.id)), settled: false } : null
     // Never closer than the zoom that fits the whole group: every pin is apart from `all` on,
     // and going past zFit pushed the outer pins under the filter pill and the sheet.
-    move({ center: [(w + e) / 2, (s + n) / 2], zoom: zFit })
+    const mid = (w + e) / 2
+    move({ center: [mid > 180 ? mid - 360 : mid, (s + n) / 2], zoom: zFit })
     if (fan && (reduced || lite)) {
       fan.settled = true
       sync(true)
@@ -313,9 +326,10 @@ export async function createWorld(container, { events = [], level = 'full', proj
       }
       return { center: [centre.lng, centre.lat], zoom: Math.min(zoom, 9) }
     }
-    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity
+    const [w, e] = lngRange(points.map((p) => p.lng))
+    let s = Infinity, n = -Infinity
     for (const p of points) {
-      w = Math.min(w, p.lng); e = Math.max(e, p.lng); s = Math.min(s, p.lat); n = Math.max(n, p.lat)
+      s = Math.min(s, p.lat); n = Math.max(n, p.lat)
     }
     const cam = map.cameraForBounds([[w, s], [e, n]], { padding: { top: 64, bottom: 64, left: 48, right: 48 }, maxZoom: 9 })
     return cam ? { center: cam.center, zoom: cam.zoom } : { center: [(w + e) / 2, (s + n) / 2], zoom: 2 }
@@ -338,7 +352,10 @@ export async function createWorld(container, { events = [], level = 'full', proj
   map.on('movestart', (e) => {
     emit.state('busy')
     // the reader taking the map (drag, pinch, wheel, keys) closes an opened group
-    if (e.originalEvent) closeFan()
+    if (e.originalEvent) {
+      taken = true
+      closeFan()
+    }
   })
   map.on('idle', () => emit.state('idle'))
   map.on('click', (e) => {
@@ -369,6 +386,9 @@ export async function createWorld(container, { events = [], level = 'full', proj
     get globe() {
       return globe
     },
+    get taken() {
+      return taken
+    },
     setEvents(next) {
       const was = points.map((p) => p.id).join()
       points = toPoints(next)
@@ -383,6 +403,7 @@ export async function createWorld(container, { events = [], level = 'full', proj
       if (changed) sync(true)
       const p = points.find((x) => x.id === id)
       if (!p || !fly) return
+      taken = true
       // A calm, even height: swiping the cards turns the world, it does not dive into a
       // city per swipe. A story inside a group shows as that group, with its cover in front.
       const floor = globe ? homeZoom + 0.6 : 4
@@ -412,10 +433,12 @@ export async function createWorld(container, { events = [], level = 'full', proj
     },
     fitAll,
     zoomBy(d) {
+      taken = true
       if (reduced) map.jumpTo({ zoom: map.getZoom() + d })
       else map.easeTo({ zoom: map.getZoom() + d, duration: 260, essential: true })
     },
     north() {
+      taken = true
       if (reduced) map.jumpTo({ bearing: 0 })
       else map.easeTo({ bearing: 0, duration: 400, essential: true })
     },

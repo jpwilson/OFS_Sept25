@@ -16,6 +16,7 @@ from helpers import make_session, add_user, add_follow
 from app.core.database import get_db
 from app.models.follow import Follow
 from app.models.invited_viewer import InvitedViewer
+from app.models.app_setting import AppSetting
 from app.models.tag_profile import TagProfile
 from app.models.tag_profile_relationship import TagProfileRelationship
 from app.models.tag_profile_relationship_request import TagProfileRelationshipRequest
@@ -173,6 +174,48 @@ class InvitationTest(unittest.TestCase):
             self._create(email=f"n{i}@example.com")
         self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
 
+    def test_cancelling_invitations_does_not_reset_the_cap(self):
+        for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY):
+            inv = self._create(email=f"c{i}@example.com")
+            inv_api.cancel_invitation(inv.id, current_user=self.me, db=self.db)
+        self.assertEqual(self.db.query(InvitedViewer).filter(InvitedViewer.inviter_id == self.me.id).count(), 0)
+        self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
+
+    def test_resends_count_towards_the_cap(self):
+        inv = self._create(email="r@example.com")
+        for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY - 3):
+            self._create(email=f"n{i}@example.com")
+        inv_api.resend_invitation(inv.id, BackgroundTasks(), current_user=self.me, db=self.db)
+        inv_api.resend_invitation(inv.id, BackgroundTasks(), current_user=self.me, db=self.db)
+        self.assertEqual(self._error(email="one-more@example.com").status_code, 429)
+
+    def test_cap_starts_again_the_next_day(self):
+        yesterday = (datetime.utcnow() - timedelta(days=1)).strftime("%Y-%m-%d")
+        self.db.add(AppSetting(key=f"invitation_emails:{self.me.id}",
+                               value=f"{yesterday}:{inv_api.MAX_INVITATION_EMAILS_PER_DAY}"))
+        self.db.commit()
+        self._create(email="today@example.com")
+
+    def test_inviter_name_with_a_link_is_left_out_of_the_email(self):
+        self.me.display_name = "Win a prize at cheap-pills.com"
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="gran@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "me")
+        self.me.display_name = "N" * 101
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="gramps@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "me")
+        self.me.display_name = "Maya Lee"
+        self.db.commit()
+        tasks = BackgroundTasks()
+        inv_api.create_invitation(inv_api.InvitationCreate(email="aunt@example.com"), tasks,
+                                  current_user=self.me, db=self.db)
+        self.assertEqual(tasks.tasks[0].kwargs["inviter_name"], "Maya Lee")
+
     def test_old_invitations_do_not_count_towards_cap(self):
         long_ago = datetime.utcnow() - timedelta(days=3)
         for i in range(inv_api.MAX_INVITATION_EMAILS_PER_DAY):
@@ -218,6 +261,63 @@ class SignupInvitationTest(unittest.TestCase):
         self.assertEqual(pairs, {("newbie", "redeemed", "accepted"), ("redeemed", "newbie", "accepted")})
         self.db.refresh(self.other_invite)
         self.assertEqual(self.other_invite.status, "pending")
+
+
+class SignupInviteLinkTest(unittest.TestCase):
+    """A shared invite link connects everyone who joins with it, not only the first."""
+
+    def setUp(self):
+        db = self.db = make_session()
+        self.gran = add_user(db, "gran")
+        self.link = InvitedViewer(inviter_id=self.gran.id, invited_email=None,
+                                  invite_token="gran-link", status="pending")
+        db.add(self.link)
+        db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def _join(self, username, token="gran-link"):
+        payload = {"sub": str(uuid.uuid4()), "email": f"{username}@example.com"}
+        with mock.patch.object(auth_api, "validate_supabase_token", return_value=payload):
+            auth_api.create_supabase_profile(
+                auth_api.SupabaseProfileCreate(username=username, supabase_token="t", invite_token=token),
+                BackgroundTasks(), db=self.db)
+        return self.db.query(auth_api.User).filter_by(username=username).one()
+
+    def _connected(self, user):
+        pairs = {(f.follower_id, f.following_id) for f in self.db.query(Follow).filter(Follow.status == "accepted")}
+        return (user.id, self.gran.id) in pairs and (self.gran.id, user.id) in pairs
+
+    def test_everyone_who_joins_with_the_link_is_connected(self):
+        a, b = self._join("cousina"), self._join("cousinb")
+        self.assertTrue(self._connected(a))
+        self.assertTrue(self._connected(b))
+        self.assertTrue(a.is_invited_viewer and b.is_invited_viewer)
+        self.db.refresh(self.link)
+        self.assertEqual(self.link.status, "pending")
+        self.assertTrue(auth_api.validate_invite_token("gran-link", db=self.db).valid)
+        # Each sign-up is recorded on its own row, so the inviter stays linked to each joiner
+        joined = {inv.resulting_user_id for inv in self.db.query(InvitedViewer)
+                  .filter(InvitedViewer.inviter_id == self.gran.id, InvitedViewer.status == "signed_up")}
+        self.assertEqual(joined, {a.id, b.id})
+        # ...and the inviter still has the same link to share
+        self.assertEqual(inv_api.create_invite_link(current_user=self.gran, db=self.db).token, "gran-link")
+
+    def test_a_link_already_used_once_still_connects(self):
+        self.link.status = "signed_up"  # as the old code left it after the first sign-up
+        self.db.commit()
+        c = self._join("cousinc")
+        self.assertTrue(self._connected(c))
+
+    def test_an_email_invitation_is_used_once(self):
+        self.db.add(InvitedViewer(inviter_id=self.gran.id, invited_email="d@example.com",
+                                  invite_token="email-token", status="pending"))
+        self.db.commit()
+        d = self._join("cousind", token="email-token")
+        self.assertTrue(self._connected(d))
+        e = self._join("cousine", token="email-token")
+        self.assertFalse(self._connected(e))
 
 
 class UserSearchTest(unittest.TestCase):

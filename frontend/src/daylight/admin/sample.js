@@ -176,14 +176,18 @@ export function world(st) {
 const RANGE_INTERVALS = { '24h': ['hour'], '7d': ['day', 'hour'], '30d': ['day'], '90d': ['day', 'month'], all: ['month', 'day'] }
 const DAYS = { '7d': 7, '30d': 30, '90d': 90 }
 
-/** The server's window rules: {range, interval, start, end, buckets: [ms], tOf(i), indexOf(ms)}. */
+/** The server's window rules: {range, interval, start, end, buckets: [ms], tOf(i), partialAt(i), indexOf(ms)}.
+ * A first bucket that starts before the window (90 days by month) is partial, and its t is the window start. */
 export function resolveWindow(range, interval, now, firstCreated) {
   if (!RANGE_INTERVALS[range]) range = '7d'
   const allowed = RANGE_INTERVALS[range]
   if (!allowed.includes(interval)) interval = allowed[0]
   let start
   if (range === '24h') start = Math.floor(now / H) * H - 23 * H
-  else if (range === 'all') start = firstCreated
+  else if (range === 'all') {
+    const p = zoneParts(firstCreated) // the first sign-up, floored to the interval
+    start = zoneTime(p.y, p.mo, interval === 'month' ? 1 : p.d).getTime()
+  }
   else {
     const p = zoneParts(now)
     start = zoneTime(p.y, p.mo, p.d - (DAYS[range] - 1)).getTime()
@@ -208,7 +212,8 @@ export function resolveWindow(range, interval, now, firstCreated) {
     }
     return buckets[lo] <= ms ? lo : -1
   }
-  return { range, interval, start, end: now, buckets, tOf: (i) => isoInZone(buckets[i]), indexOf }
+  const partialAt = (i) => i === buckets.length - 1 || buckets[i] < start
+  return { range, interval, start, end: now, buckets, tOf: (i) => isoInZone(Math.max(buckets[i], start)), partialAt, indexOf }
 }
 
 const iso = (ms) => (ms == null ? null : new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z'))
@@ -340,12 +345,12 @@ export function overview(st, q = {}) {
     generated_at: iso(SAMPLE_NOW),
     sources: { auth, signins: !auth ? null : viaSessions ? 'sessions' : 'audit_log' },
     signups: {
-      series: sSeries.map((b, i) => ({ t: win.tOf(i), partial: i === n - 1, ...b })),
+      series: sSeries.map((b, i) => ({ t: win.tOf(i), partial: win.partialAt(i), ...b })),
       totals: sTot,
     },
     funnel: { steps: all, by_method: auth ? byMethod : { email: nullSteps(), google: nullSteps() }, unfinished: all.accounts == null ? null : all.accounts - all.profiles },
     signins: {
-      series: iSeries.map((b, i) => ({ t: win.tOf(i), partial: i === n - 1, ...b })),
+      series: iSeries.map((b, i) => ({ t: win.tOf(i), partial: win.partialAt(i), ...b })),
       totals: auth ? { signins: totSignins, members: totMembers.size, active: viaSessions ? null : totActive.size } : { signins: null, members: null, active: null },
       note: !auth
         ? 'Supabase sign-in data could not be read.'
@@ -441,8 +446,7 @@ export function visitors(st, q = {}) {
   const empty = md.overview === 'empty'
   const w = world(st)
   const win = resolveWindow(q.range || '7d', q.interval, SAMPLE_NOW, w.firstCreated)
-  const n = win.buckets.length
-  const series = win.buckets.map((b, i) => ({ t: win.tOf(i), partial: i === n - 1, visitors: 0, pageviews: 0 }))
+  const series = win.buckets.map((b, i) => ({ t: win.tOf(i), partial: win.partialAt(i), visitors: 0, pageviews: 0 }))
   const from = Math.max(win.start, Date.parse('2025-11-01T00:00:00Z')) // PostHog was added in November 2025
   for (let h = Math.floor(from / H) * H; h <= SAMPLE_NOW; h += H) {
     const i = win.indexOf(Math.max(h, win.start))

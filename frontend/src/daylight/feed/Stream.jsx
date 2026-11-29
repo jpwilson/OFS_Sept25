@@ -60,7 +60,8 @@ export default function Stream({ items, q, faceFor, onOpen, onOnlyCategory }) {
   const desktop = useDesktop()
   const sections = groupStories(items, q)
   const rows = desktop ? rowsOf(sections) : sections.map((x) => ({ kind: 'full', sections: [x] }))
-  const only = (sec) => (q.group === 'category' && onOnlyCategory && !q.cats.includes(sec.items[0].category) ? () => onOnlyCategory(sec.items[0].category) : null)
+  // no "Only" for the uncategorised group: the category filter cannot pick "no category"
+  const only = (sec) => (q.group === 'category' && onOnlyCategory && sec.items[0].category && !q.cats.includes(sec.items[0].category) ? () => onOnlyCategory(sec.items[0].category) : null)
   return (
     <div className={s.stream} data-ui="stream">
       {rows.map((r, ri) => (

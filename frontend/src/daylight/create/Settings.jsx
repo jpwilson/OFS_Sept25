@@ -166,7 +166,11 @@ function DatesBody({ state, onChange }) {
     <div className={s.dates}>
       <label className={s.dateField}>
         <span>Starts</span>
-        <input type="date" value={localDay(start) || ''} onChange={(e) => onChange({ start: keepTime(e.target.value, start, '09:00:00') })} data-ui="date-start" />
+        <input type="date" value={localDay(start) || ''} onChange={(e) => {
+          const day = e.target.value
+          // a start after the end moves the end with it, so the story never ends before it starts
+          onChange(day && end && day > localDay(end) ? { start: keepTime(day, start, '09:00:00'), end: keepTime(day, end, '18:00:00') } : { start: keepTime(day, start, '09:00:00') })
+        }} data-ui="date-start" />
       </label>
       <label className={s.dateField}>
         <span>Ends</span>
@@ -265,7 +269,7 @@ function CoverBody({ state, urlOf, onChange }) {
 
 function TitleBody({ state, onChange }) {
   const st = state.settings
-  const cur = st.title || state.draft.title
+  const cur = st.title ?? state.draft.title // an emptied box stays empty while typing; Publish falls back to the draft's title
   const ideas = [...new Set([state.write.suggested?.title, state.draft.title].filter(Boolean))]
   return (
     <div className={s.titleBody}>

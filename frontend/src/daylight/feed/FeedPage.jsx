@@ -77,7 +77,7 @@ export default function FeedPage() {
   const [q, set] = useFeedQuery()
   const orderBy = q.order === 'posted' ? 'upload_date' : 'event_date'
   const { events, loading, error, hasMore, loadMore, refresh, loadAll } = useFeed({ orderBy })
-  const people = usePeople()
+  const people = usePeople({ maxAge: 60000 }) // a follow accepted since the lists loaded shows up
   const { following, faceFor, refreshMuted } = people
   const me = user?.username
   const [sheet, setSheet] = useState(false)
@@ -97,14 +97,12 @@ export default function FeedPage() {
   }, [refresh])
 
   // Calendar and timeline need every story (to the 500 cap), not only the first page.
+  // No cleanup guard: the last page sets hasMore false and re-runs this effect before loadAll
+  // settles, and the page stays mounted across views, so the flag must always come back down.
   useEffect(() => {
     if (q.view === 'feed' || !events.length || !hasMore) return
-    let live = true
     setLoadingAll(true)
-    loadAll().finally(() => live && setLoadingAll(false))
-    return () => {
-      live = false
-    }
+    loadAll().finally(() => setLoadingAll(false))
   }, [q.view, events.length > 0, hasMore, loadAll])
 
   const followingSet = useMemo(() => new Set(following.map((f) => f.username)), [following])

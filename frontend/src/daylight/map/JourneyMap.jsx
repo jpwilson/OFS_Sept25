@@ -19,11 +19,12 @@ import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { clearFailed, currentLevel, failedReason, markFailed, preloadMapLibre } from './engine.js'
 import { RouteSketch, dayColor } from './RouteSketch.jsx'
+import { unwrapJourney } from './route.js'
 import { stopName } from './labels.js'
 import { wallTime } from '../lib/format.js'
 import { Button } from '../ui/Button.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
-import { overlayRoot, useModal } from '../ui/overlay.js'
+import { overlayRoot, useBackCloses, useModal } from '../ui/overlay.js'
 import { cx } from '../ui/cx.js'
 import s from './JourneyMap.module.css'
 
@@ -37,13 +38,19 @@ const WHY = {
   init: 'The live map could not start. Here is the route as a sketch.',
 }
 
+/** The live map's code did not download (each browser words it differently). */
+const isChunkError = (e) => /dynamically imported module|importing a module script failed|ChunkLoadError|Loading chunk/i.test(`${e?.name} ${e?.message}`)
+
 class Boundary extends Component {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch() {
-    this.props.onFail?.('chunk')
+  componentDidCatch(error) {
+    // a download that failed is remembered for the tab (every map would fail the same way);
+    // an error inside this map shows this story's sketch and leaves the other maps alone
+    if (isChunkError(error)) this.props.onFail?.('chunk')
+    else this.props.onFail?.('init', { remember: false })
   }
   render() {
     return this.state.failed ? null : this.props.children
@@ -103,8 +110,8 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
   const [failed, setFailed] = useState(failedReason)
   const [attempt, setAttempt] = useState(0)
   const [liveReady, setLiveReady] = useState(false)
-  const fail = (reason) => {
-    markFailed(reason)
+  const fail = (reason, { remember = true } = {}) => {
+    if (remember) markFailed(reason)
     setFailed(reason)
   }
   const [near, setNear] = useState(mode !== 'panel')
@@ -127,7 +134,7 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
   if (!journey) return null
   if (mode === 'strip') {
     // a tall trip gets a taller card, so its stops do not pile up
-    const [w, s0, e, n] = journey.bbox || [0, 0, 1, 1]
+    const [w, s0, e, n] = unwrapJourney(journey).bbox || [0, 0, 1, 1]
     const shape = (n - s0) / Math.max(1e-6, (e - w) * Math.cos((((n + s0) / 2) * Math.PI) / 180))
     const h = Math.round(Math.max(210, Math.min(330, 300 * shape)))
     return (
@@ -171,7 +178,7 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
 
 /**
  * The phone's journey map: a true full-screen takeover with its own close button, focus
- * trap and Esc.
+ * trap and Esc. The phone's Back closes it and leaves the reader on the story.
  *   <JourneySheet open onClose journey activeStopId onStopSelect playing onPlayingChange onRead title />
  * "Open map" opens it; "Play the journey" opens it with playing = true.
  */
@@ -186,6 +193,7 @@ export function JourneySheet({ open, onClose, journey, activeStopId, onStopSelec
     }
   }, [open])
   useModal(open, ref, onClose)
+  useBackCloses(open, onClose, 'ofsaMap')
   if (!mounted || !journey || typeof document === 'undefined') return null
   return createPortal(
     <div ref={ref} className={cx(s.full, open ? s.fullOpen : s.fullClosing)} role="dialog" aria-modal="true" aria-label={title ? `The journey: ${title}` : 'The journey'} tabIndex={-1} data-ui="journey-sheet" data-wash="azure">

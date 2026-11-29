@@ -8,11 +8,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FILM_IDS, HUD, SR, TETONS as TC, YEAR } from '../content/film.js'
 import { TETONS as TETONS_SAMPLE, YEARS, ageLabel } from '../content/film.sample.js'
-import { onFrame, prefersReducedMotion, refreshScroll, scrollToId, stageProgress } from '../lib/scroll.js'
+import { onFrame, prefersReducedMotion, refreshScroll, scrollToId, scrollToY, stageProgress } from '../lib/scroll.js'
 import { Icon } from '../ui/index.js'
 import { showTetonsDay } from './beats.js'
 import { FilmEngine } from './engine.js'
 import { fit } from './fit.js'
+import { canPinAt } from './mode.js'
 import { App, End, Ours } from './scenes/Finale.jsx'
 import { Hero } from './scenes/Hero.jsx'
 import { Kitchen } from './scenes/Kitchen.jsx'
@@ -21,23 +22,70 @@ import { Coast, Tetons, World } from './scenes/Trips.jsx'
 import { Wedding } from './scenes/Wedding.jsx'
 import { Year } from './scenes/Year.jsx'
 import s from './stage.module.css'
-import { ANCHOR, CHAPTER_COUNT, ORDER, STAGE_SVH, tetonsDayAt } from './timeline.js'
+import { ANCHOR, CHAPTER_COUNT, STAGE_SVH, sceneAt, tetonsDayAt } from './timeline.js'
 
 const useIso = typeof window === 'undefined' ? useEffect : useLayoutEffect
-// The film pins only on a screen tall enough to hold a chapter: below these heights the posters
-// stand, each one scrolling (stage.module.css draws a phone's poster at a full phone's height).
-// A phone needs more height than a wider screen: its copy and readouts sit above and below the
-// art instead of beside it. Keep in step with the first-paint queries in hero.module.css and
-// crowd.module.css (min-height: 650px / 560px with min-width: 700px).
-const MIN_H = 560
-const MIN_H_PHONE = 650
 const two = (n) => String(n).padStart(2, '0')
 
+/**
+ * The small viewport's height (100svh): the screen with the browser's toolbar showing, which the
+ * pinned stage is sized by (--sh). Unlike innerHeight it stays put when a phone's toolbar slides
+ * away or comes back, so the film does not change mode as the visitor scrolls (mode.js).
+ * Read from #ofsl-svh, a hidden 100svh box (100vh where svh is not known).
+ */
+function smallViewportHeight() {
+  let el = document.getElementById('ofsl-svh')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'ofsl-svh'
+    el.setAttribute('aria-hidden', 'true')
+    el.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none'
+    el.style.height = '100svh'
+    document.body.appendChild(el)
+  }
+  return el.offsetHeight || window.innerHeight
+}
+
 function canPin() {
-  if (prefersReducedMotion()) return false
-  if (window.innerHeight < (window.innerWidth < 700 ? MIN_H_PHONE : MIN_H)) return false
-  if (import.meta.env.DEV && /[?&]film=poster\b/.test(window.location.search)) return false
-  return true
+  return canPinAt({
+    width: window.innerWidth,
+    height: smallViewportHeight(),
+    reduced: prefersReducedMotion(),
+    poster: import.meta.env.DEV && /[?&]film=poster\b/.test(window.location.search),
+  })
+}
+
+/**
+ * Where the visitor is against the film, to keep them there when its layout changes (a phone
+ * turned): above it (null: nothing above the film moves), on one of its scenes, or on a section
+ * after it (that section, and how far into it as a share of its height: it reflows too).
+ */
+function placeOf(el, e) {
+  const r = el.getBoundingClientRect()
+  const vh = window.innerHeight
+  if (r.top > 0) return null
+  if (r.bottom < vh / 2) {
+    for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
+      const b = n.getBoundingClientRect()
+      if (b.bottom > 0 && b.height > 0) return { next: n, at: -b.top / b.height }
+    }
+    return null
+  }
+  if (e) return { scene: sceneAt(e.S) }
+  for (const sc of el.querySelectorAll('[data-scene]')) {
+    const b = sc.getBoundingClientRect()
+    if (b.top <= vh / 2 && b.bottom > vh / 2) return { scene: sc.getAttribute('data-scene') }
+  }
+  return null
+}
+
+/** Put the visitor back at the place placeOf() recorded, in the film's new layout. */
+function land(was, toScene) {
+  if (!was) return
+  if (was.next && was.next.isConnected) {
+    const b = was.next.getBoundingClientRect()
+    scrollToY(b.top + window.scrollY + was.at * b.height, { immediate: true })
+  } else if (was.scene) toScene(was.scene)
 }
 
 function Hud({ onJump }) {
@@ -70,19 +118,26 @@ export function Film() {
   const engine = useRef(null)
   const failed = useRef(false)
   const before = useRef(null)
+  const place = useRef(null)
   // settled: the script has decided to leave the posters standing (see stage.module.css, hero.module.css)
   const [settled, setSettled] = useState(false)
 
   // Decide the mode once mounted, and again when the motion preference or the screen changes.
   useIso(() => {
+    let first = true
+    // Where the visitor is, noted at every scroll: by the time a resize is reported the page has
+    // already reflowed at the new size, so the place must be the one from before it.
+    const note = () => {
+      if (section.current) place.current = placeOf(section.current, engine.current)
+    }
     const decide = () => {
       const next = !failed.current && canPin() ? 'pinned' : 'poster'
       const el = section.current
-      // Remember how far into the poster column the visitor already is, to land on the same scene.
-      if (next === 'pinned' && el && el.dataset.mode !== 'pinned') {
-        const first = el.querySelector('[data-scene]')
-        before.current = { into: -el.getBoundingClientRect().top, h: first ? first.offsetHeight : window.innerHeight }
-      }
+      if (first) note()
+      // Keep the visitor's place for the other layout. The address's film link counts only on the
+      // first decision: later it is stale (the visitor has scrolled on since).
+      if (el && el.dataset.mode !== next) before.current = { ...place.current, from: el.dataset.mode, hash: first }
+      first = false
       setMode(next)
       setSettled(next === 'poster')
     }
@@ -90,9 +145,13 @@ export function Film() {
     const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
     if (mq && mq.addEventListener) mq.addEventListener('change', decide)
     window.addEventListener('resize', decide)
+    window.addEventListener('scroll', note, { passive: true })
     return () => {
       if (mq && mq.removeEventListener) mq.removeEventListener('change', decide)
       window.removeEventListener('resize', decide)
+      window.removeEventListener('scroll', note)
+      const probe = document.getElementById('ofsl-svh')
+      if (probe) probe.remove()
     }
   }, [])
 
@@ -108,6 +167,16 @@ export function Film() {
       }
     }
     refit()
+    // Back from the film: land on the poster of the scene that was on stage.
+    const was = before.current && before.current.from === 'pinned' ? before.current : null
+    if (was) {
+      before.current = null
+      refreshScroll() // the page just shrank
+      land(was, (k) => {
+        const sc = el.querySelector(`[data-scene="${k}"]`)
+        if (sc) scrollToY(sc.getBoundingClientRect().top + window.scrollY, { immediate: true })
+      })
+    }
     window.addEventListener('resize', refit)
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit)
     return () => window.removeEventListener('resize', refit)
@@ -135,19 +204,19 @@ export function Film() {
     }
     engine.current = e
     // The posters were a column; the film is one tall stage. Keep the visitor on the same scene.
-    const was = before.current
-    before.current = null
+    const was = before.current && before.current.from === 'poster' ? before.current : null
+    if (was) before.current = null
     const hash = window.location.hash.slice(1)
     refreshScroll() // the page just grew: let the scroller measure it before any jump
-    if (hash && Object.values(FILM_IDS).includes(hash)) scrollToId(hash, { immediate: true })
-    else if (was && was.h > 0 && was.into > was.h * 0.5) e.jump(ORDER[Math.min(ORDER.length - 1, Math.round(was.into / was.h))], true)
+    if (was && was.hash && hash && Object.values(FILM_IDS).includes(hash)) scrollToId(hash, { immediate: true })
+    else land(was, (k) => k !== 'hero' && e.jump(k, true))
     const run = (frame) => {
       const el = section.current
       if (!el || failed.current) return
       const r = el.getBoundingClientRect()
       if (r.bottom < -frame.vh || r.top > frame.vh * 2) return
       try {
-        e.frame(stageProgress(el), frame)
+        e.frame(stageProgress(el, e.H), frame)
       } catch (err) {
         fail(err)
       }

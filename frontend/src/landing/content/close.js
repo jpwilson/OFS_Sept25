@@ -251,7 +251,7 @@ export const QUESTIONS = {
   items: [
     {
       q: 'What is Our Family Socials?',
-      a: 'A private, ad-free place where a family keeps the long version of its vacations, weddings, birthdays and big days: written stories with photo galleries, video and journey maps. You decide who can open each one. In the app a story is called an event.',
+      a: 'A private, ad-free place where a family keeps the long version of its vacations, weddings, birthdays and big days: written stories with photo galleries, video and journey maps. You decide who can open each one.',
     },
     {
       q: 'Is it really free to read?',
@@ -263,7 +263,7 @@ export const QUESTIONS = {
     },
     {
       q: 'What does Public mean, exactly?',
-      a: 'Anyone with the link can open a Public story, signed in or not. Signed-in members can see the card (title, cover and place) of any story that is not Private, and opening it always follows the audience you chose. Choose Private to keep a story, card and all, just for you.',
+      a: 'Anyone with the link can open a Public story, signed in or not. Every other story follows the audience you chose: only the people in a story\'s audience see it in their feed and can open it. Private keeps it just for you.',
     },
     {
       q: 'Does Grandma need an account?',

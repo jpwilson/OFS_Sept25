@@ -32,9 +32,17 @@ export function LikeButton({ likes, onToggle, size = 'md', className }) {
 export default function Likes({ likes, onToggle, canLike }) {
   const [all, setAll] = useState(false)
   const { user } = useAuth() || {}
-  const people = likes.all?.length ? likes.all : likes.recent_likes || []
+  const listed = likes.all?.length ? likes.all : likes.recent_likes || []
   // you are "You", and first, when you liked it (even if the recent few left you out)
   const me = user?.username
+  // a like or unlike turns is_liked at once; the list follows it (your face in, or out)
+  const people = !me
+    ? listed
+    : likes.is_liked
+      ? listed.some((p) => p.username === me)
+        ? listed
+        : [{ id: user.id, username: me, full_name: user.full_name, avatar_url: user.avatar_url }, ...listed]
+      : listed.filter((p) => p.username !== me)
   const youLiked = !!me && (likes.is_liked ?? people.some((p) => p.username === me)) // is_liked turns at once on a tap
   const names = [...(youLiked ? ['You'] : []), ...people.filter((p) => p.username !== me).slice(0, youLiked ? 2 : 3).map(nm)]
   const rest = Math.max(0, (likes.like_count || 0) - names.length)
