@@ -237,6 +237,17 @@ node scripts/daylight/check-contract.mjs                      # the snapshot's s
 VERCEL_ENV=production node scripts/daylight/variant.mjs       # must print classic
 ```
 
+## Account round rails (round/account-1)
+
+Laid before the account batches so each works in its own files (plan: the round's PLAN.md, plan B "B0", plan A "1b").
+
+- **Seams.** `./pages/{Preferences,Notifications,Groups,Tags,TagProfilePage,EditEvent,EditProfile,MyFeedback,Relationships}` are in `SEAMS`; each `seam/<Name>.jsx` renders the classic page (static import) until its batch points the new look at its own page. Its header comment shows the lazy `useLook()` form to switch to.
+- **Account kit** (`src/daylight/account/index.js`): `<AccountPage title lead>` (title = the menu label word for word, also the tab title; no back link), `<Section title note bare>`, `<Row label note control to error>` (a `Switch` or field control is named by the label), `<LoadError title body onRetry retrying>`. `ui/Switch.jsx`: `<Switch checked onChange={(next)=>…} label disabled />`, role switch, 44px. See them at `?only=kit`; `?only=account` and `?only=notifications` isolate those packages.
+- **Shell:** the plan notice is `shell/PlanNotice.jsx`; the bell's badge is `useBell().count` from `lib/bell.js`.
+- **Sample:** `account/sample.js` asks `account/sample/<area>.js` in turn (billing, feedback, settings today). `GET /__fx/fail?path=/stripe/payment-history[&method=PUT][&status=503]` makes a route fail until `/__fx/reset` (`path=/stripe/*` for a prefix; `/__fx/fail` alone lists them).
+- **Scenes:** `check-overlap.mjs` and `walk.mjs` also load `scripts/daylight/scenes/*.mjs` (default export: an array of scenes; optional `ME`). A scene's `fail: ['/path' | 'METHOD /path']` answers 500 on that page only. See `scenes/example.mjs` and `scripts/daylight/harness.mjs`.
+- **`--scheme light|dark`** on `capture.mjs`, `check-overlap.mjs` and `walk.mjs`: Playwright's colour scheme plus `localStorage['ofs.theme']`.
+
 ## Known gaps and fragile spots
 
 - Until the new look has a dark mode (planned with the account pages), `ui/Root.jsx` keeps `<html data-theme="light">` while any Daylight page is on screen, `shell/hideAppearance.js` hides the classic Settings page's Appearance tab, and `shell/classicLight.module.css` gives the classic billing page (drawn dark in every theme) a light skin. All three are marked TEMPORARY.
