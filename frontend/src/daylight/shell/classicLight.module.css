@@ -1,7 +1,7 @@
 /* The new look's skin for the classic Plan and billing page (pages/Billing.jsx and
    Billing.module.css), which is drawn dark in every theme and keeps that look under
-   ?look=classic. Here it becomes a light account page: an ink title on the left, white cards,
-   ink buttons, tinted badges, no gradients. Tokens only. The page's CSS-module classes are
+   ?look=classic. Here it becomes an account page in the app's colours, light or dark: an ink
+   title on the left, white cards, ink buttons, tinted badges, no gradients. Tokens only. The page's CSS-module classes are
    matched by their local name ("_statusCard_<hash>_<line>" in dev and in builds), only inside
    main while on /billing (Shell.jsx). The page's own logic (Stripe, checkout) is untouched. */
 .billing :global([class*='_container_']) {
