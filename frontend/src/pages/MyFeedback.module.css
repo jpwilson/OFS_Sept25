@@ -8,19 +8,6 @@
   margin-bottom: 32px;
 }
 
-.backLink {
-  font-size: 14px;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color 0.2s;
-  display: inline-block;
-  margin-bottom: 16px;
-}
-
-.backLink:hover {
-  color: #667eea;
-}
-
 .title {
   font-size: 28px;
   font-weight: 700;
@@ -48,12 +35,7 @@
   border-radius: 12px;
 }
 
-.emptyIcon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.empty h3 {
+.empty h2 {
   font-size: 18px;
   font-weight: 600;
   color: var(--text-primary);
@@ -66,6 +48,23 @@
   line-height: 1.5;
   max-width: 400px;
   margin: 0 auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 /* Feedback List */
@@ -182,10 +181,6 @@
   flex-wrap: wrap;
 }
 
-.replyIcon {
-  font-size: 16px;
-}
-
 .replyLabel {
   font-size: 13px;
   font-weight: 600;
@@ -238,4 +233,204 @@
   .replyDate {
     margin-left: 0;
   }
+}
+
+/* ---- The new look (inside .ofsa): an account page, as the account kit draws one
+   (daylight/account/AccountPage, EmptyState, Button). Tokens only; ?look=classic keeps the
+   rules above. */
+:global(.ofsa) .container {
+  max-width: calc(720px + 2 * var(--a-gutter));
+  padding: 24px var(--a-gutter) 48px;
+}
+
+:global(.ofsa) .header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+:global(.ofsa) .title {
+  margin: 0;
+  font-family: var(--a-font-ui);
+  font-weight: 800;
+  font-stretch: 90%;
+  font-size: var(--a-size-page);
+  line-height: 1.02;
+  letter-spacing: var(--a-track-head);
+  color: var(--a-ink);
+}
+
+:global(.ofsa) .subtitle {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--a-mute);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+:global(.ofsa) .loading {
+  padding: 48px 16px;
+  color: var(--a-mute);
+}
+
+:global(.ofsa) .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  background: var(--a-paper-deep);
+}
+
+:global(.ofsa) .empty.error {
+  background: var(--a-white);
+}
+
+:global(.ofsa) .empty h2 {
+  margin: 0;
+  max-width: 28ch;
+  font-family: var(--a-font-ui);
+  font-weight: 800;
+  font-stretch: 90%;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: var(--a-track-head);
+  color: var(--a-ink);
+  text-wrap: balance;
+}
+
+:global(.ofsa) .empty p {
+  max-width: 44ch;
+  color: var(--a-mute);
+  font-size: 15px;
+}
+
+:global(.ofsa) .button {
+  margin-top: 6px;
+  padding: 0 18px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-button);
+  background: var(--a-ink);
+  color: var(--a-white);
+  font-family: var(--a-font-ui);
+  font-size: 16px;
+  font-weight: 650;
+  transition: transform var(--a-dur) var(--a-ease), box-shadow var(--a-dur) var(--a-ease);
+}
+
+@media (hover: hover) {
+  :global(.ofsa) .button:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--a-tide);
+  }
+}
+
+:global(.ofsa) .feedbackCard {
+  background: var(--a-white);
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+}
+
+/* the type and status on one line, the date at its end; it wraps on a narrow phone */
+:global(.ofsa) .cardHeader {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--a-line);
+}
+
+:global(.ofsa) .typeBadge {
+  padding: 3px 8px;
+  border: 2px solid var(--a-ink);
+  border-radius: var(--a-r-sticker);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-size-label);
+  font-weight: 500;
+  letter-spacing: var(--a-track-label);
+  text-transform: uppercase;
+  color: var(--a-ink);
+  background: var(--a-white);
+}
+
+:global(.ofsa) .statusBadge {
+  padding: 3px 10px;
+  border-radius: var(--a-r-pill);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--a-ink);
+  background: var(--a-paper-deep);
+}
+
+:global(.ofsa) .bug {
+  background: var(--a-fizz-tint);
+}
+
+:global(.ofsa) .feature {
+  background: var(--a-azure-tint);
+}
+
+:global(.ofsa) .in_progress {
+  background: var(--a-sun-tint);
+}
+
+:global(.ofsa) .resolved {
+  background: var(--a-lime-tint);
+}
+
+:global(.ofsa) .date {
+  margin-left: auto;
+  color: var(--a-mute);
+  font-size: 14px;
+}
+
+:global(.ofsa) .message {
+  color: var(--a-ink);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+:global(.ofsa) .attachmentMedia {
+  border: 1px solid var(--a-line);
+  border-radius: var(--a-r-readout);
+}
+
+:global(.ofsa) .replySection {
+  background: var(--a-paper);
+  border-top: 1px solid var(--a-line);
+  border-radius: 0 0 calc(var(--a-r-card) - 2px) calc(var(--a-r-card) - 2px);
+}
+
+:global(.ofsa) .replyHeader {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+:global(.ofsa) .replyLabel {
+  color: var(--a-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+:global(.ofsa) .replyDate {
+  margin-left: auto;
+  color: var(--a-mute);
+  font-size: 13px;
+}
+
+:global(.ofsa) .replyContent {
+  padding: 12px 14px;
+  background: var(--a-white);
+  border: 1px solid var(--a-line);
+  border-left: 4px solid var(--a-tide);
+  border-radius: var(--a-r-readout);
+  color: var(--a-ink);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
