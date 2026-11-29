@@ -1,525 +1,435 @@
+/* A tag's own page (fixed in place in round 2, the Tags batch). In the new look the Daylight
+   tokens (--a-*) are in scope and the page follows them, dark included; with ?look=classic they
+   are not, and each falls back to the classic variable (and that to the old light value). */
+.vars {
+  --tp-ink: var(--a-ink, var(--text-primary, #333));
+  --tp-mute: var(--a-mute, var(--text-secondary, #666));
+  --tp-surface: var(--a-white, var(--bg-secondary, #fff));
+  --tp-paper: var(--a-paper, var(--bg-primary, #f5f5f5));
+  --tp-line: var(--a-line, var(--border-color, #ddd));
+  --tp-keyline: var(--a-keyline, 1px solid var(--border-color, #ddd));
+  --tp-solid: var(--a-ink, var(--accent, #2d5a27));
+  --tp-on-solid: var(--a-on-ink, #fff);
+  --tp-danger: var(--a-danger, #c62828);
+  --tp-tint: var(--a-lime-tint, var(--bg-tertiary, #e8f4e8));
+  --tp-wait: var(--a-sun-tint, var(--bg-tertiary, #fff3e0));
+  --tp-r-button: var(--a-r-button, 8px);
+  --tp-r-card: var(--a-r-card, 16px);
+  --tp-mono: var(--a-font-mono, inherit);
+}
+
 .container {
-  max-width: 800px;
+  max-width: calc(720px + 2 * var(--a-gutter, 16px));
   margin: 0 auto;
-  padding: 24px;
+  padding: 16px var(--a-gutter, 16px) 48px;
+  color: var(--tp-ink);
+  min-width: 0;
+}
+
+/* "Back to your family tree", only when opened from the tree */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 4px -4px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--tp-ink);
+  font: inherit;
+  font-weight: 650;
+  font-size: 15px;
+  cursor: pointer;
 }
 
 .loading {
-  text-align: center;
   padding: 60px 20px;
-  color: #666;
+  text-align: center;
+  color: var(--tp-mute);
 }
 
 .error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 4px;
   text-align: center;
-  padding: 60px 20px;
 }
-
-.error h2 {
-  color: #333;
-  margin: 0 0 12px 0;
+.errorTitle {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
 }
-
 .error p {
-  color: #666;
-  margin: 0 0 20px 0;
+  margin: 0;
+  color: var(--tp-mute);
+  line-height: 1.45;
+}
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
 }
 
-.homeLink {
-  display: inline-block;
-  padding: 10px 20px;
-  background: #2d5a27;
-  color: white;
-  text-decoration: none;
-  border-radius: 8px;
-}
-
-.homeLink:hover {
-  background: #1e3d1a;
-}
-
+/* ---- the header: photo, name, relationships, what you can do */
 .header {
   display: flex;
   gap: 24px;
-  margin-bottom: 32px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid #eee;
+  align-items: flex-start;
+  padding: 8px 0 28px;
+  border-bottom: 1px solid var(--tp-line);
+  min-width: 0;
 }
-
-.avatarSection {
-  flex-shrink: 0;
-}
-
-.avatar {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 4px solid #e8f4e8;
-}
-
+.avatar,
 .avatarPlaceholder {
+  flex: none;
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2d5a27, #4a7c44);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48px;
-  font-weight: bold;
+  border: var(--tp-keyline);
+  border-style: dashed; /* a tag, as in the family tree */
+  object-fit: cover;
 }
-
+.avatarPlaceholder {
+  display: grid;
+  place-items: center;
+  background: var(--tp-tint);
+  color: var(--tp-ink);
+  font-size: 40px;
+  font-weight: 800;
+}
 .info {
   flex: 1;
-}
-
-.name {
-  margin: 0 0 8px 0;
-  font-size: 28px;
-  color: #333;
-}
-
-.relationship {
-  margin: 0 0 8px 0;
-  color: #666;
-  font-size: 16px;
-}
-
-.relationship a {
-  color: #2d5a27;
-  text-decoration: none;
-}
-
-.relationship a:hover {
-  text-decoration: underline;
-}
-
-.taggedCount {
-  margin: 0 0 8px 0;
-  color: #888;
-  font-size: 14px;
-}
-
-.ownerNote {
-  margin: 12px 0 0 0;
-  padding: 8px 12px;
-  background: #e8f4e8;
-  border-radius: 6px;
-  color: #2d5a27;
-  font-size: 13px;
-  display: inline-block;
-}
-
-.eventsSection {
-  margin-top: 24px;
-}
-
-.sectionTitle {
-  margin: 0 0 16px 0;
-  font-size: 18px;
-  color: #333;
-}
-
-.noEvents {
-  color: #666;
-  text-align: center;
-  padding: 40px 20px;
-}
-
-.eventsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-/* Claim Section */
-.claimSection {
-  margin-top: 12px;
-}
-
-.claimButton {
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.claimButton:hover {
-  opacity: 0.9;
-}
-
-.claimStatus {
-  display: inline-block;
-}
-
-.claimBadge {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 16px;
-  font-size: 13px;
-  font-weight: 500;
-  text-transform: capitalize;
-}
-
-.claimBadge.pending {
-  background: #fff3e0;
-  color: #e65100;
-}
-
-.claimBadge.approved {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.claimBadge.rejected {
-  background: #ffebee;
-  color: #c62828;
-}
-
-/* Modal */
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.modal {
-  background: var(--bg-primary, white);
-  border-radius: 16px;
-  padding: 24px;
-  max-width: 440px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modalTitle {
-  margin: 0 0 12px 0;
-  font-size: 20px;
-  color: var(--text-primary, #333);
-}
-
-.modalDescription {
-  margin: 0 0 20px 0;
-  color: var(--text-secondary, #666);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.formGroup {
-  margin-bottom: 20px;
-}
-
-.label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary, #333);
-}
-
-.textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border-color, #ddd);
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: inherit;
-  resize: vertical;
-  background: var(--bg-secondary, #f9f9f9);
-  color: var(--text-primary, #333);
-}
-
-.textarea:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.modalActions {
-  display: flex;
   gap: 12px;
-  justify-content: flex-end;
+  justify-items: start;
+  min-width: 0;
+}
+.name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--tp-ink);
+  overflow-wrap: anywhere;
 }
 
-.cancelButton {
-  padding: 10px 20px;
-  background: var(--bg-secondary, #f0f0f0);
-  color: var(--text-secondary, #666);
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.cancelButton:hover {
-  background: var(--bg-tertiary, #e0e0e0);
-}
-
-.submitButton {
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.submitButton:hover:not(:disabled) {
-  opacity: 0.9;
-}
-
-.submitButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Owner Section */
-.ownerSection {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.editButton {
-  padding: 8px 16px;
-  background: var(--accent, #2d5a27);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.editButton:hover {
-  background: var(--accent-hover, #1e3d1a);
-}
-
-/* Edit Modal Photo Section */
-.editPhotoSection {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.editPhotoPreview {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  overflow: hidden;
-}
-
-.editPhoto {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.editPhotoPlaceholder {
-  width: 100%;
-  height: 100%;
-  background: var(--bg-tertiary, #e0e0e0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36px;
-  color: var(--text-secondary, #666);
-}
-
-.uploadButton {
-  padding: 8px 16px;
-  background: var(--bg-secondary, #f0f0f0);
-  color: var(--text-primary, #333);
-  border: 1px solid var(--border-color, #ddd);
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.uploadButton:hover:not(:disabled) {
-  background: var(--bg-tertiary, #e0e0e0);
-}
-
-.uploadButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Input and Select */
-.input {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border-color, #ddd);
-  border-radius: 8px;
-  font-size: 14px;
-  background: var(--bg-secondary, #f9f9f9);
-  color: var(--text-primary, #333);
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--accent, #2d5a27);
-}
-
-.select {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border-color, #ddd);
-  border-radius: 8px;
-  font-size: 14px;
-  background: var(--bg-secondary, #f9f9f9);
-  color: var(--text-primary, #333);
-  cursor: pointer;
-}
-
-.select:focus {
-  outline: none;
-  border-color: var(--accent, #2d5a27);
-}
-
-/* Multiple Relationships Section */
+/* "Maya Hartley's pet": one string per chip, so nothing opens between a name and its 's */
 .relationshipsSection {
-  margin: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
 }
-
 .relationshipItem {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 8px 6px 0;
-  padding: 4px 10px;
-  background: var(--bg-secondary, #f5f5f5);
-  border-radius: 16px;
-  font-size: 14px;
-  color: var(--text-secondary, #666);
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 4px 0 14px;
+  border: var(--tp-keyline);
+  border-radius: 999px;
+  background: var(--tp-surface);
+  font-size: 15px;
+  line-height: 1.3;
 }
-
-.relationshipItem a {
-  color: var(--accent, #2d5a27);
+.relationshipItem:not(:has(button)) {
+  padding-right: 14px;
+}
+.relationshipLink {
+  padding: 6px 0;
+  color: var(--tp-ink);
+  font-weight: 600;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
-
-.relationshipItem a:hover {
+.relationshipLink:hover {
   text-decoration: underline;
 }
-
+/* a 44px target around a small cross, pulled in so the chip stays slim */
 .removeRelButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px -4px -4px 0;
+  border: 0;
+  border-radius: 50%;
   background: none;
-  border: none;
-  color: var(--text-tertiary, #999);
-  font-size: 16px;
-  cursor: pointer;
-  padding: 0 2px;
+  color: var(--tp-mute);
+  font-size: 20px;
   line-height: 1;
-  margin-left: 4px;
+  cursor: pointer;
 }
-
 .removeRelButton:hover {
-  color: #c62828;
+  color: var(--tp-danger);
 }
 
-/* Owner Actions */
+.taggedCount {
+  margin: 0;
+  font-family: var(--tp-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tp-mute);
+}
+
+.ownerSection {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.ownerNote {
+  margin: 0;
+  color: var(--tp-mute);
+  font-size: 15px;
+}
 .ownerActions {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 10px;
 }
-
-.addRelButton {
-  padding: 8px 16px;
-  background: var(--bg-secondary, #f0f0f0);
-  color: var(--text-primary, #333);
-  border: 1px solid var(--border-color, #ddd);
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.addRelButton:hover {
-  background: var(--bg-tertiary, #e0e0e0);
-}
-
-/* Request Relationship Section */
-.requestRelSection {
-  margin-top: 12px;
-}
-
-.requestRelButton {
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.requestRelButton:hover {
-  opacity: 0.9;
-}
-
-.requestStatus {
-  display: inline-block;
-}
-
-.requestBadge {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 16px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.requestBadge.pending {
-  background: #fff3e0;
-  color: #e65100;
-}
-
-/* My Relationship Section */
+.requestRelSection,
+.claimSection,
 .myRelSection {
-  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.myRelBadge {
-  display: inline-block;
-  padding: 6px 12px;
-  background: #e8f5e9;
-  color: #2e7d32;
-  border-radius: 16px;
-  font-size: 13px;
-  font-weight: 500;
+/* ---- buttons, in the app's shape: 44px tall, keyline, the solid one ink */
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: var(--tp-keyline);
+  border-radius: var(--tp-r-button);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primaryButton {
+  border-color: var(--tp-solid);
+  background: var(--tp-solid);
+  color: var(--tp-on-solid);
+}
+.secondaryButton {
+  background: var(--tp-surface);
+  color: var(--tp-ink);
+}
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .secondaryButton:hover:not(:disabled) {
+    background: var(--tp-paper);
+  }
 }
 
-/* Field Hint */
+/* a quiet status pill: waiting, yours, declined */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--tp-tint);
+  color: var(--a-on-wash, var(--tp-ink));
+  font-size: 15px;
+  font-weight: 600;
+}
+.pending {
+  background: var(--tp-wait);
+}
+.approved {
+  background: var(--tp-tint);
+}
+.rejected {
+  background: var(--a-danger-tint, var(--bg-tertiary, #ffebee));
+}
+
+/* ---- the stories: rows like Notifications' latest stories; titles clamp, never cut */
+.eventsSection {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+.sectionTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--tp-ink);
+}
+.noEvents {
+  margin: 0;
+  color: var(--tp-mute);
+  line-height: 1.45;
+}
+.storyList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--tp-keyline);
+  border-radius: var(--tp-r-card);
+  background: var(--tp-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+.storyList > li + li {
+  border-top: 1px solid var(--tp-line);
+}
+.story {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 88px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+@media (hover: hover) {
+  .story:hover {
+    background: var(--tp-paper);
+  }
+}
+.thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--a-tide-tint, var(--bg-tertiary, #eee));
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.storyWords {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.storyTitle {
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--tp-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.storyMeta {
+  color: var(--tp-mute);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the small questions (claim, link, how you're related): their buttons stay in view */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--a-scrim, rgba(0, 0, 0, 0.5));
+  font-family: var(--a-font-ui, inherit);
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 22px 20px 0;
+  border: var(--tp-keyline);
+  border-radius: var(--a-r-sheet, 16px);
+  background: var(--tp-surface);
+  color: var(--tp-ink);
+}
+.modalTitle {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--tp-ink);
+}
+.modalDescription {
+  margin: 0 0 18px;
+  color: var(--tp-mute);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.formGroup {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--tp-ink);
+}
+.optional {
+  font-weight: 400;
+  color: var(--tp-mute);
+}
+.select,
+.textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: var(--tp-keyline);
+  border-radius: 12px;
+  background: var(--tp-surface);
+  color: var(--tp-ink);
+  font: inherit;
+  font-size: 16px; /* 16px keeps iOS from zooming in */
+}
+.textarea {
+  resize: vertical;
+}
 .fieldHint {
-  margin: 6px 0 0 0;
-  font-size: 12px;
-  color: var(--text-tertiary, #999);
-  font-style: italic;
+  margin: 0;
+  color: var(--tp-mute);
+  font-size: 14px;
+}
+.modalActions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  margin: auto -20px 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--tp-line);
+  background: var(--tp-surface);
+}
+.modalActions > * {
+  flex: 1;
 }
 
 @media (max-width: 600px) {
@@ -528,28 +438,25 @@
     align-items: center;
     text-align: center;
   }
-
+  .info {
+    justify-items: center;
+  }
+  .relationshipsSection,
+  .ownerActions,
+  .requestRelSection,
+  .claimSection,
+  .myRelSection {
+    justify-content: center;
+  }
+  .ownerSection {
+    justify-items: center;
+  }
   .avatar,
   .avatarPlaceholder {
-    width: 100px;
-    height: 100px;
-    font-size: 40px;
+    width: 104px;
+    height: 104px;
   }
-
   .name {
-    font-size: 24px;
-  }
-
-  .modalActions {
-    flex-direction: column;
-  }
-
-  .cancelButton,
-  .submitButton {
-    width: 100%;
-  }
-
-  .ownerActions {
-    justify-content: center;
+    font-size: 28px;
   }
 }
