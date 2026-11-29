@@ -5,8 +5,10 @@
 //     its own error. ?tab=tags scrolls to the tags group (the family tree links here).
 //   - Latest stories: from people you follow, newest posted first; the ones posted since the
 //     member last opened this page carry "New" (lib/bell.js, localStorage['ofs.seen.<id>']).
-//   - Activity (comments, likes, new followers) arrives in round 3 with GET /users/me/activity:
-//     <Activity/> is its place and renders nothing until then.
+//   - Activity (round 3, plan B "B13"; the activity contract): comments, replies, likes and
+//     new followers on the member's own stories, from GET /users/me/activity (activity.js).
+//     Likes on one story on one day are one row. New is judged from the same seen time as the
+//     stories. A 404 means a server older than this page: no section and no error.
 //   - Requests you sent: closed until opened, then fetched.
 // Opened from the family tree (router state {from:'family-tree'} or ?from=tree) it offers
 // "Back to your family tree". No other back link (PLAN.md decision 3).
@@ -24,6 +26,7 @@ import { cx } from '../ui/cx.js'
 import { imageSrc, useFeed, usePeople } from '../lib/data.js'
 import { FIRST_LOOK_DAYS, markSeen, noteStories, postedAt, readSeen } from '../lib/bell.js'
 import { useRequests, useSent } from './requests.js'
+import { groupActivity, useActivity } from './activity.js'
 import s from './NotificationsPage.module.css'
 
 const STORIES_SHOWN = 5
@@ -323,12 +326,148 @@ function Stories({ feed, people, me, seenAt }) {
   )
 }
 
-/**
- * Comments, likes and new followers (round 3, plan B "B13"): GET /users/me/activity, read
- * from the same seen time as the stories. There is no route for it yet, so nothing shows.
- */
-function Activity() {
-  return null
+// ---------------------------------------------------------------- activity
+const ACTIVITY_SHOWN = 5
+const ACTIVITY_STEP = 10
+
+/** "Just now", "12 min ago", "3 hours ago" today; then as the stories say it. */
+function whenLabel(t, now = Date.now()) {
+  const mins = Math.floor((now - t) / 60000)
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins} min ago`
+  if (new Date(t).toDateString() === new Date(now).toDateString()) {
+    const h = Math.floor(mins / 60)
+    return `${h} ${h === 1 ? 'hour' : 'hours'} ago`
+  }
+  return postedLabel(t, now)
+}
+
+const nameOf = (a) => firstOf(a.full_name || a.username)
+
+/** "Ruth", "Ruth and Tom", "Ruth and 3 others". */
+function Who({ actors }) {
+  if (actors.length === 1) return <b>{nameOf(actors[0])}</b>
+  if (actors.length === 2) {
+    return (
+      <>
+        <b>{nameOf(actors[0])}</b> and <b>{nameOf(actors[1])}</b>
+      </>
+    )
+  }
+  return (
+    <>
+      <b>{nameOf(actors[0])}</b> and {actors.length - 1} others
+    </>
+  )
+}
+
+function ActivityLine({ row }) {
+  const by = <Who actors={row.actors} />
+  const title = row.event ? <b>{row.event.title}</b> : null
+  const photos = row.imageIds.length > 1 ? (row.actors.length > 1 ? 'photos' : `${row.imageIds.length} photos`) : 'a photo'
+  switch (row.kind) {
+    case 'comment':
+      return <>{by} commented on {title}</>
+    case 'reply':
+      return <>{by} replied to you on {title}</>
+    case 'like':
+      return <>{by} liked {title}</>
+    case 'photo_comment':
+      return <>{by} commented on a photo in {title}</>
+    case 'photo_like':
+      return <>{by} liked {photos} in {title}</>
+    default:
+      return <>{by} started following you</>
+  }
+}
+
+/** A comment or reply opens the story at its comments; a follow, the person. */
+function activityPath(row) {
+  if (row.kind === 'follow') return `/profile/${encodeURIComponent(row.actors[0].username)}`
+  const to = storyPath(row.event)
+  return row.kind === 'comment' || row.kind === 'reply' ? `${to}#ofsa-comments` : to
+}
+
+function ActivityRow({ row, isNew }) {
+  const actor = row.actors[0]
+  const e = row.event
+  return (
+    <Link to={activityPath(row)} className={s.act} data-ui="activity-row" data-kind={row.kind} data-count={row.items.length}>
+      <Avatar name={actor.full_name || actor.username} src={actor.avatar_url} size={40} className={s.face} />
+      <span className={s.actWords}>
+        <span className={s.actLine}>
+          <ActivityLine row={row} />
+        </span>
+        {row.comment?.excerpt ? <span className={s.excerpt}>“{row.comment.excerpt}”</span> : null}
+        <span className={s.actMeta}>
+          <span className={s.when}>{whenLabel(row.at)}</span>
+          {isNew ? <span className={s.new}>New</span> : null}
+        </span>
+      </span>
+      {e ? (
+        <span className={s.actThumb} data-wash={e.cover_image_url ? undefined : 'tide'}>
+          {e.cover_image_url ? <img src={imageSrc(e.cover_image_url, 'small')} alt="" loading="lazy" decoding="async" /> : <Icon name="stories" size={18} />}
+        </span>
+      ) : null}
+    </Link>
+  )
+}
+
+function Activity({ act, seenAt }) {
+  const [shown, setShown] = useState(ACTIVITY_SHOWN)
+  const rows = useMemo(() => groupActivity(act.items), [act.items])
+  // a server older than this page has no such route: no section, no error
+  if (act.missing) return null
+  let body
+  if (act.loading) {
+    body = (
+      <Loading label="Loading activity" className={s.storyList}>
+        {[0, 1].map((i) => (
+          <span key={i} className={s.act}>
+            <Skeleton w={40} h={40} r={20} />
+            <span className={s.actWords}>
+              <Skeleton w="80%" h={16} />
+              <Skeleton w="35%" h={14} />
+            </span>
+          </span>
+        ))}
+      </Loading>
+    )
+  } else if (act.error) {
+    body = <LoadError as="h3" title="Your activity did not load." onRetry={act.reload} />
+  } else if (!rows.length) {
+    body = <p className={s.quiet} data-ui="activity-none">When someone comments on or likes a story of yours, it shows here.</p>
+  } else {
+    const since = seenAt ?? Date.now() - FIRST_LOOK_DAYS * DAY
+    const more = () => {
+      setShown((n) => n + ACTIVITY_STEP)
+      if (shown + ACTIVITY_STEP > rows.length && act.hasMore) act.more()
+    }
+    body = (
+      <>
+        <div className={s.storyList} data-ui="activity-list">
+          {rows.slice(0, shown).map((r) => (
+            <ActivityRow key={r.key} row={r} isNew={seenAt !== undefined && r.at > since} />
+          ))}
+        </div>
+        {act.moreError ? (
+          <p className={s.err} role="alert">
+            The rest did not load. Try again in a moment.
+          </p>
+        ) : null}
+        {shown < rows.length || act.hasMore ? (
+          <Button variant="quiet" size="sm" iconAfter="chevron-down" className={s.more} busy={act.moreBusy} onClick={more} data-ui="activity-more">
+            Show more
+          </Button>
+        ) : null}
+      </>
+    )
+  }
+  return (
+    <Section title="Activity" note={rows.length ? 'Comments, likes and new followers.' : undefined} bare>
+      {body}
+    </Section>
+  )
 }
 
 // ---------------------------------------------------------------- what you sent
@@ -453,6 +592,7 @@ export default function NotificationsPage() {
   }, [])
 
   const req = useRequests(user?.id)
+  const act = useActivity(user?.id)
   const feed = useFeed({ orderBy: 'upload_date' })
   const people = usePeople()
   // the bell counts new stories from this list too
@@ -462,7 +602,8 @@ export default function NotificationsPage() {
 
   const nothingWaiting = !req.loading && !req.follow.list.length && !req.tags.list.length && !req.family.list.length && !req.follow.error && !req.tags.error && !req.family.error
   const noStories = !feed.loading && !feed.error && people.loaded && !feed.events.some((e) => e.author_username !== user?.username && people.following.some((f) => f.username === e.author_username))
-  const empty = nothingWaiting && noStories && !wantTags
+  const noActivity = act.missing || (!act.loading && !act.error && !act.items.length)
+  const empty = nothingWaiting && noStories && noActivity && !wantTags
 
   const back = fromTree ? (
     <Button
@@ -480,7 +621,7 @@ export default function NotificationsPage() {
   return (
     <div className={s.root} data-ui="notifications">
       {back ? <div className={cx('a-wrap', s.backWrap)}>{back}</div> : null}
-      <AccountPage title="Notifications" lead="Requests that need you, and new stories from your family." className={cx(fromTree && s.afterBack)}>
+      <AccountPage title="Notifications" lead="Requests that need you, news about your stories, and new stories from your family." className={cx(fromTree && s.afterBack)}>
         {empty ? (
           <EmptyState
             wash="tide"
@@ -488,7 +629,7 @@ export default function NotificationsPage() {
             before="All quiet"
             mark="for now"
             after="."
-            body="When family ask to follow you, tag you in a story, or post something new, it shows up here."
+            body="When family ask to follow you, tag you, comment on your stories or post something new, it shows up here."
             action={<Button to="/groups">Invite your family</Button>}
           />
         ) : (
@@ -496,7 +637,7 @@ export default function NotificationsPage() {
             <Section title="Waiting for you" bare>
               <Waiting req={req} wantTags={wantTags} />
             </Section>
-            <Activity />
+            <Activity act={act} seenAt={seenAt} />
             <Section title="Latest stories" note="From people you follow. New ones are marked." bare>
               <Stories feed={feed} people={people} me={user?.username} seenAt={seenAt} />
             </Section>

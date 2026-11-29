@@ -8,6 +8,10 @@
 //   POST /me/tag-requests/{id}/accept|reject
 //   GET  /me/tag-profile-claims[/sent]       tag_profiles.py TagProfileClaimResponse / ...SentResponse
 //   POST /me/tag-profile-claims/{id}/approve|reject
+//   GET  /users/me/activity?limit=&before=   the activity contract (round 3, plan B "B13"):
+//        {items: [{id, kind, at, actor, event, comment, image_id}], has_more}
+//   notification-counts also carries relationship_requests (in total) and, when
+//   activity_since is given, activity (not in total), as the contract changes that route.
 // Family-tree requests (/relationships/pending, /me/tag-profile-relationship-requests) are the
 // family package's (family/sample.js).
 //
@@ -16,13 +20,76 @@
 //            tag on "Dad's first marathon", Gina's claim on a tag, a follow request she sent
 //            to Ann and her own tag of Kate still waiting; plus the family set's Nico.
 //   any other set                          nothing waiting, as the recorded snapshot says.
+// Activity is Maya's in every set: comments, a reply, likes (four on "Ivy turns nine" on one
+// day, so they group), photo comments and likes, and two new followers, all inside the
+// contract's 60 days before the sample's clock (26 November 2026, noon in Chicago). Anyone
+// else has none.
 // Everything lives in state.notifications, so GET /__fx/reset puts it back.
 const AV = (k) => `__ORIGIN__/__fx/avatar/${k}.webp`
 const COVER_MARATHON = '__ORIGIN__/landing/img/cover-marathon.81ac08a4.webp'
 const COVER_WEDDING = '__ORIGIN__/landing/img/cover-wedding.28409989.webp'
 
+const COVER = {
+  104: '__ORIGIN__/landing/img/cover-birthday.ff3e0b7f.webp',
+  103: '__ORIGIN__/landing/img/cover-coast.ca508953.webp',
+  102: COVER_MARATHON,
+  112: COVER_WEDDING,
+  111: '__ORIGIN__/landing/img/cover-maui.ff7ad955.webp',
+  101: '__ORIGIN__/landing/img/cover-kitchen.8242b75b.webp',
+}
+const STORY = {
+  104: ['ivy-turns-nine', 'Ivy turns nine'],
+  103: ['a-week-on-the-maine-coast', 'A week on the Maine coast'],
+  102: ['dads-first-marathon', "Dad's first marathon"],
+  112: ['kate-and-james-get-married', 'Kate and James get married'],
+  111: ['spring-break-in-maui', 'Spring break in Maui'],
+  101: ['six-weeks-without-a-kitchen', 'Six weeks without a kitchen'],
+}
+const ACTOR = {
+  ruth: [5, 'Ruth Hartley'], tom: [2, 'Tom Hartley'], ivy: [3, 'Ivy Hartley'], leo: [4, 'Leo Hartley'], joe: [6, 'Joe Russo'],
+  kate: [7, 'Kate Hartley'], finn: [9, 'Finn Hartley'], priya: [10, 'Priya Nair'], sam: [11, 'Sam Lin'], deb: [12, 'Deb Walsh'],
+}
+const ACTIVITY = [
+  // [kind, row id, at, actor, story, comment id, excerpt, image id]
+  ['comment', 9501, '2026-11-26T16:42:00Z', 'ruth', 104, 9501, 'Nine already! That cake is a work of art. Tell her Grandma Ruth says happy birthday.'],
+  ['like', 7701, '2026-11-26T15:20:00Z', 'ruth', 104],
+  ['like', 7702, '2026-11-26T14:05:00Z', 'tom', 104],
+  ['like', 7703, '2026-11-26T13:30:00Z', 'leo', 104],
+  ['like', 7704, '2026-11-26T12:10:00Z', 'kate', 104],
+  ['reply', 9502, '2026-11-25T23:10:00Z', 'tom', 102, 9502, 'Thank you! I could not have done the last six miles without you all shouting at mile 20.'],
+  ['photo_comment', 9601, '2026-11-24T19:00:00Z', 'joe', 103, 9601, 'Is that the lighthouse at Pemaquid? We went there the summer you were born.', 10301],
+  ['photo_like', 7801, '2026-11-24T17:15:00Z', 'kate', 103, null, null, 10302],
+  ['photo_like', 7802, '2026-11-24T16:40:00Z', 'kate', 103, null, null, 10300],
+  ['follow', 4401, '2026-11-22T20:30:00Z', 'sam'],
+  ['like', 7705, '2026-11-20T18:00:00Z', 'finn', 112],
+  ['comment', 9503, '2026-11-12T02:15:00Z', 'priya', 111, 9503, 'These photos make me want to book a flight tonight.'],
+  ['like', 7706, '2026-10-30T15:45:00Z', 'joe', 101],
+  ['follow', 4402, '2026-10-15T13:00:00Z', 'deb'],
+]
+function activityItems() {
+  return ACTIVITY.map(([kind, rid, at, who, story, cid, excerpt, imageId]) => {
+    const [uid, name] = ACTOR[who]
+    return {
+      id: `${kind}:${rid}`,
+      kind,
+      at,
+      actor: { id: uid, username: who, full_name: name, avatar_url: AV(who) },
+      event: story ? { id: story, slug: STORY[story][0], title: STORY[story][1], cover_image_url: COVER[story] } : null,
+      comment: cid ? { id: cid, excerpt } : null,
+      image_id: imageId ?? null,
+    }
+  })
+}
+const isoTime = (v) => {
+  if (v == null || v === '') return undefined
+  const s = String(v)
+  const t = /^\d{4}-\d\d-\d\dT/.test(s) ? Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`) : NaN
+  return Number.isFinite(t) ? t : null
+}
+const unprocessable = (field) => ({ status: 422, json: { detail: [{ loc: ['query', field], msg: 'Input should be a valid value', type: 'value_error' }] } })
+
 function seed(set) {
-  const n = { set, follow: [], followSent: [], tags: [], tagsSent: [], claims: [], claimsSent: [] }
+  const n = { set, follow: [], followSent: [], tags: [], tagsSent: [], claims: [], claimsSent: [], activity: activityItems() }
   if (set !== 'requests') return n
   n.follow = [
     { request_id: 8101, user_id: 130, username: 'jordan', full_name: 'Jordan Lee', avatar_url: null, created_at: '2026-11-25T21:40:00' },
@@ -66,15 +133,34 @@ function notesOf(state) {
 
 export function answer(req, state, { ok, err, clone }) {
   const { method: m, path: p } = req
-  if (!/^\/(users\/me\/(notification-counts|follow-requests)|me\/(tag-requests|tag-profile-claims)|users\/[^/]+\/follow$)/.test(p)) return undefined
+  if (!/^\/(users\/me\/(notification-counts|follow-requests|activity$)|me\/(tag-requests|tag-profile-claims)|users\/[^/]+\/follow$)/.test(p)) return undefined
   if (!req.auth) return { status: 403, json: { detail: 'Not authenticated' } }
   // only Maya has sample requests; anyone else has none
-  const n = (state.viewer || 'maya') === 'maya' ? notesOf(state) : seed('none')
+  const viewer = state.viewer || 'maya'
+  const n = viewer === 'maya' ? notesOf(state) : { ...seed('none'), activity: [] }
+  const q = req.query || {}
   let r
 
   if (m === 'GET' && p === '/users/me/notification-counts') {
-    const counts = { follow_requests: n.follow.length, tag_requests: n.tags.length, profile_claims: n.claims.length }
-    return ok({ total: counts.follow_requests + counts.tag_requests + counts.profile_claims, ...counts })
+    // the family tree's requests waiting for me (family/sample.js keeps them)
+    const rel = (state.family?.pairs || []).filter((x) => x.status === 'pending' && x.by !== viewer && (x.a === viewer || x.b === viewer)).length
+    const counts = { follow_requests: n.follow.length, tag_requests: n.tags.length, profile_claims: n.claims.length, relationship_requests: rel }
+    const out = { total: counts.follow_requests + counts.tag_requests + counts.profile_claims + rel, ...counts }
+    if (q.activity_since !== undefined) {
+      const since = isoTime(q.activity_since)
+      if (since == null) return unprocessable('activity_since')
+      out.activity = Math.min(99, n.activity.filter((x) => Date.parse(x.at) > since).length)
+    }
+    return ok(out)
+  }
+  if (m === 'GET' && p === '/users/me/activity') {
+    const limit = q.limit === undefined ? 40 : Number(q.limit)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) return unprocessable('limit')
+    const before = isoTime(q.before)
+    if (before === null) return unprocessable('before')
+    const now = Date.parse('2026-11-26T18:00:00Z')
+    const all = n.activity.filter((x) => Date.parse(x.at) > now - 60 * 86400000 && (before === undefined || Date.parse(x.at) < before))
+    return ok({ items: clone(all.slice(0, limit)), has_more: all.length > limit })
   }
   if (m === 'GET' && p === '/users/me/follow-requests') return ok(clone(n.follow))
   if (m === 'GET' && p === '/users/me/follow-requests/sent') return ok(clone(n.followSent))
