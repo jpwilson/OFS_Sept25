@@ -11,14 +11,14 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
   const [customValue, setCustomValue] = useState('')
 
   const predefinedCategories = [
-    { value: 'Birthday', label: 'Birthdays', icon: '🎂', color: '#ff6b9d' },
-    { value: 'Anniversary', label: 'Anniversaries', icon: '💝', color: '#c44569' },
-    { value: 'Vacation', label: 'Vacations', icon: '✈️', color: '#4a90e2' },
-    { value: 'Family Gathering', label: 'Family Gatherings', icon: '👨‍👩‍👧‍👦', color: '#6c5ce7' },
-    { value: 'Holiday', label: 'Holidays', icon: '🎄', color: '#00b894' },
-    { value: 'Project', label: 'Projects', icon: '🛠️', color: '#fdcb6e' },
-    { value: 'Daily Life', label: 'Daily Life', icon: '☕', color: '#74b9ff' },
-    { value: 'Milestone', label: 'Milestones', icon: '🏆', color: '#fab1a0' }
+    { value: 'Birthday', label: 'Birthdays', color: '#ff6b9d' },
+    { value: 'Anniversary', label: 'Anniversaries', color: '#c44569' },
+    { value: 'Vacation', label: 'Vacations', color: '#4a90e2' },
+    { value: 'Family Gathering', label: 'Family Gatherings', color: '#6c5ce7' },
+    { value: 'Holiday', label: 'Holidays', color: '#00b894' },
+    { value: 'Project', label: 'Projects', color: '#fdcb6e' },
+    { value: 'Daily Life', label: 'Daily Life', color: '#74b9ff' },
+    { value: 'Milestone', label: 'Milestones', color: '#fab1a0' }
   ]
 
   // Check if a category is selected (in either slot)
@@ -93,14 +93,14 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
   return (
     <div className={styles.container}>
       <div className={styles.labelRow}>
-        <label className={styles.label}>Event Category (Optional)</label>
-        <span className={styles.hint}>Select up to 2</span>
+        <label className={styles.label}>Category (optional)</label>
+        <span className={styles.hint}>Up to two</span>
       </div>
 
       {/* Selected categories indicator */}
       {selectedCount > 0 && (
         <div className={styles.selectedIndicator}>
-          <span className={styles.selectedCount}>{selectedCount}/2 selected</span>
+          <span className={styles.selectedCount}>{selectedCount} of 2 chosen</span>
           <button type="button" className={styles.clearAllBtn} onClick={clearAll}>
             Clear all
           </button>
@@ -114,11 +114,11 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
             type="button"
             className={`${styles.category} ${isSelected(category.value) ? styles.selected : ''}`}
             onClick={() => handleCategoryClick(category.value)}
+            aria-pressed={isSelected(category.value)}
             style={{
               '--category-color': category.color
             }}
           >
-            <span className={styles.categoryIcon}>{category.icon}</span>
             <span className={styles.categoryLabel}>{category.label}</span>
           </button>
         ))}
@@ -128,9 +128,9 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
           type="button"
           className={`${styles.category} ${styles.customCategory} ${isCustom || hasCustomSelection ? styles.selected : ''}`}
           onClick={handleCustomClick}
+          aria-pressed={!!(isCustom || hasCustomSelection)}
         >
-          <span className={styles.categoryIcon}>✏️</span>
-          <span className={styles.categoryLabel}>Custom</span>
+          <span className={styles.categoryLabel}>Your own</span>
         </button>
       </div>
 
@@ -139,7 +139,7 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
         <div className={styles.customInput}>
           <input
             type="text"
-            placeholder="Enter custom category..."
+            placeholder="Name your own category"
             value={customValue}
             onChange={handleCustomInput}
             className={styles.input}
@@ -173,13 +173,13 @@ function CategorySelector({ value, value2, onChange, onChange2 }) {
           {value && !isPredefinedValue && (
             <span className={styles.customTag}>
               {value}
-              <button type="button" onClick={() => { onChange(value2 || ''); onChange2(''); }}>×</button>
+              <button type="button" aria-label={`Remove ${value}`} onClick={() => { onChange(value2 || ''); onChange2(''); }}>×</button>
             </span>
           )}
           {value2 && !isPredefinedValue2 && (
             <span className={styles.customTag}>
               {value2}
-              <button type="button" onClick={() => onChange2('')}>×</button>
+              <button type="button" aria-label={`Remove ${value2}`} onClick={() => onChange2('')}>×</button>
             </span>
           )}
         </div>

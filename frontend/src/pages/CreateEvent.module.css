@@ -37,7 +37,7 @@
   left: 0;
   width: 60px;
   height: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
+  background: var(--accent);
   border-radius: 2px;
 }
 
@@ -78,14 +78,14 @@
 .formGroup input:focus,
 .formGroup textarea:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glass-bg-active);
   transform: translateY(-2px);
 }
 
 .formGroup input:hover,
 .formGroup textarea:hover {
-  border-color: rgba(102, 126, 234, 0.4);
+  border-color: var(--glass-border-hover);
 }
 
 .formGroup textarea {
@@ -114,13 +114,13 @@
 
 .datePicker:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glass-bg-active);
   transform: translateY(-2px);
 }
 
 .datePicker:hover {
-  border-color: rgba(102, 126, 234, 0.4);
+  border-color: var(--glass-border-hover);
 }
 
 /* Override react-datepicker styles */
@@ -150,15 +150,15 @@
 }
 
 :global(.react-datepicker__day:hover) {
-  background: rgba(102, 126, 234, 0.1);
+  background: var(--glass-bg-active);
   color: var(--text-primary);
   border-radius: 6px;
 }
 
 :global(.react-datepicker__day--selected),
 :global(.react-datepicker__day--keyboard-selected) {
-  background: #667eea !important;
-  color: white !important;
+  background: var(--accent) !important;
+  color: var(--editor-on-accent, white) !important;
   border-radius: 6px;
 }
 
@@ -205,13 +205,13 @@
   border: 1px solid var(--border-color);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--glass-shadow);
   transition: all 0.3s ease;
 }
 
 .previewImage:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--glass-shadow-active);
 }
 
 .previewPlaceholder {
@@ -231,17 +231,17 @@
 }
 
 .previewPlaceholder:hover {
-  border-color: rgba(102, 126, 234, 0.4);
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, var(--bg-primary) 100%);
+  border-color: var(--glass-border-hover);
+  background: var(--hover-bg);
 }
 
 .previewPlaceholder.dragging {
-  border-color: #667eea;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.1) 100%);
+  border-color: var(--accent);
+  background: var(--glass-bg-active);
 }
 
 .previewPlaceholder.dragging p {
-  color: #667eea;
+  color: var(--accent);
   font-weight: 500;
 }
 
@@ -278,14 +278,14 @@
 .draftButton {
   background: var(--bg-secondary);
   color: var(--text-primary);
-  border: 1px solid #667eea;
+  border: 1px solid var(--accent);
 }
 
 .draftButton:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: #764ba2;
+  background: var(--glass-bg-active);
+  border-color: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+  box-shadow: var(--glass-shadow-active);
 }
 
 .draftButton:disabled {
@@ -299,30 +299,16 @@
 }
 
 .submitButton {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--accent);
+  color: var(--editor-on-accent, white);
   position: relative;
   overflow: hidden;
 }
 
-.submitButton:before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s;
-}
-
 .submitButton:hover {
+  background: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.submitButton:hover:before {
-  left: 100%;
+  box-shadow: var(--glass-shadow-active);
 }
 
 .submitButton:disabled {
@@ -365,8 +351,8 @@
   margin-left: 32px;
   margin-top: 12px;
   padding: 12px;
-  background-color: rgba(59, 130, 246, 0.1);
-  border-left: 3px solid #3b82f6;
+  background-color: var(--glass-bg-active);
+  border-left: 3px solid var(--accent);
   border-radius: 4px;
 }
 
@@ -408,7 +394,7 @@
 
 .shortTitleSection input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 /* Field hint text */
@@ -486,7 +472,7 @@
 }
 
 .captionItem:hover {
-  border-color: rgba(102, 126, 234, 0.4);
+  border-color: var(--glass-border-hover);
   background: var(--bg-tertiary);
 }
 
@@ -530,9 +516,9 @@
 
 .captionInput:focus {
   outline: none;
-  border-color: #764ba2;
+  border-color: var(--accent);
   background: var(--bg-secondary);
-  box-shadow: 0 0 0 2px rgba(118, 75, 162, 0.1);
+  box-shadow: 0 0 0 2px var(--glass-bg-active);
 }
 
 .captionInput::placeholder {
@@ -561,7 +547,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+  background: var(--bg-secondary);
   border: none;
   color: var(--text-primary);
   font-size: 14px;
@@ -572,22 +558,22 @@
 }
 
 .inviteToggle:hover {
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  background: var(--hover-bg);
 }
 
 .inviteToggleIcon {
   font-size: 12px;
-  color: #667eea;
+  color: var(--accent);
   transition: transform 0.2s ease;
 }
 
 .inviteCount {
   margin-left: auto;
   font-size: 12px;
-  color: white;
+  color: var(--editor-on-accent, white);
   font-weight: 500;
   padding: 4px 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--accent);
   border-radius: 12px;
 }
 
