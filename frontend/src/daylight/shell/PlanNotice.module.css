@@ -1,0 +1,75 @@
+/* The plan notice: one row, 44 to 56px tall, in a tint wash with ink text. It scrolls away with
+   the page above the sticky top bar. The Shell's wrapper keeps it clear of the status bar. */
+.notice {
+  background: var(--a-sun-tint);
+  border-bottom: var(--a-hairline);
+  color: var(--a-ink);
+}
+.notice[data-kind='earlybird'] {
+  background: var(--a-lime-tint);
+}
+.notice[data-kind='ended'] {
+  background: var(--a-zest-tint);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 max(4px, var(--a-safe-right)) 0 max(var(--a-gutter), var(--a-safe-left));
+}
+/* no close button: keep the right edge as wide as the left */
+.notice[data-kind='ended'] .inner {
+  padding-right: max(var(--a-gutter), var(--a-safe-right));
+}
+/* a phone story's floating back button sits in the top-left corner, over the row's first words */
+:global(html.ofsa-on):has([data-ui='story-float']) .inner {
+  padding-left: 68px;
+}
+
+.icon {
+  flex: none;
+  color: var(--a-ink-soft);
+}
+
+/* the whole message opens Plan and billing, so the tap target is the row, not two words */
+.link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 0;
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--a-size-small);
+  line-height: 18px;
+  font-weight: 550;
+}
+.link:focus-visible {
+  outline: none;
+}
+.link:focus-visible .cta {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cta {
+  font-weight: 750;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .link:hover .cta {
+    text-decoration-thickness: 3px;
+  }
+}
+
+.close {
+  flex: none;
+}
