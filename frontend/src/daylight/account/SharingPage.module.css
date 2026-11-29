@@ -1,0 +1,190 @@
+/* Sharing and groups (the Sharing and groups batch, round 2). Tokens only; the sections, rows
+   and box are the account kit's. */
+
+/* ---- the invite link: one line with an ellipsis, Copy beside it, Share under it */
+.linkBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-bottom: 1px solid var(--a-line);
+}
+.linkLabel {
+  margin: 0;
+  font-weight: 650;
+  font-size: 16px;
+}
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-button);
+  background: var(--a-paper);
+}
+.linkIcon {
+  flex: none;
+  color: var(--a-mute);
+}
+.url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--a-font-mono);
+  font-size: 14px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.linkButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+/* side by side when both fit their words; stacked on a narrow phone */
+.linkButtons > * {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.linkHint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--a-mute);
+}
+.problem {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--a-danger);
+}
+
+/* ---- a whole-row button (Invite by email, Find people, a group) */
+.action {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.actionIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: var(--a-keyline);
+  background: var(--a-paper);
+}
+
+/* ---- people */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.personText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.personName {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.personName:hover {
+  text-decoration: underline;
+}
+.personSub {
+  color: var(--a-mute);
+  font-size: 14px;
+  font-weight: 450;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.personRow {
+  min-height: 68px;
+}
+.switchWrap {
+  display: flex;
+}
+/* "8 people ... Close family" over the switches */
+.colHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--a-line);
+  color: var(--a-mute);
+  font-size: var(--a-size-label);
+  font-weight: 600;
+  letter-spacing: var(--a-track-label);
+  text-transform: uppercase;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 8px;
+  border-top: 1px solid var(--a-line);
+}
+
+/* ---- invitations and story links */
+.inviteWho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.joined {
+  flex: none;
+  color: var(--a-ok);
+}
+.cancel {
+  color: var(--a-danger);
+}
+.storyLink {
+  color: inherit;
+  text-decoration: none;
+}
+.storyLink:hover {
+  text-decoration: underline;
+}
+.dialogText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* ---- empty and loading */
+.emptyBox {
+  padding: 16px;
+}
+.emptyText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--a-mute);
+}
+.skelRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.skelRow + .skelRow {
+  border-top: 1px solid var(--a-line);
+}
