@@ -13,20 +13,6 @@
   margin-bottom: 24px;
 }
 
-.backButton {
-  background: none;
-  border: none;
-  color: var(--accent, #667eea);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 0;
-  margin-bottom: 16px;
-}
-
-.backButton:hover {
-  text-decoration: underline;
-}
-
 .title {
   color: white;
   font-size: 32px;
@@ -113,10 +99,6 @@
   gap: 12px;
   color: #f093fb;
   font-size: 14px;
-}
-
-.earlyBirdIcon {
-  font-size: 24px;
 }
 
 .billingToggle {
@@ -771,4 +753,41 @@
   .paymentRow span:nth-child(4) {
     display: none;
   }
+}
+
+/* A load that failed, said in place with Try again (payments, the receipt setting). Layout
+   only: the words take the colours of the classes they compose, in both looks. */
+.loadError {
+  text-align: center;
+  padding: 16px 0 8px;
+}
+
+.loadErrorTitle {
+  composes: settingLabel;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.loadErrorText {
+  composes: settingDescription;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.billingSettingsCard .loadError {
+  margin-top: 16px;
+}
+
+/* an error under the control it is about, not at the top of the page */
+.inlineError {
+  margin: 16px 0 0;
+}
+
+/* the receipt switch: a 44px hit area round the 28px track */
+.toggleButton::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
 }

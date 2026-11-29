@@ -33,15 +33,19 @@ export default function Billing() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  // Payment history state
+  // Payment history state. historyState: 'idle' | 'loading' | 'ready' | 'error'. A failed load
+  // is said in place with Try again, never shown as "No payments yet".
   const [paymentHistory, setPaymentHistory] = useState({ payments: [], total_spent: '$0.00' })
-  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyState, setHistoryState] = useState('idle')
   const [emailingHistory, setEmailingHistory] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const [emailError, setEmailError] = useState(null)
 
-  // Receipt preference state
+  // Receipt preference state. prefState as historyState; the switch is disabled until it loads.
   const [receiptPreference, setReceiptPreference] = useState(false)
+  const [prefState, setPrefState] = useState('idle')
   const [savingPreference, setSavingPreference] = useState(false)
+  const [prefSaveError, setPrefSaveError] = useState(null)
 
   // Check for success/cancel query params - must be before any conditional returns
   const urlParams = new URLSearchParams(window.location.search)
@@ -98,41 +102,62 @@ export default function Billing() {
     }
   }, [isSuccess, user])
 
-  // Load payment history and preferences for paid subscribers
-  useEffect(() => {
-    const loadBillingData = async () => {
-      if (!isPaidSubscriber) return
+  // Payments and the receipt setting are shown to paid members and to members whose plan has
+  // ended (they may have paid before).
+  const showsAccount = isPaidSubscriber || isExpired
 
-      setHistoryLoading(true)
-      try {
-        const [historyData, prefData] = await Promise.all([
-          api.getPaymentHistory(),
-          api.getReceiptPreference()
-        ])
-        setPaymentHistory(historyData)
-        setReceiptPreference(prefData.notify_payment_receipts)
-      } catch (err) {
-        console.error('Failed to load billing data:', err)
-      } finally {
-        setHistoryLoading(false)
-      }
+  // These two reads must fail loudly: api.getPaymentHistory() and api.getReceiptPreference()
+  // answer an empty list and `false` when the request fails, which read as "No payments yet"
+  // and a receipt switch that is off.
+  const getJson = async (path) => {
+    const response = await fetch(`${API_BASE}${path}`, { headers: await api.getAuthHeaders() })
+    if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+    return response.json()
+  }
+
+  const loadHistory = async () => {
+    setHistoryState('loading')
+    try {
+      const data = await getJson('/stripe/payment-history')
+      setPaymentHistory({ payments: data.payments || [], total_spent: data.total_spent || '$0.00' })
+      setHistoryState('ready')
+    } catch (err) {
+      console.error('Failed to load payment history:', err)
+      setHistoryState('error')
     }
+  }
 
-    loadBillingData()
-  }, [isPaidSubscriber])
+  const loadReceiptPreference = async () => {
+    setPrefState('loading')
+    try {
+      const data = await getJson('/stripe/receipt-preference')
+      setReceiptPreference(!!data.notify_payment_receipts)
+      setPrefState('ready')
+    } catch (err) {
+      console.error('Failed to load the receipt setting:', err)
+      setPrefState('error')
+    }
+  }
+
+  useEffect(() => {
+    if (!showsAccount) return
+    loadHistory()
+    loadReceiptPreference()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showsAccount])
 
   const handleEmailHistory = async () => {
     setEmailingHistory(true)
     setEmailSent(false)
-    setError(null)
+    setEmailError(null)
     try {
       await api.emailBillingHistory()
       setEmailSent(true)
       setTimeout(() => setEmailSent(false), 5000)
     } catch (err) {
-      // Show rate limit errors inline instead of as a general error
-      setError(err.message || 'Failed to send billing history')
-      setTimeout(() => setError(null), 8000)
+      // Said beside the button (a rate limit, for one), where the member is looking
+      setEmailError(err.message || 'Your billing history was not sent. Try again in a moment.')
+      setTimeout(() => setEmailError(null), 8000)
     } finally {
       setEmailingHistory(false)
     }
@@ -140,12 +165,13 @@ export default function Billing() {
 
   const handleReceiptToggle = async () => {
     setSavingPreference(true)
+    setPrefSaveError(null)
     try {
       const newValue = !receiptPreference
       await api.updateReceiptPreference(newValue)
       setReceiptPreference(newValue)
     } catch (err) {
-      setError(err.message || 'Failed to update preference')
+      setPrefSaveError('That change was not saved. Try again in a moment.')
     } finally {
       setSavingPreference(false)
     }
@@ -239,12 +265,16 @@ export default function Billing() {
     }
   }
 
+  const hasPayments = historyState === 'ready' && paymentHistory.payments.length > 0
+  const noPaymentsYet = historyState === 'ready' && paymentHistory.payments.length === 0
+
   // Show loading while auth is being determined
   if (authLoading) {
     return (
       <div className={styles.container}>
         <div className={styles.content}>
-          <h1 className={styles.title}>Loading...</h1>
+          <h1 className={styles.title}>Plan and billing</h1>
+          <p className={styles.loadingText}>Loading…</p>
         </div>
       </div>
     )
@@ -254,9 +284,10 @@ export default function Billing() {
     return (
       <div className={styles.container}>
         <div className={styles.content}>
-          <h1>Please sign in to manage your subscription</h1>
+          <h1 className={styles.title}>Plan and billing</h1>
+          <p className={styles.statusSubtext}>Sign in to see your plan.</p>
           <button onClick={() => navigate('/login')} className={styles.primaryButton}>
-            Sign In
+            Sign in
           </button>
         </div>
       </div>
@@ -267,19 +298,15 @@ export default function Billing() {
     <div className={styles.container}>
       <div className={styles.content}>
         <div className={styles.header}>
-          <button className={styles.backButton} onClick={() => navigate(`/profile/${user?.username}`)}>
-            ← Back to Profile
-          </button>
-          <h1 className={styles.title}>Subscription</h1>
+          <h1 className={styles.title}>Plan and billing</h1>
         </div>
 
         {/* Success Message */}
         {isSuccess && (
           <div className={styles.successMessage}>
-            <span>🎉</span>
             <div>
-              <strong>Welcome to Our Family Socials!</strong>
-              <p>Your subscription is now active. Enjoy unlimited access to all features!</p>
+              <strong>Your plan is active</strong>
+              <p>Thank you for your support.</p>
             </div>
           </div>
         )}
@@ -287,18 +314,16 @@ export default function Billing() {
         {/* Canceled Message */}
         {isCanceled && (
           <div className={styles.canceledMessage}>
-            <span>ℹ️</span>
             <div>
               <strong>Checkout canceled</strong>
-              <p>No worries! You can subscribe whenever you're ready.</p>
+              <p>You can choose a plan whenever you are ready.</p>
             </div>
           </div>
         )}
 
         {/* Error Message */}
         {error && (
-          <div className={styles.errorMessage}>
-            <span>⚠️</span>
+          <div className={styles.errorMessage} role="alert">
             <p>{error}</p>
           </div>
         )}
@@ -306,10 +331,10 @@ export default function Billing() {
         {/* Current Status Card */}
         <div className={styles.statusCard}>
           <div className={styles.statusHeader}>
-            <h2>Current Plan</h2>
+            <h2>Your plan</h2>
             {isPaidSubscriber ? (
               isSubscriptionCanceled ? (
-                <span className={`${styles.badge} ${styles.cancelingBadge}`}>Pro (Canceled)</span>
+                <span className={`${styles.badge} ${styles.cancelingBadge}`}>Pro, canceled</span>
               ) : (
                 <span className={styles.badge}>Pro</span>
               )
@@ -355,7 +380,7 @@ export default function Billing() {
                 </>
               ) : (
                 <p className={styles.statusText}>
-                  You're on the <strong>Pro</strong> plan. Thank you for your support!
+                  You're on the <strong>Pro</strong> plan. Thank you for your support.
                 </p>
               )}
               <button
@@ -363,25 +388,32 @@ export default function Billing() {
                 onClick={handleManageSubscription}
                 disabled={loading}
               >
-                {isSubscriptionCanceled ? 'Resubscribe' : 'View Stripe Billing'}
+                {isSubscriptionCanceled ? 'Resubscribe' : 'Manage billing'}
               </button>
             </div>
           ) : isTrialActive ? (
             <div className={styles.statusContent}>
               <p className={styles.statusText}>
-                <span className={styles.daysCount}>{trialDaysRemaining}</span> days remaining in your free trial
+                <span className={styles.daysCount}>{trialDaysRemaining}</span> {trialDaysRemaining === 1 ? 'day' : 'days'} left in your free trial
               </p>
               {isWithinFirst5Days && (
                 <div className={styles.earlyBirdAlert}>
-                  <span className={styles.earlyBirdIcon}>🎁</span>
-                  <span>Subscribe now and get your <strong>first month FREE</strong> - 60 days total!</span>
+                  <span>Subscribe now and get your <strong>first month free</strong>: 60 days in all.</span>
                 </div>
               )}
             </div>
           ) : (
             <div className={styles.statusContent}>
               <p className={styles.statusText}>
-                {user?.trial_end_date ? (
+                {isExpired && subscriptionEndsAt ? (
+                  <>Your plan ended on{' '}
+                    <strong>
+                      {subscriptionEndsAt.toLocaleDateString('en-US', {
+                        month: 'long', day: 'numeric', year: 'numeric'
+                      })}
+                    </strong>
+                  </>
+                ) : user?.trial_end_date ? (
                   <>Your free trial ended on{' '}
                     <strong>
                       {new Date(user.trial_end_date).toLocaleDateString('en-US', {
@@ -417,13 +449,13 @@ export default function Billing() {
           <>
             {/* Plan Details */}
             <div className={styles.planDetailsCard}>
-              <h2>Plan Details</h2>
+              <h2>Plan details</h2>
               <div className={styles.planDetails}>
                 <div className={styles.planDetailRow}>
                   <span className={styles.planDetailLabel}>Plan</span>
                   <span className={styles.planDetailValue}>
-                    {isExpired ? 'Free to View' :
-                     subscriptionTier === 'premium' ? 'Pro' : subscriptionTier}
+                    {isExpired ? 'Free' :
+                     subscriptionTier === 'premium' ? 'Pro' : subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)}
                   </span>
                 </div>
                 {subscriptionStartedAt && (
@@ -441,7 +473,7 @@ export default function Billing() {
                 {subscriptionEndsAt && !isSubscriptionCanceled && (
                   <div className={styles.planDetailRow}>
                     <span className={styles.planDetailLabel}>
-                      {paymentHistory.payments.length === 0 ? 'First billing date' : 'Next billing date'}
+                      {isExpired ? 'Ended on' : noPaymentsYet ? 'First billing date' : 'Next billing date'}
                     </span>
                     <span className={styles.planDetailValue}>
                       {subscriptionEndsAt.toLocaleDateString('en-US', {
@@ -452,7 +484,7 @@ export default function Billing() {
                     </span>
                   </div>
                 )}
-                {paymentHistory.payments.length === 0 && subscriptionEndsAt && (
+                {!isExpired && noPaymentsYet && subscriptionEndsAt && (
                   <div className={styles.trialNotice}>
                     You're in your free trial period. Billing starts on the date above.
                   </div>
@@ -461,19 +493,27 @@ export default function Billing() {
             </div>
 
             {/* Payment History */}
-            <div className={styles.paymentHistoryCard}>
+            <div className={styles.paymentHistoryCard} data-ui="billing-payments">
               <div className={styles.paymentHistoryHeader}>
-                <h2>Payment History</h2>
-                {paymentHistory.payments.length > 0 && (
+                <h2>Payments</h2>
+                {hasPayments && (
                   <span className={styles.totalSpent}>
-                    Total: {paymentHistory.total_spent}
+                    Total {paymentHistory.total_spent}
                   </span>
                 )}
               </div>
 
-              {historyLoading ? (
-                <p className={styles.loadingText}>Loading payment history...</p>
-              ) : paymentHistory.payments.length === 0 ? (
+              {historyState === 'error' ? (
+                <div className={styles.loadError} role="alert" data-ui="load-error">
+                  <p className={styles.loadErrorTitle}>Your payments did not load.</p>
+                  <p className={styles.loadErrorText}>Something went wrong on our side or with the connection. Try again in a moment.</p>
+                  <button type="button" className={styles.secondaryButton} onClick={loadHistory}>
+                    Try again
+                  </button>
+                </div>
+              ) : historyState !== 'ready' ? (
+                <p className={styles.loadingText}>Loading your payments…</p>
+              ) : noPaymentsYet ? (
                 <p className={styles.emptyText}>No payments yet</p>
               ) : (
                 <div className={styles.paymentTable}>
@@ -494,40 +534,63 @@ export default function Billing() {
                 </div>
               )}
 
-              {paymentHistory.payments.length > 0 && (
+              {hasPayments && (
                 <div className={styles.paymentActions}>
                   <button
                     className={styles.emailHistoryButton}
                     onClick={handleEmailHistory}
                     disabled={emailingHistory}
                   >
-                    {emailingHistory ? 'Sending...' : 'Email My Billing History'}
+                    {emailingHistory ? 'Sending…' : 'Email my billing history'}
                   </button>
                   {emailSent && (
-                    <span className={styles.emailSentMessage}>Sent to your email!</span>
+                    <span className={styles.emailSentMessage} role="status">Sent. Check your email.</span>
                   )}
+                </div>
+              )}
+              {emailError && (
+                <div className={`${styles.errorMessage} ${styles.inlineError}`} role="alert">
+                  <p>{emailError}</p>
                 </div>
               )}
             </div>
 
             {/* Billing Settings */}
-            <div className={styles.billingSettingsCard}>
-              <h2>Billing Settings</h2>
+            <div className={styles.billingSettingsCard} data-ui="billing-receipts">
+              <h2>Receipts</h2>
               <div className={styles.settingRow}>
                 <div className={styles.settingInfo}>
-                  <span className={styles.settingLabel}>Email payment receipts</span>
+                  <span className={styles.settingLabel} id="billing-receipts-label">Email me a receipt</span>
                   <span className={styles.settingDescription}>
-                    Receive an email receipt each time your subscription renews
+                    Each time your plan renews
                   </span>
                 </div>
                 <button
+                  type="button"
+                  role="switch"
+                  aria-checked={receiptPreference}
+                  aria-labelledby="billing-receipts-label"
                   className={`${styles.toggleButton} ${receiptPreference ? styles.toggleOn : ''}`}
                   onClick={handleReceiptToggle}
-                  disabled={savingPreference}
+                  disabled={savingPreference || prefState !== 'ready'}
                 >
                   <span className={styles.toggleKnob} />
                 </button>
               </div>
+              {prefState === 'error' && (
+                <div className={styles.loadError} role="alert" data-ui="load-error">
+                  <p className={styles.loadErrorTitle}>Your receipt setting did not load.</p>
+                  <p className={styles.loadErrorText}>Try again in a moment.</p>
+                  <button type="button" className={styles.secondaryButton} onClick={loadReceiptPreference}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {prefSaveError && (
+                <div className={`${styles.errorMessage} ${styles.inlineError}`} role="alert">
+                  <p>{prefSaveError}</p>
+                </div>
+              )}
             </div>
           </>
         )}
@@ -583,7 +646,7 @@ export default function Billing() {
                   onClick={() => handleSubscribe()}
                   disabled={loading}
                 >
-                  {loading ? 'Loading...' : 'Subscribe Now'}
+                  {loading ? 'One moment…' : 'Subscribe now'}
                 </button>
 
                 <p className={styles.guarantee}>
@@ -595,7 +658,7 @@ export default function Billing() {
               <div className={styles.lifetimeCard}>
                 <div className={styles.lifetimeHeader}>
                   <h3>Lifetime</h3>
-                  <span className={styles.lifetimeBadge}>Best Value</span>
+                  <span className={styles.lifetimeBadge}>Best value</span>
                 </div>
                 <div className={styles.priceAmount}>
                   <span className={styles.currency}>$</span>
@@ -620,7 +683,7 @@ export default function Billing() {
                   onClick={() => handleSubscribe('lifetime')}
                   disabled={loading}
                 >
-                  {loading ? 'Loading...' : 'Get Lifetime Access'}
+                  {loading ? 'One moment…' : 'Get Lifetime'}
                 </button>
               </div>
             </div>
@@ -630,16 +693,16 @@ export default function Billing() {
 
         {/* FAQ Section */}
         <div className={styles.faqSection}>
-          <h2>Frequently Asked Questions</h2>
+          <h2>Questions</h2>
 
           <div className={styles.faqItem}>
             <h3>What happens when my trial ends?</h3>
-            <p>Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription. Pick Pro or Lifetime whenever you are ready, and you are publishing again straight away.</p>
+            <p>Your free account keeps the feed, your own stories, every story set to Public and the stories of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new stories, comes with an active trial or subscription. Pick Pro or Lifetime whenever you are ready, and you are publishing again straight away.</p>
           </div>
 
           <div className={styles.faqItem}>
             <h3>Can I cancel anytime?</h3>
-            <p>Yes! You can cancel your subscription at any time. You'll continue to have access until the end of your billing period.</p>
+            <p>Yes. You can cancel your plan at any time, and you keep it until the end of the period you paid for.</p>
           </div>
 
           <div className={styles.faqItem}>
