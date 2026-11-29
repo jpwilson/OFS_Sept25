@@ -52,8 +52,8 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
         extract_video_filename_from_url,
         delete_image_files,
         delete_video_files,
-        is_media_referenced_elsewhere,
     )
+    from .upload import media_name_in_use
 
     media_urls = extract_media_urls(html_content)
 
@@ -71,26 +71,25 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
     for existing in existing_images:
         normalized_existing = normalize_url(existing.image_url)
         if normalized_existing not in html_urls_normalized:
-            # Delete from cloud storage first
+            # Drop the media row first, so the check below sees only the uses left
+            db.delete(existing)
+            db.flush()
             try:
-                # Only delete files nothing outside this event still uses:
-                # media URLs in event HTML are client-supplied.
+                # Only delete files nothing still uses, this story's own cover and
+                # map popups included: media URLs in event HTML are client-supplied.
                 if existing.media_type == 'video':
                     filename = extract_video_filename_from_url(existing.image_url)
-                    if filename and not is_media_referenced_elsewhere(db, filename, event_id):
+                    if filename and not media_name_in_use(db, filename):
                         result = delete_video_files(filename)
                         print(f"Deleted video {filename}: {result}")
                 else:
                     filename = extract_filename_from_url(existing.image_url)
-                    if filename and not is_media_referenced_elsewhere(db, filename, event_id):
+                    if filename and not media_name_in_use(db, filename):
                         result = delete_image_files(filename)
                         print(f"Deleted image {filename}: {result}")
             except Exception as e:
                 # Log but don't block database cleanup
                 print(f"Warning: Failed to delete cloud file for {existing.image_url}: {e}")
-
-            # Delete database record
-            db.delete(existing)
 
     # ADD new images that don't exist yet
     existing_urls = {normalize_url(img.image_url) for img in existing_images}
