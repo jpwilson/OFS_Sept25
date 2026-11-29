@@ -94,3 +94,38 @@
   text-align: center;
   z-index: 10;
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The classic variables follow the scheme
+   (src/daylight/styles/compat.css). In the editor the field itself is drawn by its frame. */
+:global(html[data-ofsa-scheme='dark']) .input {
+  border-color: var(--border-light);
+  background: var(--input-bg);
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .input:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+:global(html[data-ofsa-scheme='dark']) .loading,
+:global(html[data-ofsa-scheme='dark']) .results,
+:global(html[data-ofsa-scheme='dark']) .noResults {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .results {
+  box-shadow: 0 10px 25px var(--shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .resultItem {
+  border-bottom-color: var(--border-color);
+}
+:global(html[data-ofsa-scheme='dark']) .resultItem:hover {
+  background-color: var(--hover-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .resultName {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .resultType {
+  color: var(--text-secondary);
+}

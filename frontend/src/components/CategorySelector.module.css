@@ -206,3 +206,41 @@
     font-size: 12px;
   }
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The classic variables follow the scheme
+   (src/daylight/styles/compat.css): --accent is the light ink of a solid control in dark. */
+:global(html[data-ofsa-scheme='dark']) .selectedIndicator {
+  background: var(--bg-tertiary);
+}
+:global(html[data-ofsa-scheme='dark']) .selectedCount {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .clearAllBtn:hover,
+:global(html[data-ofsa-scheme='dark']) .clearButton:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .clearButton:hover {
+  border-color: var(--border-light);
+}
+:global(html[data-ofsa-scheme='dark']) .customCategory {
+  background: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .input:focus {
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .addButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .addButton:hover:not(:disabled) {
+  box-shadow: none;
+}
+:global(html[data-ofsa-scheme='dark']) .customTag {
+  background: var(--glass-bg-active);
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .customTag button:hover {
+  color: var(--text-primary);
+}
