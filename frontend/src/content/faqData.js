@@ -72,11 +72,11 @@ export const faqCategories = [
     category: 'Privacy & Sharing',
     questions: [
       {
-        q: 'Who can see my events?',
+        q: 'Who can see my stories?',
         a: 'You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.'
       },
       {
-        q: 'Can I share an event with someone who doesn\'t have an account?',
+        q: 'Can I share a story with someone who doesn\'t have an account?',
         a: 'Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.'
       },
       {

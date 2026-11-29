@@ -110,7 +110,7 @@ function PricingPage() {
               </p>
             </div>
             <ul className={styles.pricingFeatures}>
-              <li><strong>Create unlimited events</strong></li>
+              <li><strong>Create unlimited stories</strong></li>
               <li>Photo and video uploads</li>
               <li>Journey mapping</li>
               <li>GPS extraction from photos</li>

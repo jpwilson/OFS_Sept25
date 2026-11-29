@@ -569,7 +569,7 @@ export default function Billing() {
                 )}
 
                 <ul className={styles.features}>
-                  <li>Create unlimited events</li>
+                  <li>Create unlimited stories</li>
                   <li>Photo and video uploads</li>
                   <li>Journey mapping</li>
                   <li>GPS extraction from photos</li>

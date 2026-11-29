@@ -11,17 +11,17 @@ const posts = [
   {
     date: 'November 2026',
     title: 'Continue with Google',
-    description: 'Sign up and log in with your Google account in one tap. No new password to remember: choose "Continue with Google" and you are in.'
+    description: 'Sign up and log in with your Google account. No new password to remember: choose "Continue with Google" and you are in.'
   },
   {
     date: 'November 2026',
     title: 'A brand new look',
-    description: 'Our Family Socials is brighter, cleaner and easier to use on every screen. Stories open with their own journey map, every story with a place has its pin on the family map, and starting a new story from your photos takes just a few taps.'
+    description: 'Our Family Socials is brighter, cleaner and easier to use on every screen. A story with places gets its own journey map, every story with a place has its pin on the family map, and starting a new story from your photos takes just a few taps.'
   },
   {
     date: 'July 2026',
     title: 'Smart Import',
-    description: 'Add a whole bunch of photos from your phone at once, and Smart Import groups them into albums for you, the vacations, the birthdays, the weekends, and writes the first draft of each one.'
+    description: 'Add a whole bunch of photos from your phone at once, and Smart Import sorts them into albums for you: the vacations, the birthdays, the weekends. Pick an album and AI Create writes its first draft.'
   },
   {
     date: 'March 2026',

@@ -48,10 +48,10 @@ A: Our Family Socials is a private social network designed for families. It lets
 Q: Is it really free?
 A: Reading is free forever: the free plan lets you open the stories of the people you follow and every Public story, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published stories, and Pro or Lifetime make publishing unlimited.
 
-Q: Who can see my events?
+Q: Who can see my stories?
 A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
 
-Q: Can I share an event with someone who doesn't have an account?
+Q: Can I share a story with someone who doesn't have an account?
 A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
 Read all the answers on the FAQ page.
 
@@ -59,7 +59,7 @@ Read all the answers on the FAQ page.
 Start for free. Upgrade when you need more.
 Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
 - Free to View - $0/forever. View the events you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published events.
-- Pro - $9/month billed annually ($108/year), or $12/month billed monthly. Create unlimited events, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.
+- Pro - $9/month billed annually ($108/year), or $12/month billed monthly. Create unlimited stories, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.
 - Lifetime - $294 once. Everything in Pro, no recurring fees, all future updates, priority support and early access to features.
 30-day free trial on all accounts. Subscribe within 5 days for an extra month free.
 Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription.
@@ -159,7 +159,7 @@ For the whole family of readers.
 
 ## Pro - $9/month billed annually, or $12/month billed monthly
 For storytellers. Billed annually at $108/year, or monthly at $12/month.
-- Create unlimited events
+- Create unlimited stories
 - Photo and video uploads
 - Journey mapping
 - GPS extraction from photos
@@ -245,10 +245,10 @@ Q: Can AI help me write a story?
 A: Yes. Add your photos or clips, then type or simply say what happened, and AI Create comes back with a title, a story with section headings, a caption for every photo, a category and a place. AI Draft and AI Interview hand you the draft to polish before it goes out, and Quick Publish posts it straight away to your Followers; you can change the audience whenever you edit the story. AI Create is part of Pro and the free trial.
 
 ## Privacy & Sharing
-Q: Who can see my events?
+Q: Who can see my stories?
 A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
 
-Q: Can I share an event with someone who doesn't have an account?
+Q: Can I share a story with someone who doesn't have an account?
 A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
 
 Q: Can I make a story public?
