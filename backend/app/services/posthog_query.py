@@ -10,7 +10,11 @@ Visitor numbers from PostHog's query API, for the admin analytics page
 - Values (times, hosts, staff ids, event names) are HogQL placeholders passed in
   `values`; only the whitelisted bucket function and time zone are in the text.
 - Nothing here logs the key, a response body or an exception message.
+- The home page, devices, systems and countries are extras: they run after the five
+  queries above, inside what is left of the same budget, and each one that fails comes
+  back empty instead of failing the report.
 """
+import logging
 from time import monotonic
 from urllib.parse import urlparse
 
@@ -26,6 +30,11 @@ CTA_EVENT = "landing_cta"
 SIGNUP_EVENT = "signed_up"
 TIMEOUT_S = 10.0
 TOP_N = 10
+TOP_SYSTEMS = 6
+TOP_COUNTRIES = 8
+UNKNOWN = "Unknown"
+
+log = logging.getLogger("ofs.admin_analytics")
 
 REFERRER_LABELS = {
     "$direct": "Direct",
@@ -122,6 +131,49 @@ def build_queries(window: Window, exclude_staff: bool, exclude_members: bool = F
     }
 
 
+def _by(prop: str, limit: int, pv: str) -> str:
+    """Visitors by one event property, in the shape of the referrers query."""
+    return (f"SELECT properties.{prop} AS name, count(DISTINCT person_id) AS visitors"
+            f" FROM events WHERE {pv} GROUP BY name ORDER BY visitors DESC LIMIT {limit}")
+
+
+def build_extra_queries(window: Window, exclude_staff: bool, exclude_members: bool = False) -> dict:
+    """The fail-soft extras, run after build_queries(); the same people as every other count."""
+    pv = _where(PAGEVIEW, exclude_staff, exclude_members)
+    return {
+        "landing": f"SELECT count(DISTINCT person_id) AS visitors FROM events WHERE {pv} AND properties.$pathname = '/'",
+        "devices": _by("$device_type", TOP_N, pv),
+        "countries": _by("$geoip_country_name", TOP_COUNTRIES, pv),
+        "systems": _by("$os", TOP_SYSTEMS, pv),
+    }
+
+
+def groups(rows: list) -> list:
+    """[{name, visitors}] in PostHog's order; blank values (null or '') become one "Unknown" row, last."""
+    out, unknown = [], 0
+    for r in rows:
+        if not r:
+            continue
+        name, n = r[0], int(r[1] or 0)
+        name = "" if name is None else str(name).strip()
+        if not name or name == UNKNOWN:
+            unknown += n
+        else:
+            out.append({"name": name, "visitors": n})
+    if unknown:
+        out.append({"name": UNKNOWN, "visitors": unknown})
+    return out
+
+
+EXTRA_READERS = {
+    "landing": lambda rows: int((rows or [[0]])[0][0] or 0),
+    "devices": groups,
+    "countries": groups,
+    "systems": groups,
+}
+EXTRA_EMPTY = {"landing": None, "devices": [], "countries": [], "systems": []}
+
+
 def hop_domains(supabase_url: str = "") -> list:
     host = urlparse(supabase_url or "").hostname
     return HOP_DOMAINS + ([host] if host and host not in HOP_DOMAINS else [])
@@ -147,12 +199,14 @@ def build_values(window: Window, staff_distinct_ids: list, member_distinct_ids: 
 
 def visitor_report(window: Window, staff_user_ids: list, *, host: str, project_id: str, key: str,
                    member_user_ids: list = (), supabase_url: str = "") -> dict:
-    """Series, totals, referrers and UTM sources. Raises PostHogError.
-    `member_user_ids` are profiles made before the window: their page views are not counted.
-    The five queries share one 10 s budget."""
+    """Series, totals, referrers and UTM sources, then the extras. Raises PostHogError only
+    for the first five queries. `member_user_ids` are profiles made before the window: their
+    page views are not counted. Every query shares one 10 s budget; the extras run last and
+    get what is left, so they can never slow or fail the five."""
     staff = [f"user_{int(i)}" for i in staff_user_ids]
     members = [f"user_{int(i)}" for i in member_user_ids]
     queries = build_queries(window, exclude_staff=bool(staff), exclude_members=bool(members))
+    queries.update(build_extra_queries(window, exclude_staff=bool(staff), exclude_members=bool(members)))
     values = build_values(window, staff, members, supabase_url)
     deadline = monotonic() + TIMEOUT_S
 
@@ -175,7 +229,7 @@ def visitor_report(window: Window, staff_user_ids: list, *, host: str, project_i
             for r in ask("referrers") if r and r[0]
         ]
         utm = [{"source": str(r[0]), "visitors": int(r[1] or 0)} for r in ask("utm_sources") if r and r[0]]
-        return {
+        report = {
             "series": fill(window, rows, ("visitors", "pageviews")),
             "totals": {
                 "visitors": int(totals_row[0] or 0),
@@ -190,3 +244,20 @@ def visitor_report(window: Window, staff_user_ids: list, *, host: str, project_i
         raise
     except (ValueError, TypeError, IndexError, KeyError):
         raise PostHogError("PostHog sent an answer the server could not read")
+
+    extras = {name: _extra(name, ask) for name in EXTRA_READERS}
+    report["totals"]["landing_visitors"] = extras.pop("landing")
+    report.update(extras)
+    return report
+
+
+def _extra(name: str, ask):
+    """One extra, or its empty value on any failure: a PostHog error, an unreadable answer
+    or the budget running out. Logs only the name and the safe reason."""
+    try:
+        return EXTRA_READERS[name](ask(name))
+    except PostHogError as e:
+        log.info("admin analytics visitors: %s left empty (%s)", name, e.reason)
+    except Exception as e:
+        log.info("admin analytics visitors: %s left empty (%s)", name, type(e).__name__)
+    return EXTRA_EMPTY[name]

@@ -226,6 +226,8 @@ class VisitorTotals(BaseModel):
     pageviews: int
     landing_cta: int
     signed_up: int
+    # distinct visitors with a page view of "/"; None when PostHog did not answer it
+    landing_visitors: Optional[int] = None
 
 
 class Referrer(BaseModel):
@@ -239,6 +241,12 @@ class UtmSource(BaseModel):
     visitors: int
 
 
+class VisitorGroup(BaseModel):
+    """Visitors by device type, system or country; blank values are one "Unknown" row, last."""
+    name: str
+    visitors: int
+
+
 class Visitors(BaseModel):
     configured: Literal[True] = True
     ok: Literal[True] = True
@@ -248,3 +256,7 @@ class Visitors(BaseModel):
     totals: VisitorTotals
     referrers: List[Referrer]
     utm_sources: List[UtmSource]
+    # fail-soft extras: empty when PostHog did not answer them (defaults keep older answers valid)
+    devices: List[VisitorGroup] = []
+    systems: List[VisitorGroup] = []
+    countries: List[VisitorGroup] = []

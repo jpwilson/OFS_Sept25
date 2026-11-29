@@ -137,3 +137,24 @@ test('the server’s edges: no auth, All capped at 90 days, long search, unknown
   assert.equal(members(st, { sort: 'joined', q: 'x'.repeat(201) }).status, 422)
   assert.equal(overview(st, { range: 'nonsense' }).range, '7d')
 })
+
+test('visitors: the home page, devices, systems and countries', { skip: !haveSnap && 'no sample.json' }, () => {
+  const st = state()
+  const v = visitors(st, { range: '7d' })
+  assert.ok(v.totals.landing_visitors > 0 && v.totals.landing_visitors <= v.totals.visitors)
+  for (const key of ['devices', 'systems', 'countries']) {
+    const rows = v[key]
+    assert.ok(rows.length > 0, key)
+    assert.ok(rows.every((r) => Object.keys(r).join() === 'name,visitors' && r.visitors > 0), key)
+    // most first, and the one "Unknown" row last
+    const known = rows.filter((r) => r.name !== 'Unknown')
+    assert.deepEqual(known.map((r) => r.visitors), [...known.map((r) => r.visitors)].sort((a, b) => b - a), key)
+    assert.equal(rows.filter((r) => r.name === 'Unknown').length, 1, key)
+    assert.equal(rows.at(-1).name, 'Unknown', key)
+  }
+  assert.deepEqual(v.devices.slice(0, 3).map((r) => r.name), ['Mobile', 'Desktop', 'Tablet'])
+  assert.ok(v.systems.length <= 6 && v.countries.length <= 8)
+  const empty = visitors(st, { range: '7d', __overview: 'empty' })
+  assert.equal(empty.totals.landing_visitors, 0)
+  assert.deepEqual([empty.devices, empty.systems, empty.countries], [[], [], []])
+})

@@ -23,9 +23,12 @@
   "visitors_not_configured": ["configured", "missing", "links"],
   "visitors_not_configured.links": ["posthog", "vercel_analytics"],
   "visitors_failed": ["configured", "ok", "error"],
-  "visitors": ["configured", "ok", "interval", "cached_at", "series", "totals", "referrers", "utm_sources"],
+  "visitors": ["configured", "ok", "interval", "cached_at", "series", "totals", "referrers", "utm_sources", "devices", "systems", "countries"],
   "visitors.series[]": ["t", "partial", "visitors", "pageviews"],
-  "visitors.totals": ["visitors", "pageviews", "landing_cta", "signed_up"],
+  "visitors.totals": ["visitors", "pageviews", "landing_cta", "signed_up", "landing_visitors"],
   "visitors.referrers[]": ["domain", "label", "visitors"],
-  "visitors.utm_sources[]": ["source", "visitors"]
+  "visitors.utm_sources[]": ["source", "visitors"],
+  "visitors.devices[]": ["name", "visitors"],
+  "visitors.systems[]": ["name", "visitors"],
+  "visitors.countries[]": ["name", "visitors"]
 }

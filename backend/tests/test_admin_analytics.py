@@ -523,6 +523,14 @@ def fake_posthog(url, json=None, headers=None, timeout=None):
         rows = [["t.co", 210], ["$direct", 90], ["mail.google.com", 4], ["example.org", 1]]
     elif "utm_source AS source" in q:
         rows = [["x", 30]]
+    elif "$device_type AS name" in q:
+        rows = [["Mobile", 260], [None, 6], ["Desktop", 110], ["Tablet", 12], ["", 2]]
+    elif "$os AS name" in q:
+        rows = [["iOS", 170], ["Android", 90], ["Mac OS X", 60], ["Windows", 40]]
+    elif "$geoip_country_name AS name" in q:
+        rows = [["United States", 300], ["Canada", 40], [None, 9], ["United Kingdom", 25]]
+    elif "$pathname = '/'" in q:
+        rows = [[312]]
     elif "countIf" in q:
         rows = [[44, 7]]
     else:
@@ -557,17 +565,89 @@ class VisitorsTest(_ApiCase):
         self.assertEqual(v["series"][5], {"t": "2026-11-26T00:00:00-06:00", "partial": False, "visitors": 120, "pageviews": 410})
         self.assertEqual(v["series"][0]["visitors"], 0)
         self.assertTrue(v["series"][6]["partial"])
-        self.assertEqual(v["totals"], {"visitors": 390, "pageviews": 1200, "landing_cta": 44, "signed_up": 7})
+        self.assertEqual(v["totals"], {"visitors": 390, "pageviews": 1200, "landing_cta": 44, "signed_up": 7,
+                                       "landing_visitors": 312})
         self.assertEqual(v["referrers"][:2], [{"domain": "t.co", "label": "X (Twitter)", "visitors": 210},
                                               {"domain": "$direct", "label": "Direct", "visitors": 90}])
         self.assertEqual(v["referrers"][2]["label"], "Gmail")
         self.assertEqual(v["referrers"][3]["label"], "example.org")
         self.assertEqual(v["utm_sources"], [{"source": "x", "visitors": 30}])
+        # blank values are one "Unknown" row, last
+        self.assertEqual(v["devices"], [{"name": "Mobile", "visitors": 260}, {"name": "Desktop", "visitors": 110},
+                                        {"name": "Tablet", "visitors": 12}, {"name": "Unknown", "visitors": 8}])
+        self.assertEqual([s["name"] for s in v["systems"]], ["iOS", "Android", "Mac OS X", "Windows"])
+        self.assertEqual(v["countries"], [{"name": "United States", "visitors": 300}, {"name": "Canada", "visitors": 40},
+                                          {"name": "United Kingdom", "visitors": 25}, {"name": "Unknown", "visitors": 9}])
+
+    def test_extra_queries_copy_the_referrers_shape(self):
+        self.get("/visitors")
+        queries = [c[1]["json"]["query"]["query"] for c in self.post.call_args_list]
+        self.assertEqual(len(queries), 9)
+        pv = queries[1].split(" WHERE ", 1)[1]  # the totals query: the shared page-view filter
+        landing, devices, countries, systems = queries[5:]
+        self.assertEqual(landing, f"SELECT count(DISTINCT person_id) AS visitors FROM events WHERE {pv}"
+                                  " AND properties.$pathname = '/'")
+        for q, prop, limit in ((devices, "$device_type", 10), (countries, "$geoip_country_name", 8),
+                               (systems, "$os", 6)):
+            self.assertEqual(q, f"SELECT properties.{prop} AS name, count(DISTINCT person_id) AS visitors"
+                                f" FROM events WHERE {pv} GROUP BY name ORDER BY visitors DESC LIMIT {limit}")
+
+    def test_a_failing_extra_leaves_the_rest(self):
+        cases = (
+            (requests.Timeout(), "PostHog error"),
+            (_FakeResponse(500), "PostHog error"),
+            (_FakeResponse(200, [["Mobile"]]), "unreadable answer"),
+            (_FakeResponse(200, {"rows": 1}), "not a list"),
+        )
+        for outcome, why in cases:
+            with self.subTest(why):
+                api.reset_caches()
+
+                def post(url, json=None, headers=None, timeout=None, outcome=outcome):
+                    if "$device_type AS name" in json["query"]["query"]:
+                        if isinstance(outcome, Exception):
+                            raise outcome
+                        return outcome
+                    return fake_posthog(url, json=json, headers=headers, timeout=timeout)
+
+                self.post.side_effect = post
+                v = self.get("/visitors")
+                self.assertEqual((v["configured"], v["ok"]), (True, True))
+                self.assertEqual(v["devices"], [])
+                self.assertEqual(v["totals"]["visitors"], 390)
+                self.assertEqual(v["totals"]["landing_visitors"], 312)
+                self.assertEqual(v["referrers"][0]["label"], "X (Twitter)")
+                self.assertEqual(len(v["countries"]), 4)
+                self.assertEqual(len(v["systems"]), 4)
+
+    def test_extras_get_only_what_is_left_of_the_budget(self):
+        clock = [0.0]
+
+        def post(url, json=None, headers=None, timeout=None):
+            clock[0] += 2.0  # the five take the whole 10 s budget between them
+            return fake_posthog(url, json=json, headers=headers, timeout=timeout)
+
+        self.post.side_effect = post
+        with mock.patch("app.services.posthog_query.monotonic", side_effect=lambda: clock[0]):
+            v = self.get("/visitors")
+        self.assertEqual(self.post.call_count, 5)  # the extras were not even asked
+        self.assertEqual(v["totals"], {"visitors": 390, "pageviews": 1200, "landing_cta": 44, "signed_up": 7,
+                                       "landing_visitors": None})
+        self.assertEqual((v["devices"], v["systems"], v["countries"]), ([], [], []))
+        self.assertEqual(len(v["referrers"]), 4)
+
+    def test_an_answer_without_the_extras_still_validates(self):
+        from app.schemas.admin_analytics import Visitors
+        old = Visitors(interval="day", cached_at="2026-11-27T20:05:12Z", series=[],
+                       totals={"visitors": 1, "pageviews": 2, "landing_cta": 0, "signed_up": 0},
+                       referrers=[], utm_sources=[]).model_dump()
+        self.assertEqual((old["devices"], old["systems"], old["countries"]), ([], [], []))
+        self.assertIsNone(old["totals"]["landing_visitors"])
 
     def test_request_filters_and_bound_values(self):
         staff = [f"user_{self.m['owner'].id}", f"user_{self.m['demo'].id}"]  # read before /visitors closes the session
         self.get("/visitors")
-        self.assertEqual(self.post.call_count, 5)
+        self.assertEqual(self.post.call_count, 9)
         for call in self.post.call_args_list:
             args, kw = call
             self.assertEqual(args[0], "https://us.posthog.com/api/projects/12345/query/")
@@ -591,7 +671,7 @@ class VisitorsTest(_ApiCase):
         # the app sends page views too: people who were members when the window began are left out
         before = sorted(f"user_{self.m[n].id}" for n in ("tom", "paula", "carl", "vera"))  # joined before 21 Nov
         self.get("/visitors")
-        self.assertEqual(self.post.call_count, 5)
+        self.assertEqual(self.post.call_count, 9)
         for call in self.post.call_args_list:
             body = call[1]["json"]["query"]
             self.assertIn("distinct_id IN {members}", body["query"])
@@ -619,14 +699,14 @@ class VisitorsTest(_ApiCase):
     def test_refresh_skips_a_cache_older_than_a_minute(self):
         self.get("/visitors")
         self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:05:12Z")
-        self.assertEqual(self.post.call_count, 5)  # a minute has not passed: still the cache
+        self.assertEqual(self.post.call_count, 9)  # a minute has not passed: still the cache
         with mock.patch.object(api, "_now", return_value=NOW + timedelta(seconds=90)):
             self.assertEqual(self.get("/visitors")["cached_at"], "2026-11-27T20:05:12Z")  # no Refresh: cache
-            self.assertEqual(self.post.call_count, 5)
+            self.assertEqual(self.post.call_count, 9)
             self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:06:42Z")
-            self.assertEqual(self.post.call_count, 10)
+            self.assertEqual(self.post.call_count, 18)
             self.get("/visitors", fresh="true")
-            self.assertEqual(self.post.call_count, 10)  # at most once a minute
+            self.assertEqual(self.post.call_count, 18)  # at most once a minute
 
     def test_include_staff_drops_the_staff_filter(self):
         self.get("/visitors", include_staff="true")
@@ -647,14 +727,14 @@ class VisitorsTest(_ApiCase):
         self.post.side_effect = lambda *a, **kw: (order.append("post"), fake_posthog(*a, **kw))[1]
         self.get("/visitors")
         self.assertEqual(order[0], "close")
-        self.assertEqual(order.count("post"), 5)
+        self.assertEqual(order.count("post"), 9)
 
     def test_cache(self):
         self.get("/visitors")
         self.get("/visitors")
-        self.assertEqual(self.post.call_count, 5)
+        self.assertEqual(self.post.call_count, 9)
         self.get("/visitors", range="30d")
-        self.assertEqual(self.post.call_count, 10)
+        self.assertEqual(self.post.call_count, 18)
 
     def test_failures_are_200_with_ok_false(self):
         cases = (
