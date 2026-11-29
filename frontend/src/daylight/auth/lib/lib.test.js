@@ -24,6 +24,14 @@ test('safeNext refuses other origins and tricks', () => {
   }
 })
 
+test('safeNext refuses a path that dot segments turn into another site', () => {
+  for (const bad of ['/..//evil.com/login', '/.//evil.com', '/%2e%2e//evil.com', '/a/../..//evil.com']) {
+    assert.equal(safeNext(bad), '/feed', bad)
+  }
+  assert.equal(safeNext('/a/../feed'), '/feed')
+  assert.equal(safeNext('/a/./event/110'), '/a/event/110')
+})
+
 test('safeNext never returns an auth route', () => {
   for (const p of ['/login', '/login?signup=true', '/auth/callback', '/reset-password', '/join/abc', '/signup', '/demo-login', '/__fx/signin', '/LOGIN']) assert.equal(safeNext(p), '/feed', p)
   assert.equal(safeNext('/loginx'), '/loginx')

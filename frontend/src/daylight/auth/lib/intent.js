@@ -34,7 +34,9 @@ export function safeNext(value, fallback = '/feed') {
   }
   if (u.origin !== BASE) return fallback
   if (AUTH_ROUTE.test(u.pathname)) return fallback
-  return u.pathname + u.search + u.hash
+  // Dot segments collapse only now: '/..//evil.com' comes out as '//evil.com', another site.
+  const out = u.pathname + u.search + u.hash
+  return out.startsWith('//') ? fallback : out
 }
 
 function store(storage) {

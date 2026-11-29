@@ -12,6 +12,28 @@ export function useAuth() {
   return useContext(AuthContext)
 }
 
+// The old JWT sign-in (demo and pre-Supabase accounts), or null when none is stored.
+function storedLegacyUser() {
+  try {
+    const storedUser = localStorage.getItem('user')
+    const token = localStorage.getItem('token')
+    return storedUser && token ? JSON.parse(storedUser) : null
+  } catch {
+    return null
+  }
+}
+
+// /users/me's answer for a valid Supabase sign-in with no profile row yet (backend core/deps.py).
+async function isMissingProfile(response) {
+  if (response.status !== 401) return false
+  try {
+    const body = await response.json()
+    return /profile not found/i.test(String(body?.detail || ''))
+  } catch {
+    return false
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -26,10 +48,9 @@ export function AuthProvider({ children }) {
         fetchUserProfile(session.access_token)
       } else {
         // Fallback: check for old JWT auth (for demo accounts)
-        const storedUser = localStorage.getItem('user')
-        const token = localStorage.getItem('token')
-        if (storedUser && token) {
-          setUser(JSON.parse(storedUser))
+        const storedUser = storedLegacyUser()
+        if (storedUser) {
+          setUser(storedUser)
         }
         setLoading(false)
       }
@@ -43,7 +64,9 @@ export function AuthProvider({ children }) {
       if (session) {
         fetchUserProfile(session.access_token)
       } else {
-        setUser(null)
+        // No Supabase session (INITIAL_SESSION on every load, or SIGNED_OUT): an old JWT
+        // sign-in has none either, so keep it. logout() removes those keys and the user itself.
+        setUser(storedLegacyUser())
         setLoading(false)
       }
     })
@@ -75,6 +98,10 @@ export function AuthProvider({ children }) {
         const theme = profileData.theme_preference || localStorage.getItem('theme') || 'dark'
         document.documentElement.setAttribute('data-theme', theme)
         localStorage.setItem('theme', theme)
+      } else if (!(await isMissingProfile(response))) {
+        // A server error (or any answer other than "no profile yet"), say during a token
+        // refresh: keep whoever is signed in rather than signing them out of the app.
+        console.error('Could not load the profile:', response.status)
       } else {
         // Profile doesn't exist yet - create it automatically
         // This happens when email confirmation is enabled and user just confirmed their email
