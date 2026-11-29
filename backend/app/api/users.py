@@ -202,13 +202,8 @@ def follow_user(
     db: Session = Depends(get_db)
 ):
     """Follow a user"""
-    # Check if user has an active subscription (trial or paid)
-    # Expired users cannot follow new people
-    if not current_user.can_access_content():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your subscription has expired. Please subscribe to follow new people."
-        )
+    # Any member may ask to follow, whatever their plan: readers are free, and a reader whose
+    # trial has ended must still be able to follow a new relative (decided 29 November 2026).
 
     # Get the user to follow
     user_to_follow = db.query(User).filter(User.username == username).first()
