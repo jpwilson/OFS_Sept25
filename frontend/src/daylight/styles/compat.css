@@ -34,6 +34,14 @@ html.ofsa-on {
   --glass-blur: 0px;
   --glass-shadow: 0 1px 0 rgba(16, 27, 59, 0.06);
   --glass-shadow-active: 3px 3px 0 #101b3b;
+
+  /* status words and hard shadows for the classic parts that portal outside .ofsa (toasts,
+     dialogs), where the --a- tokens do not reach: the same values as --a-danger, --a-ok,
+     --a-azure-deep and --a-shadow-color. The classic pages use them only in their dark rules. */
+  --danger-text: #c4253b;
+  --ok-text: #1a7a43;
+  --info-text: #1f93f0;
+  --shadow-color: #101b3b;
 }
 
 /* Dark (the dark core): the same bridge in the night colours, so a classic page shown inside
@@ -69,4 +77,9 @@ html.ofsa-on[data-ofsa-scheme='dark'] {
   --glass-border-active: #eef2fa;
   --glass-shadow: 0 1px 0 rgba(2, 5, 15, 0.4);
   --glass-shadow-active: 3px 3px 0 #02050f;
+
+  --danger-text: #ff7a8c;
+  --ok-text: #6fd99a;
+  --info-text: #3aa8ff;
+  --shadow-color: #02050f;
 }
