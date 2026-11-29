@@ -38,13 +38,19 @@ const WHY = {
   init: 'The live map could not start. Here is the route as a sketch.',
 }
 
+/** The live map's code did not download (each browser words it differently). */
+const isChunkError = (e) => /dynamically imported module|importing a module script failed|ChunkLoadError|Loading chunk/i.test(`${e?.name} ${e?.message}`)
+
 class Boundary extends Component {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch() {
-    this.props.onFail?.('chunk')
+  componentDidCatch(error) {
+    // a download that failed is remembered for the tab (every map would fail the same way);
+    // an error inside this map shows this story's sketch and leaves the other maps alone
+    if (isChunkError(error)) this.props.onFail?.('chunk')
+    else this.props.onFail?.('init', { remember: false })
   }
   render() {
     return this.state.failed ? null : this.props.children
@@ -104,8 +110,8 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
   const [failed, setFailed] = useState(failedReason)
   const [attempt, setAttempt] = useState(0)
   const [liveReady, setLiveReady] = useState(false)
-  const fail = (reason) => {
-    markFailed(reason)
+  const fail = (reason, { remember = true } = {}) => {
+    if (remember) markFailed(reason)
     setFailed(reason)
   }
   const [near, setNear] = useState(mode !== 'panel')
