@@ -174,8 +174,9 @@ export default [
     },
   },
 
-  // the More menu on a follow request: Mute and Block, each with its note
-  { name: 'notifications-request-menu', path: PAGE, family: 'requests', prep: jordanMore },
+  // the More menu on a follow request: Mute and Block, each with its note. Looked at where it
+  // opens: the menu follows its button, so a sweep that scrolls the page carries it off the top
+  { name: 'notifications-request-menu', path: PAGE, family: 'requests', noSweep: true, prep: jordanMore },
   // Not now: the line, then Mute and Block
   {
     name: 'notifications-request-declined', path: PAGE, family: 'requests',
