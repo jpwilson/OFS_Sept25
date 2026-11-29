@@ -31,7 +31,7 @@
   place-items: center;
   color: var(--a-ink);
   opacity: 0.45;
-  background-image: radial-gradient(circle at 1px 1px, rgba(16, 27, 59, 0.12) 1px, transparent 0);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--a-ink) 12%, transparent) 1px, transparent 0);
   background-size: 14px 14px;
 }
 
@@ -70,7 +70,7 @@
   height: 9px;
   border-radius: 50%;
   background: var(--a-wash, var(--a-paper-deep));
-  box-shadow: 0 0 0 1.5px var(--a-ink);
+  box-shadow: 0 0 0 1.5px var(--a-keyline-color);
 }
 .tag {
   display: inline-flex;
@@ -85,7 +85,7 @@
 .tagInk {
   border-color: var(--a-ink);
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .title {
   font-family: var(--a-font-ui);

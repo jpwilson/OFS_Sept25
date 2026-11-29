@@ -12,7 +12,7 @@
   grid-template-rows: auto auto 1fr;
   grid-template-areas: 'bar' 'words' 'door';
   background: var(--a-wash);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   overflow-x: clip;
   isolation: isolate;
   transition: background-color 420ms var(--a-ease);
@@ -203,6 +203,7 @@
   margin-top: -6px;
   padding: 20px 18px 18px;
   background: var(--a-white);
+  color: var(--a-ink);
   border: var(--a-keyline);
   border-radius: var(--a-r-card);
   box-shadow: var(--a-shadow-lg);
@@ -220,7 +221,7 @@
   margin: 0;
   text-align: center;
   font-size: 12px;
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   opacity: 0.72;
 }
 

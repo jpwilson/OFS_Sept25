@@ -10,6 +10,7 @@
   background: var(--a-paper);
 }
 .wash {
+  composes: a-on-wash from global;
   background: var(--a-wash);
 }
 .pad-md {

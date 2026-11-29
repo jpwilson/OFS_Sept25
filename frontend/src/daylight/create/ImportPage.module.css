@@ -15,6 +15,7 @@
   max-width: 100%;
 }
 .band {
+  composes: a-on-wash from global;
   background: var(--a-wash);
   border-bottom: var(--a-keyline);
   padding: 28px 0 26px;
@@ -55,6 +56,7 @@
   border-radius: 50%;
   border: var(--a-keyline);
   background: var(--a-fizz);
+  color: var(--a-on-wash);
   display: grid;
   place-items: center;
 }
@@ -229,7 +231,7 @@
 }
 .on .box {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .check input:focus-visible + .box {
   outline: 2px solid var(--a-ink);

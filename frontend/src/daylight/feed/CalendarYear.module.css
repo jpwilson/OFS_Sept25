@@ -54,7 +54,7 @@
   height: 8px;
   border-radius: 4px;
   background: var(--a-wash, var(--a-paper-deep));
-  box-shadow: 0 0 0 1.5px var(--a-ink);
+  box-shadow: 0 0 0 1.5px var(--a-keyline-color);
 }
 .legendHint {
   color: var(--a-mute);
@@ -185,7 +185,7 @@
   font-variant-numeric: tabular-nums;
 }
 .photo {
-  box-shadow: 0 0 0 2px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color);
 }
 .thumb {
   position: absolute;
@@ -216,7 +216,7 @@
   padding: 1px 4px;
   border-radius: 5px;
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font-family: var(--a-font-mono);
   font-size: 10px;
 }
@@ -252,7 +252,7 @@
   }
 }
 .today:not(.photo) {
-  box-shadow: inset 0 0 0 2px var(--a-ink);
+  box-shadow: inset 0 0 0 2px var(--a-keyline-color);
 }
 .today .num {
   font-weight: 700;
@@ -260,7 +260,7 @@
 @media (hover: hover) {
   .has:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 0 0 0 2px var(--a-ink), 2px 2px 0 2px var(--a-ink);
+    box-shadow: 0 0 0 2px var(--a-ink), 2px 2px 0 2px var(--a-shadow-color);
   }
 }
 .cell:focus-visible {
@@ -282,10 +282,11 @@
   min-width: 0;
   height: 100%;
   padding: 0;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-left-width: 0;
   border-right-width: 0;
   background: var(--a-wash);
+  color: var(--a-on-wash);
   cursor: pointer;
   margin-inline: -1.5px;
 }
@@ -484,7 +485,7 @@
     right: 6px;
     bottom: 6px;
     padding: 3px 7px;
-    border: 1.5px solid var(--a-ink);
+    border: 1.5px solid var(--a-keyline-color);
     border-radius: 6px;
     background: var(--a-white);
     font-size: 12px;

@@ -44,18 +44,18 @@
   border-radius: 50%;
   border: 3px solid var(--a-white);
   background: var(--a-azure-tint) center / cover no-repeat;
-  box-shadow: 0 0 0 2px var(--a-ink), 3px 4px 0 2px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color), 3px 4px 0 2px var(--a-shadow-color);
 }
 .print[data-empty] {
   display: grid;
   place-items: center;
   font: 700 15px/1 var(--a-font-ui);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   background: var(--a-wash, var(--a-azure));
 }
 /* the two covers behind the front one in a group */
 .back {
-  box-shadow: 0 0 0 2px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color);
   transform: translate(-13px, 2px) scale(0.84);
 }
 .back + .back {
@@ -73,7 +73,7 @@
   border-radius: 999px;
   border: 2px solid var(--a-white);
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font: 500 12.5px/1 var(--a-font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -84,7 +84,7 @@
 }
 .pin:focus-visible .print:last-of-type,
 .pin[data-hover] .print:last-of-type {
-  box-shadow: 0 0 0 2px var(--a-ink), 0 0 0 5px var(--a-white), 0 0 0 7px var(--a-ink), 3px 4px 0 7px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-ink), 0 0 0 5px var(--a-white), 0 0 0 7px var(--a-ink), 3px 4px 0 7px var(--a-shadow-color);
 }
 .pin[data-hover] .body {
   animation: pulse 520ms var(--a-ease-pop);
@@ -96,7 +96,7 @@
   transform: scale(1.18);
 }
 .pin[data-selected] .print:last-of-type {
-  box-shadow: 0 0 0 2px var(--a-ink), 0 0 0 6px var(--a-azure), 0 0 0 8px var(--a-ink), 3px 5px 0 8px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-ink), 0 0 0 6px var(--a-azure), 0 0 0 8px var(--a-ink), 3px 5px 0 8px var(--a-shadow-color);
 }
 @keyframes pop {
   from {
@@ -135,7 +135,7 @@
   margin-top: -4px;
   border-radius: 50%;
   background: var(--a-azure);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
 }
 .leg + .body {
   z-index: 1;
@@ -189,13 +189,13 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   background: var(--a-white);
   color: var(--a-ink);
   /* upright numerals: the disc is never rotated, whatever the map's bearing */
   font: 500 13px/1 var(--a-font-mono);
   font-variant-numeric: tabular-nums;
-  box-shadow: 2px 3px 0 var(--a-ink);
+  box-shadow: 2px 3px 0 var(--a-shadow-color);
   transition: transform 220ms var(--a-ease-pop), background-color 160ms, color 160ms;
 }
 .disc::after {
@@ -223,8 +223,8 @@
 .stop[data-active] .disc {
   transform: scale(1.32);
   background: var(--a-ink);
-  color: var(--a-white);
-  box-shadow: 0 0 0 3px var(--a-white), 0 0 0 5px var(--a-ink), 3px 4px 0 5px var(--a-ink);
+  color: var(--a-on-ink);
+  box-shadow: 0 0 0 3px var(--a-white), 0 0 0 5px var(--a-ink), 3px 4px 0 5px var(--a-shadow-color);
 }
 .stop[data-active] .disc::after {
   box-shadow: none;
@@ -251,6 +251,7 @@
 }
 .dot .disc {
   background: var(--day, var(--a-azure));
+  color: var(--a-on-wash);
   box-shadow: none;
   font-size: 0;
 }
@@ -265,7 +266,7 @@
   top: 50%;
   transform: translateY(-50%);
   padding: 5px 9px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: 9px;
   background: var(--a-white);
   color: var(--a-ink);
@@ -274,7 +275,7 @@
   max-width: var(--tag-max, 190px);
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 2px 3px 0 var(--a-ink);
+  box-shadow: 2px 3px 0 var(--a-shadow-color);
   pointer-events: none;
   opacity: 0;
   transition: opacity 160ms;
@@ -317,7 +318,7 @@
   border: 3px solid var(--a-white);
   border-radius: 6px;
   background: var(--a-paper-deep) center / cover no-repeat;
-  box-shadow: 0 0 0 1.5px var(--a-ink), 2px 3px 0 1.5px var(--a-ink);
+  box-shadow: 0 0 0 1.5px var(--a-keyline-color), 2px 3px 0 1.5px var(--a-shadow-color);
   transform: rotate(-3deg);
   transform-origin: 50% 100%;
   transition: width 240ms var(--a-ease-pop), height 240ms var(--a-ease-pop);
@@ -368,7 +369,7 @@
   border-radius: 50%;
   background: var(--a-ink);
   border: 3px solid var(--a-white);
-  box-shadow: 0 0 0 2px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color);
   pointer-events: none;
   z-index: 3;
 }

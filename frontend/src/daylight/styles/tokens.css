@@ -1,5 +1,7 @@
-/* Daylight tokens (owner: F0). On .ofsa, never :root, prefix --a-. Values mirror
-   styles/tokens.js. Text on every wash is ink; white text on a wash fails contrast. */
+/* Daylight tokens (owner: F0; the dark block: the dark core). On .ofsa, never :root, prefix
+   --a-. Values mirror styles/tokens.js (scripts/daylight/check-contrast.mjs checks they agree).
+   Text on every wash is navy, --a-on-wash, in both schemes; light text on a wash fails contrast.
+   Text on an ink fill (a solid button) is --a-on-ink; text over a photo is --a-on-photo. */
 
 .ofsa {
   /* colour */
@@ -13,6 +15,15 @@
   --a-mute: rgba(16, 27, 59, 0.66);
   --a-scrim: rgba(16, 27, 59, 0.38);
   --a-danger: #c4253b;
+  --a-danger-tint: #fff1f3;
+  --a-ok: #1a7a43;
+
+  /* roles: what sits on what (the dark block changes only keyline and shadow) */
+  --a-on-wash: #101b3b;
+  --a-on-ink: var(--a-white);
+  --a-on-photo: #ffffff;
+  --a-keyline-color: var(--a-ink);
+  --a-shadow-color: var(--a-ink);
 
   --a-tide: #19cfc7;
   --a-tide-deep: #0fb8b1;
@@ -58,11 +69,11 @@
   --a-track-head: -0.025em;
 
   /* shape */
-  --a-keyline: 2px solid var(--a-ink);
+  --a-keyline: 2px solid var(--a-keyline-color);
   --a-hairline: 1px solid var(--a-line);
-  --a-shadow-sm: 3px 3px 0 var(--a-ink);
-  --a-shadow: 4px 4px 0 var(--a-ink);
-  --a-shadow-lg: 6px 6px 0 var(--a-ink);
+  --a-shadow-sm: 3px 3px 0 var(--a-shadow-color);
+  --a-shadow: 4px 4px 0 var(--a-shadow-color);
+  --a-shadow-lg: 6px 6px 0 var(--a-shadow-color);
   --a-r-button: 14px;
   --a-r-card: 20px;
   --a-r-readout: 12px;
@@ -114,6 +125,78 @@
     --a-lh-story: 1.63;
     --a-bottom-clear: 0px;
   }
+}
+
+/* ---- dark: a navy night version of the same look (the round's plan A section 3).
+   html[data-ofsa-scheme] is set by lib/scheme.js and the boot script in index.html; light is
+   the default, so nothing below applies to a member until dark mode is switched on. The block
+   sits on the .ofsa element itself, so every token built from another one (keyline, shadows,
+   on-ink, the current wash, the --l- bridge) follows it. The washes keep their colours: against
+   the dark surface they still read (5.9 to 12:1), and text on them stays navy (--a-on-wash).
+   Tints are 20% of their wash in the surface colour. */
+html[data-ofsa-scheme='dark'] .ofsa {
+  --a-ink: #eef2fa;
+  --a-ink-soft: #c8d1e6;
+  --a-paper: #0d1430;
+  --a-paper-deep: #212c52;
+  --a-white: #162043;
+  --a-line: rgba(238, 242, 250, 0.18);
+  --a-line-strong: rgba(238, 242, 250, 0.38);
+  --a-mute: #b6bccb;
+  --a-scrim: rgba(3, 6, 18, 0.62);
+  --a-danger: #ff7a8c;
+  --a-danger-tint: #3d2443;
+  --a-ok: #6fd99a;
+  --a-keyline-color: #8d94a8;
+  --a-shadow-color: #02050f;
+
+  --a-tide-tint: #17435d;
+  --a-azure-tint: #1d3b69;
+  --a-fizz-tint: #452d5d;
+  --a-zest-tint: #45353c;
+  --a-lime-tint: #394A40;
+  --a-sun-tint: #454441;
+  --a-violet-tint: #333569;
+
+  color-scheme: dark;
+}
+
+/* .a-on-wash: a wash-filled container whose content was drawn for light (a wash band with a
+   white card in it, a profile header). In dark it puts the light values back inside it, so
+   what sits on the wash stays navy and its white parts stay white. In light it does nothing. */
+html[data-ofsa-scheme='dark'] .ofsa .a-on-wash {
+  --a-ink: #101b3b;
+  --a-ink-soft: #24315a;
+  --a-paper: #f4f7fb;
+  --a-paper-deep: #e3e9f2;
+  --a-white: #ffffff;
+  --a-line: rgba(16, 27, 59, 0.14);
+  --a-line-strong: rgba(16, 27, 59, 0.28);
+  --a-mute: rgba(16, 27, 59, 0.66);
+  --a-danger: #c4253b;
+  --a-danger-tint: #fff1f3;
+  --a-ok: #1a7a43;
+  --a-on-ink: var(--a-white);
+  --a-keyline-color: var(--a-ink);
+  --a-shadow-color: var(--a-ink);
+  --a-keyline: 2px solid var(--a-keyline-color);
+  --a-hairline: 1px solid var(--a-line);
+  --a-shadow-sm: 3px 3px 0 var(--a-shadow-color);
+  --a-shadow: 4px 4px 0 var(--a-shadow-color);
+  --a-shadow-lg: 6px 6px 0 var(--a-shadow-color);
+  --a-tide-tint: #d1f5f3;
+  --a-azure-tint: #d8edff;
+  --a-fizz-tint: #ffddf2;
+  --a-zest-tint: #ffe5cc;
+  --a-lime-tint: #f1fbd0;
+  --a-sun-tint: #fff4cc;
+  --a-violet-tint: #ece5ff;
+  --l-ink: var(--a-ink);
+  --l-white: var(--a-white);
+  --l-keyline: var(--a-keyline);
+  --l-shadow: var(--a-shadow);
+  color: var(--a-ink);
+  color-scheme: light;
 }
 
 .ofsa [data-wash='tide'],

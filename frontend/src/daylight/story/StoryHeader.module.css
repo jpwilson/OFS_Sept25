@@ -76,7 +76,7 @@
   height: 12px;
   border-radius: 50%;
   background: var(--a-wash);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
 }
 .draft {
   font-family: var(--a-font-mono);
@@ -84,9 +84,10 @@
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
   padding: 2px 8px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
   background: var(--a-sun);
+  color: var(--a-on-wash);
   transform: rotate(-2deg);
 }
 

@@ -9,15 +9,16 @@
   height: var(--fd);
   flex: none;
   overflow: hidden;
-  border: var(--fk) solid var(--a-ink);
+  border: var(--fk) solid var(--a-keyline-color);
   border-radius: 50%;
   background: var(--a-white);
   background-clip: padding-box;
-  box-shadow: var(--fs) var(--fs) 0 var(--a-ink);
+  box-shadow: var(--fs) var(--fs) 0 var(--a-shadow-color);
 }
 /* initials sit on their own wash; a photo on white (a dashed keyline shows what is behind it) */
 .face[data-wash] {
   background-color: var(--a-wash);
+  color: var(--a-on-wash);
 }
 .face img {
   display: block;
@@ -39,7 +40,7 @@
 }
 .you {
   border-width: calc(var(--fk) + 1px);
-  box-shadow: var(--fs) var(--fs) 0 var(--a-ink), 0 0 0 calc(var(--fd) * 0.065) var(--a-lime);
+  box-shadow: var(--fs) var(--fs) 0 var(--a-shadow-color), 0 0 0 calc(var(--fd) * 0.065) var(--a-lime);
   overflow: hidden;
 }
 .tag {
@@ -57,9 +58,9 @@
   right: -16%;
   top: -7%;
   padding: 2px 7px 3px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
-  box-shadow: 2px 2px 0 var(--a-ink);
+  box-shadow: 2px 2px 0 var(--a-shadow-color);
   font-family: var(--a-font-ui);
   font-weight: 800;
   font-size: var(--st, 13px);
@@ -70,6 +71,7 @@
 }
 .st-you {
   background: var(--a-lime);
+  color: var(--a-on-wash);
 }
 .st-tag {
   background: var(--a-white);
@@ -83,5 +85,6 @@
 }
 .st-asked {
   background: var(--a-sun);
+  color: var(--a-on-wash);
   right: -22%;
 }

@@ -56,7 +56,7 @@
   transition: box-shadow var(--a-dur) var(--a-ease);
 }
 .faceOn .faceImg {
-  box-shadow: 0 0 0 3px var(--a-white), 0 0 0 5px var(--a-ink);
+  box-shadow: 0 0 0 3px var(--a-white), 0 0 0 5px var(--a-keyline-color);
 }
 .tick {
   position: absolute;
@@ -68,8 +68,8 @@
   height: 22px;
   border-radius: 50%;
   background: var(--a-tide);
-  border: 2px solid var(--a-ink);
-  color: var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
+  color: var(--a-on-wash);
 }
 .faceName {
   font-size: 13px;

@@ -21,7 +21,7 @@
   height: 24px;
   margin-left: auto;
   padding: 0 7px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: 999px;
   background: var(--a-azure-tint);
   font-size: 12px;
@@ -57,7 +57,7 @@
   height: 52px;
   flex: none;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   object-fit: cover;
   background: var(--a-azure-tint);
 }

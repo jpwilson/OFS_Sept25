@@ -115,7 +115,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   transform: rotate(-6deg);
 }
 .h2Text {
@@ -160,7 +160,7 @@
   background: var(--day);
   border: var(--a-keyline);
   font-size: 14px;
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   transition: transform var(--a-dur) var(--a-ease-pop), box-shadow var(--a-dur) var(--a-ease);
 }
 .stopText {

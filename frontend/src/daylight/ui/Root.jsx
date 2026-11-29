@@ -2,62 +2,83 @@ import { createContext, useContext, useEffect } from 'react'
 import '../styles/tokens.css'
 import '../styles/base.css'
 import '../styles/compat.css'
+import { THEME_COLOR, applyScheme, applySchemeQuery, clearScheme, resolve, subscribe } from '../lib/scheme.js'
+
+// ?scheme=dark|light|system|reset, for testing (the boot script in index.html reads it too)
+if (typeof window !== 'undefined') applySchemeQuery()
 
 const Nested = createContext(false)
 
 let holders = 0
 let savedThemeColor = null
-let releaseTheme = null
+let releaseScheme = null
 
 /**
- * TEMPORARY, until the new look has its own dark mode (planned separately): keep
- * <html data-theme="light"> while the new look is on screen. AuthContext.jsx and the classic
- * Settings page set data-theme from the account's saved theme, which turned the pages not yet
- * redesigned (billing, settings, notifications, tags, sharing, the family tree, admin) dark
- * under the light app bar. The saved preference is left alone; the latest theme the app asked
- * for is put back when the last Root unmounts (a switch to the classic look).
+ * Keeps the page in the new look's scheme while it is on screen (lib/scheme.js): light for every
+ * member until dark mode is switched on, else the device's choice. It sets html[data-ofsa-scheme]
+ * (styles/tokens.css), the CSS colour scheme and the browser's theme colour, follows a change of
+ * choice or of the phone's own setting, and keeps the classic <html data-theme> equal to it.
+ * AuthContext.jsx and the classic Settings page set data-theme from the account's saved
+ * theme_preference, whose database default is 'dark' (nobody chose it): that would turn the
+ * classic pages shown inside the new look dark under a light app bar, so their writes lose,
+ * through the MutationObserver. The latest theme the app asked for is put back when the last
+ * Root unmounts (a switch to the classic look).
  */
-function holdLightTheme() {
+function holdScheme() {
   const html = document.documentElement
   let wanted = html.getAttribute('data-theme')
-  const force = () => {
-    const now = html.getAttribute('data-theme')
-    if (now === 'light') return
-    wanted = now
-    html.setAttribute('data-theme', 'light')
+  let mo = null
+  // our own writes, with the records they make dropped, so the observer only sees the app's
+  const set = (scheme) => {
+    if (html.getAttribute('data-theme') !== scheme) html.setAttribute('data-theme', scheme)
+    mo?.takeRecords()
   }
-  force()
-  const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(force)
-  mo?.observe(html, { attributes: true, attributeFilter: ['data-theme'] })
+  const apply = () => {
+    const scheme = resolve()
+    applyScheme(scheme)
+    set(scheme)
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    mo = new MutationObserver(() => {
+      wanted = html.getAttribute('data-theme')
+      set(resolve())
+    })
+    mo.observe(html, { attributes: true, attributeFilter: ['data-theme'] })
+  }
+  apply()
+  const unsubscribe = subscribe(apply)
   return () => {
+    unsubscribe()
     mo?.disconnect()
+    clearScheme()
     if (wanted == null) html.removeAttribute('data-theme')
     else html.setAttribute('data-theme', wanted)
   }
 }
 
-/** html.ofsa-on, a light data-theme and a paper theme colour while at least one Root is mounted. */
+/** html.ofsa-on and the scheme (data-ofsa-scheme, data-theme, theme colour) while at least one Root is mounted. */
 function holdPageLook() {
   const html = document.documentElement
   const meta = document.querySelector('meta[name="theme-color"]')
   if (holders++ === 0) {
     html.classList.add('ofsa-on')
-    releaseTheme = holdLightTheme()
     savedThemeColor = meta?.getAttribute('content') ?? null
-    meta?.setAttribute('content', '#F4F7FB')
+    // the boot script may already have painted it dark: the page's own colour is the light one
+    if (savedThemeColor === THEME_COLOR.dark) savedThemeColor = THEME_COLOR.light
+    releaseScheme = holdScheme()
   }
   return () => {
     if (--holders > 0) return
     html.classList.remove('ofsa-on')
-    releaseTheme?.()
-    releaseTheme = null
+    releaseScheme?.()
+    releaseScheme = null
     if (meta && savedThemeColor != null) meta.setAttribute('content', savedThemeColor)
   }
 }
 
 /**
  * <Root> wraps every Daylight screen: the .ofsa scope (tokens, base styles, the classic
- * bridge) and html.ofsa-on (page background, light colour scheme) while mounted.
+ * bridge) and html.ofsa-on (page background, colour scheme) while mounted.
  * Nested Roots render their children only, so a seam and the Shell can both use it.
  */
 export function Root({ children, className }) {

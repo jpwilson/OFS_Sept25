@@ -38,7 +38,7 @@ button.chip::after {
 .selected,
 .chip[data-wash].selected {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .chip[data-wash].selected .dot {
   background: var(--a-wash);
@@ -54,7 +54,7 @@ button.chip::after {
   height: 10px;
   border-radius: 50%;
   background: var(--a-wash);
-  box-shadow: 0 0 0 1.5px var(--a-ink);
+  box-shadow: 0 0 0 1.5px var(--a-keyline-color);
   flex: none;
 }
 .text {

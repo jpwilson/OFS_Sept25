@@ -17,6 +17,7 @@
   border-radius: 50%;
   border: var(--a-keyline);
   background: var(--a-wash);
+  color: var(--a-on-wash);
   margin-bottom: 4px;
 }
 .title {
