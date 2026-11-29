@@ -422,9 +422,11 @@ export const KITCHEN = {
   voice: { d: { x: 17, y: 55.4, w: 27 }, m: { x: 10.8, y: 38, w: 22.4 }, t: { x: 12, y: 34.6, w: 23 }, z: 8 },
   page: { d: { x: 55.8, y: 35.4, w: 40.4 }, m: { x: 12.6, y: 17.4, w: 19.6 }, z: 5 },
   sticker: { d: { x: 55.5, y: 69.4, w: 18, r: -5 }, m: { x: 12.6, y: 4.2, w: 19, r: -4 }, z: 9 },
-  /** Where the six prints fan before they dock into the page. */
+  /** Where the six prints fan before they dock into the page. On a landscape screen the hand is
+   *  held low enough that its last print, which reaches over the page's edge, stays under the
+   *  second section's line. */
   fan: {
-    d: { x: 19, y: 22, w: 18, dx: 5.6, dy: 1.1, r: [-13, -8, -3, 3, 8, 13] },
+    d: { x: 19, y: 17, w: 18, dx: 5.6, dy: 1.1, r: [-13, -8, -3, 3, 8, 13] },
     m: { x: 9, y: 13, w: 12.5, dx: 2.9, dy: 0.7, r: [-13, -8, -3, 3, 8, 13] },
   },
 }
