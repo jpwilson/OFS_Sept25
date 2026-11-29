@@ -1,6 +1,6 @@
 // "Make it better" (owner: CREATE): the write-up's honest state, the author's own words as
 // editable cards, and question cards. All optional. PLAN-DAYLIGHT 4.2 step 4.
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Button } from '../ui/Button.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
@@ -83,8 +83,26 @@ export function WriteNotice({ state, maker }) {
   return null
 }
 
+/** A text box as tall as its words: a transcript reads in full, however the lines wrap. */
+function fitHeight(el) {
+  if (!el?.offsetParent) return // not on screen yet: nothing to measure
+  el.style.height = 'auto'
+  const cs = getComputedStyle(el)
+  const edge = cs.boxSizing === 'border-box' ? el.offsetHeight - el.clientHeight : -(parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom))
+  el.style.height = `${el.scrollHeight + edge}px`
+}
+
 function WordCard({ w, maker }) {
   const title = w.kind === 'voice' ? 'What you said' : 'What you wrote'
+  const edit = useRef(null)
+  useLayoutEffect(() => {
+    const el = edit.current
+    if (!el) return
+    fitHeight(el)
+    const refit = () => fitHeight(el) // the lines wrap again when the phone turns
+    window.addEventListener('resize', refit)
+    return () => window.removeEventListener('resize', refit)
+  }, [w.text, w.state])
   return (
     <article className={cx(s.card, s.word)} data-ui={`word-${w.kind}`} data-state={w.state}>
       <header className={s.cardHead}>
@@ -102,7 +120,7 @@ function WordCard({ w, maker }) {
           <Button size="sm" variant="ghost" onClick={() => maker.retryVoice(w.id)}>Try again</Button>
         </div>
       ) : (
-        <textarea className={s.edit} value={w.text} onChange={(e) => maker.editWord(w.id, e.target.value)} rows={Math.min(5, Math.max(2, Math.ceil(w.text.length / 64)))} aria-label={title} data-ui="word-edit" />
+        <textarea ref={edit} className={s.edit} value={w.text} onChange={(e) => maker.editWord(w.id, e.target.value)} rows={2} aria-label={title} data-ui="word-edit" />
       )}
     </article>
   )
