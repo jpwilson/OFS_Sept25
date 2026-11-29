@@ -6,12 +6,17 @@
 // thirty Teton photos becoming a draft and being published, and the profile.
 //
 //   node scripts/daylight/walk.mjs [--base http://127.0.0.1:5333] [--device phone|desktop|both] [--as maya]
-//                                  [--viewport 375x560,1024x700] [--overlap]
+//                                  [--viewport 375x560,1024x700] [--overlap] [--only step,scene]
+//                                  [--scheme light|dark]
 //
 // --viewport walks at those sizes instead (narrower than 900 walks the phone path; written to
 // daylight-walk-<w>x<h>/). --overlap runs the overlap detector (scripts/daylight/overlap.mjs)
 // on every frame, outlines what collides in the frame, lists it in report.json and exits 1 if
 // anything does. For every page scrolled top to bottom, see check-overlap.mjs.
+// --scheme sets Playwright's colour scheme and localStorage['ofs.theme'] (harness.mjs).
+// After its own steps it shoots every scene in scripts/daylight/scenes/*.mjs (one frame each,
+// where the scene's prep leaves the page); --only takes step and scene names alike. Scenes that
+// need another member, account override or family set are left to check-overlap.mjs.
 //
 // Writes frontend/shots/daylight-walk-m/ (phone) and daylight-walk-d/ (desktop):
 // NN-name.jpg, sheet.jpg (labelled contact sheet) and report.json. Capture conventions as
@@ -23,6 +28,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { detectOverlap, highlight, unhighlight } from './overlap.mjs'
+import { loadSceneFiles, readScheme, schemeContext, useScheme, failRoutes } from './harness.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND = path.resolve(HERE, '../..')
@@ -36,6 +42,8 @@ for (let i = 2; i < process.argv.length; i++) {
   if (k === 'overlap') args.overlap = true
   else args[k] = process.argv[++i]
 }
+const SCHEME = readScheme(args.scheme)
+const { scenes: SCENE_FILES } = await loadSceneFiles()
 const TILE_HOSTS = new Set(['tiles.openfreemap.org', 'tiles.mapterhorn.com'])
 const NOW = new Date('2026-11-26T12:00:00')
 const TETONS = 'Seven days in the Tetons'
@@ -57,7 +65,7 @@ for (const dev of devices) {
   const OUT = path.join(FRONTEND, 'shots', `daylight-walk-${args.viewport ? device : phone ? 'm' : 'd'}`)
   fs.rmSync(OUT, { recursive: true, force: true })
   fs.mkdirSync(OUT, { recursive: true })
-  const report = { device, base: args.base, as: args.as, shots: [], errors: [], unanswered: [], notes: [], hosts: {}, aborted: {}, overlap: [] }
+  const report = { device, base: args.base, scheme: SCHEME, as: args.as, shots: [], errors: [], unanswered: [], notes: [], hosts: {}, aborted: {}, overlap: [] }
   const bump = (o, k) => (o[k] = (o[k] || 0) + 1)
 
   const ctx = await browser.newContext({
@@ -70,7 +78,9 @@ for (const dev of devices) {
     timezoneId: 'America/Chicago',
     permissions: ['microphone'],
     userAgent: dev.width < 600 ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' : undefined,
+    ...schemeContext(SCHEME),
   })
+  await useScheme(ctx, SCHEME)
   const appHost = new URL(args.base).host
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url())
@@ -447,6 +457,52 @@ for (const dev of devices) {
     await idle(700)
     await shot('family', 'Your family tree')
   })
+  // ---------------------------------------------------------------- the account pages
+  await step('account', async () => {
+    await page.goto(`${args.base}/settings`, { waitUntil: 'domcontentloaded' })
+    // the classic page's checkboxes today, the new Settings page's switches after it
+    const box = page.locator('[role="switch"], input[type="checkbox"]').first()
+    await box.waitFor({ state: 'attached', timeout: 20000 })
+    await idle(600)
+    await shot('settings', 'Settings')
+    // one switch off and on again: the save goes to the sample both times
+    for (let i = 0; i < 2; i++) {
+      await box.evaluate((el) => el.click())
+      await page.waitForResponse((r) => r.url().includes('/users/me/notification-preferences') && r.request().method() === 'PUT', { timeout: 10000 })
+      await page.waitForTimeout(300)
+    }
+    for (const [p, name, label] of [['/billing', 'billing', 'Plan and billing'], ['/my-feedback', 'my-feedback', 'My feedback'], ['/notifications', 'notifications', 'Notifications']]) {
+      await page.goto(`${args.base}${p}`, { waitUntil: 'domcontentloaded' })
+      await idle(900)
+      await shot(name, label)
+    }
+  })
+
+  // ---------------------------------------------------------------- each batch's scenes
+  const sceneHelpers = { desktop: dev.width >= 900, index: 0, tap, idle, scrollTo: scrollToSel }
+  for (const scene of SCENE_FILES) {
+    if (only && !only.has(scene.name)) continue
+    const wide = dev.width >= 900
+    if ((scene.wide && !wide) || (scene.narrow && wide) || (scene.maxW && dev.width > scene.maxW)) continue
+    if ((scene.as !== undefined && scene.as !== args.as) || scene.me || scene.family || scene.create) {
+      report.notes.push(`${scene.name} (${scene.file}): left to check-overlap.mjs (another member, account or family set)`)
+      continue
+    }
+    await step(scene.name, async () => {
+      await page.evaluate(() => { try { sessionStorage.removeItem('ofs.only') } catch {} })
+      const unfail = await failRoutes(page, scene.fail)
+      try {
+        await page.goto(`${args.base}${scene.path}`, { waitUntil: 'domcontentloaded' })
+        await idle(scene.settle || 700)
+        if (scene.prep) await scene.prep(page, sceneHelpers)
+        await shot(`scene-${scene.name}`, `${scene.name} (${scene.file})`)
+      } finally {
+        await unfail()
+        await page.evaluate(() => { try { sessionStorage.removeItem('ofs.only') } catch {} }).catch(() => {})
+      }
+    })
+  }
+
   report.published = published
   await ctx.close()
 
@@ -454,7 +510,7 @@ for (const dev of devices) {
   const w = phone ? 300 : 620
   const tiles = report.shots.map((s) => `<figure style="margin:0;width:${w}px"><div style="padding:4px 0;min-height:34px">${String(s.n).padStart(2, '0')} · ${s.label.replace(/</g, '&lt;')}</div><img style="width:${w}px;border:2px solid #101B3B;border-radius:8px;display:block" src="data:image/jpeg;base64,${fs.readFileSync(path.join(FRONTEND, s.file)).toString('base64')}"></figure>`).join('')
   const html = `<!doctype html><html><body style="margin:0;background:#F4F7FB;font:13px Menlo,monospace;color:#101B3B">
-  <div style="padding:16px 16px 4px;font-weight:700">Daylight walkthrough · ${phone ? 'phone' : 'desktop'} ${dev.width}x${dev.height} · signed in as ${args.as} · ${report.shots.length} frames</div>
+  <div style="padding:16px 16px 4px;font-weight:700">Daylight walkthrough · ${phone ? 'phone' : 'desktop'} ${dev.width}x${dev.height}${SCHEME ? ` · ${SCHEME}` : ''} · signed in as ${args.as} · ${report.shots.length} frames</div>
   <div style="display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px">${tiles}</div></body></html>`
   const sctx = await browser.newContext({ viewport: { width: phone ? 1600 : 1940, height: 900 }, deviceScaleFactor: 1 })
   const sp = await sctx.newPage()
