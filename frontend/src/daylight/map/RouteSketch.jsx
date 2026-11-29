@@ -10,7 +10,7 @@ import { useId, useMemo } from 'react'
 import { shortPlace } from '../lib/format.js'
 import { COLOR, FONT } from '../styles/tokens.js'
 import { dayColor } from './colors.js'
-import { legLine } from './route.js'
+import { legLine, unwrapJourney } from './route.js'
 import s from './RouteSketch.module.css'
 
 export { dayColor }
@@ -31,14 +31,16 @@ export function RouteSketch({ journey, activeStopId, onStopSelect, width = 640, 
   const uid = useId().replace(/:/g, '')
   const geo = useMemo(() => {
     if (!journey?.stops?.length) return null
+    // a trip across the 180 degree meridian is laid out the short way round
+    const j = unwrapJourney(journey)
     const small = width < 480
     // mini: a thumbnail of the route (the creation flow's summary): plain discs, no numbers or names
     const R = mini ? 6.5 : small ? 11 : 13
     const pad = mini ? 16 : small ? 30 : 40
-    const lines = journey.legs.map((l) => ({ leg: l, line: legLine(journey, l) }))
+    const lines = j.legs.map((l) => ({ leg: l, line: legLine(j, l) }))
     // fit the curves as well as the stops, so a bowed leg never leaves the paper
-    const P = projector([...journey.stops.map((st) => [st.lng, st.lat]), ...lines.flatMap((x) => x.line)], width, height, pad)
-    const pts = Object.fromEntries(journey.stops.map((st) => [st.id, P(st.lng, st.lat)]))
+    const P = projector([...j.stops.map((st) => [st.lng, st.lat]), ...lines.flatMap((x) => x.line)], width, height, pad)
+    const pts = Object.fromEntries(j.stops.map((st) => [st.id, P(st.lng, st.lat)]))
     // numbered discs that would sit on top of each other are eased apart
     const named = journey.stops.filter((st) => st.kind === 'named')
     for (let pass = 0; pass < 6; pass++) {

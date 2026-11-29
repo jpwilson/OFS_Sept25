@@ -19,6 +19,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { clearFailed, currentLevel, failedReason, markFailed, preloadMapLibre } from './engine.js'
 import { RouteSketch, dayColor } from './RouteSketch.jsx'
+import { unwrapJourney } from './route.js'
 import { stopName } from './labels.js'
 import { wallTime } from '../lib/format.js'
 import { Button } from '../ui/Button.jsx'
@@ -127,7 +128,7 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
   if (!journey) return null
   if (mode === 'strip') {
     // a tall trip gets a taller card, so its stops do not pile up
-    const [w, s0, e, n] = journey.bbox || [0, 0, 1, 1]
+    const [w, s0, e, n] = unwrapJourney(journey).bbox || [0, 0, 1, 1]
     const shape = (n - s0) / Math.max(1e-6, (e - w) * Math.cos((((n + s0) / 2) * Math.PI) / 180))
     const h = Math.round(Math.max(210, Math.min(330, 300 * shape)))
     return (
