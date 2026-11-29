@@ -56,7 +56,7 @@
 }
 .badge {
   font-family: var(--a-font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
   padding: 1px 6px;

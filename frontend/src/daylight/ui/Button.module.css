@@ -73,11 +73,12 @@
   font-size: 14px;
   border-radius: 12px;
 }
-/* keep a 44px hit area on the small size */
+/* keep a 44px hit area on the small size: the inset counts from inside the 2px keyline,
+   so 36px - 4px + 2 * 6px = 44px */
 .sm::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  inset: -6px 0;
 }
 .lg {
   min-height: 52px;
