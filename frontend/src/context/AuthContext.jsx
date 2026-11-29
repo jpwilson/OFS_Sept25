@@ -23,6 +23,17 @@ function storedLegacyUser() {
   }
 }
 
+// /users/me's answer for a valid Supabase sign-in with no profile row yet (backend core/deps.py).
+async function isMissingProfile(response) {
+  if (response.status !== 401) return false
+  try {
+    const body = await response.json()
+    return /profile not found/i.test(String(body?.detail || ''))
+  } catch {
+    return false
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -87,6 +98,10 @@ export function AuthProvider({ children }) {
         const theme = profileData.theme_preference || localStorage.getItem('theme') || 'dark'
         document.documentElement.setAttribute('data-theme', theme)
         localStorage.setItem('theme', theme)
+      } else if (!(await isMissingProfile(response))) {
+        // A server error (or any answer other than "no profile yet"), say during a token
+        // refresh: keep whoever is signed in rather than signing them out of the app.
+        console.error('Could not load the profile:', response.status)
       } else {
         // Profile doesn't exist yet - create it automatically
         // This happens when email confirmation is enabled and user just confirmed their email
