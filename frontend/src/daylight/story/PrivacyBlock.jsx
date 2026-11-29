@@ -1,9 +1,11 @@
 // When a story cannot be shown (owner: STORY). Keeps every branch classic has
 // (EventDetail.jsx:1262-1374) with drawn emblems instead of emoji:
 //   403 audience: signed out (requires_auth), not a follower (requires_follow, maybe a
-//   request pending), private; 403 subscription_required (the plan has lapsed);
+//   request pending), private; the author's plan has lapsed (privacy_level
+//   subscription_expired: paused); 403 subscription_required (the reader's plan has lapsed);
 //   404 not found; 410 share link ended.
-// Words come from the server's detail where it sends them (privacy_display, privacy_description).
+// The words are the reader's own, built from privacy_level (the server's privacy_display and
+// privacy_description are written for the author: "Visible to your followers").
 import { useState } from 'react'
 import { apiFetch } from '../lib/http.js'
 import { Avatar } from '../ui/Avatar.jsx'
@@ -19,6 +21,9 @@ export function blockKind(e, user) {
   if (e.status === 410 || e.kind === 'expired') return 'expired'
   if (e.status === 404) return 'missing'
   if (e.subscription_required) return 'plan'
+  // the author's plan has lapsed: no account or follow opens it, so say so before either
+  if (e.privacy_level === 'subscription_expired') return 'paused'
+  if (e.privacy_level === 'private') return 'private'
   if (e.requires_auth || (!user && e.status === 403)) return 'signin'
   if (e.requires_follow) return 'follow'
   return 'private'
@@ -38,7 +43,8 @@ export default function PrivacyBlock({ error, user, faceFor, share }) {
     setErr(null)
     try {
       const r = await apiFetch(`/users/${encodeURIComponent(u)}/follow`, { method: 'POST' })
-      setAsked(r?.status === 'accepted' ? 'accepted' : 'pending')
+      // "Already following this user" comes back with no status, and nothing is sent
+      setAsked(r?.status === 'accepted' ? 'accepted' : r?.status === 'pending' ? 'pending' : 'already')
     } catch (x) {
       setErr(x?.status === 0 ? 'No connection. Try again.' : 'The request did not go through. Try again.')
     }
@@ -69,10 +75,29 @@ export default function PrivacyBlock({ error, user, faceFor, share }) {
     },
     follow: {
       wash: 'violet', icon: 'people',
-      head: error.privacy_display ? { before: 'Shared with', mark: error.privacy_display.toLowerCase(), after: '' } : { before: 'Shared with', mark: `${first}'s`, after: 'followers.' },
-      body: error.privacy_description || `Only people who follow ${first} can open it. If ${first} accepts, it opens for you.`,
+      head:
+        error.privacy_level === 'close_family'
+          ? { before: 'Shared with', mark: `${first}'s`, after: 'close family.' }
+          : error.privacy_level === 'custom_group'
+            ? { before: 'Shared with', mark: 'a group', after: `${first} chose.` }
+            : { before: 'Shared with', mark: `${first}'s`, after: 'followers.' },
+      body:
+        error.privacy_level === 'close_family'
+          ? `Only the people ${first} counts as close family can open it.`
+          : error.privacy_level === 'custom_group'
+            ? `Only the people in a group ${first} chose can open it.`
+            : `Only people who follow ${first} can open it. If ${first} accepts, it opens for you.`,
       actions:
-        asked === 'accepted' ? (
+        asked === 'already' ? (
+          <>
+            <p className={s.sent}>
+              {error.privacy_level === 'close_family' || error.privacy_level === 'custom_group'
+                ? `You already follow ${first}. This story is for a smaller group ${first} chose.`
+                : `No new request was sent. This story stays closed for now.`}
+            </p>
+            {back}
+          </>
+        ) : asked === 'accepted' ? (
           <Button size="lg" onClick={() => window.location.reload()}>Open the story</Button>
         ) : asked === 'pending' ? (
           <>
@@ -93,6 +118,19 @@ export default function PrivacyBlock({ error, user, faceFor, share }) {
       head: { before: `Only ${first} can open`, mark: 'this', after: 'story.' },
       body: `${full || 'The author'} has kept it private.`,
       actions: back,
+    },
+    paused: {
+      wash: 'sun', icon: 'pause',
+      head: { before: 'This story is', mark: 'paused', after: '.' },
+      body: `${full || 'The author'}'s stories are paused for now, so this one cannot be opened.`,
+      actions: user ? (
+        <>
+          <Button to="/feed" size="lg" icon="arrow-left">Back to stories</Button>
+          {u ? <Button size="lg" variant="ghost" to={`/profile/${u}`}>See {first}'s profile</Button> : null}
+        </>
+      ) : (
+        <Button to="/" size="lg" icon="arrow-left">Go to the home page</Button>
+      ),
     },
     plan: {
       wash: 'sun', icon: 'lock',
