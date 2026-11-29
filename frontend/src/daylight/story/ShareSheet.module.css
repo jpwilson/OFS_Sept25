@@ -1,0 +1,161 @@
+/* The story share sheet (owner: the Share sheet batch, round 1). Tokens only. */
+.sheet {
+  /* a short sheet: as tall as its content, never the full height */
+  min-height: 0;
+}
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.lead {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.cansee {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--a-mute);
+}
+.hint {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--a-mute);
+}
+
+/* the link: one line, an ellipsis, Copy */
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 4px 4px 14px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-button);
+  background: var(--a-paper);
+}
+.linkIcon {
+  flex: none;
+  color: var(--a-mute);
+}
+.url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--a-font-mono);
+  font-size: 14px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.copy {
+  flex: none;
+  min-width: 92px;
+}
+.meta {
+  margin-top: -6px;
+  font-size: 14px;
+  color: var(--a-mute);
+}
+
+/* how long it works */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.groupTitle {
+  font-family: var(--a-font-ui);
+  font-weight: 650;
+  font-size: 15px;
+}
+.longer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.days {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a link that ran out */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--a-r-readout);
+  background: var(--a-sun-tint);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.notice > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* what happened */
+.statusSlot:empty {
+  display: none;
+}
+.problem {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--a-danger);
+}
+.problemBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ok > svg {
+  flex: none;
+}
+.off {
+  align-self: flex-start;
+  margin-left: -20px;
+  color: var(--a-danger);
+}
+
+/* sent */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.doneMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: var(--a-keyline);
+  background: var(--a-tide-tint);
+}
+.note {
+  min-height: 88px;
+}
