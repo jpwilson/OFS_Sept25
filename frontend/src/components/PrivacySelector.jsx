@@ -5,7 +5,7 @@ import styles from './PrivacySelector.module.css'
 /**
  * Privacy Selector Component
  *
- * Allows users to select privacy level for events:
+ * Who can see a story:
  * - Public: Everyone can see
  * - Followers: Only followers
  * - Close Family: Only close family members
@@ -35,42 +35,38 @@ function PrivacySelector({ value, onChange, customGroupId, onCustomGroupChange }
     }
   }
 
+  // The app's order and names (daylight/create/maker.js AUDIENCES), in words: no icons.
   const privacyOptions = [
     {
-      value: 'followers',
-      label: 'Followers',
-      icon: '👥',
-      description: 'Only your followers can see this'
-    },
-    {
-      value: 'public',
-      label: 'Public',
-      icon: '🌍',
-      description: 'Anyone can see this event'
+      value: 'private',
+      label: 'Private',
+      description: 'Only you'
     },
     {
       value: 'close_family',
       label: 'Close Family',
-      icon: '❤️',
-      description: 'Only close family members'
+      description: 'Followers you have marked as close family'
+    },
+    {
+      value: 'followers',
+      label: 'Followers',
+      description: 'People who follow you'
     },
     {
       value: 'custom_group',
       label: 'Custom Group',
-      icon: '👨‍👩‍👧‍👦',
-      description: 'Select a specific group'
+      description: 'A group of people you choose'
     },
     {
-      value: 'private',
-      label: 'Private',
-      icon: '🔒',
-      description: 'Only you can see this'
+      value: 'public',
+      label: 'Public',
+      description: 'Anyone, signed in or not'
     }
   ]
 
   return (
     <div className={styles.container}>
-      <label className={styles.label}>Who can see this event?</label>
+      <label className={styles.label}>Who can see this story?</label>
 
       <div className={styles.options}>
         {privacyOptions.map(option => (
@@ -79,8 +75,8 @@ function PrivacySelector({ value, onChange, customGroupId, onCustomGroupChange }
             type="button"
             className={`${styles.option} ${value === option.value ? styles.selected : ''}`}
             onClick={() => onChange(option.value)}
+            aria-pressed={value === option.value}
           >
-            <span className={styles.icon}>{option.icon}</span>
             <div className={styles.optionContent}>
               <span className={styles.optionLabel}>{option.label}</span>
               <span className={styles.optionDescription}>{option.description}</span>
@@ -93,10 +89,10 @@ function PrivacySelector({ value, onChange, customGroupId, onCustomGroupChange }
       {value === 'custom_group' && (
         <div className={styles.groupSelector}>
           {loading ? (
-            <p className={styles.loadingText}>Loading groups...</p>
+            <p className={styles.loadingText}>Loading your groups…</p>
           ) : customGroups.length === 0 ? (
             <div className={styles.noGroups}>
-              <p>You haven't created any custom groups yet.</p>
+              <p>You have no groups yet.</p>
               <a href="/groups/new" className={styles.createLink}>
                 Create a group
               </a>
@@ -108,7 +104,7 @@ function PrivacySelector({ value, onChange, customGroupId, onCustomGroupChange }
               onChange={(e) => onCustomGroupChange(parseInt(e.target.value))}
               required
             >
-              <option value="">Select a group...</option>
+              <option value="">Choose a group</option>
               {customGroups.map(group => (
                 <option key={group.id} value={group.id}>
                   {group.name} ({group.member_count} members)

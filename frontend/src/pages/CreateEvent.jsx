@@ -112,13 +112,13 @@ function CreateEvent() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      showToast('Please select an image file', 'error')
+      showToast('Choose a photo file.', 'error')
       return
     }
 
     // Validate file size (10MB max)
     if (file.size > 10 * 1024 * 1024) {
-      showToast('Image must be smaller than 10MB', 'error')
+      showToast('The photo must be under 10 MB.', 'error')
       return
     }
 
@@ -140,7 +140,7 @@ function CreateEvent() {
         ...prev,
         cover_image_url: result.url
       }))
-      showToast('Image uploaded successfully!', 'success')
+      showToast('Cover photo added.', 'success')
       
       // Track photo upload event (event-level, not every upload)
       if (posthog.__loaded) {
@@ -150,7 +150,7 @@ function CreateEvent() {
       }
     } catch (error) {
       console.error('Error uploading image:', error)
-      showToast('Failed to upload image. Please try again.', 'error')
+      showToast('The photo did not upload. Please try again.', 'error')
       setSelectedFile(null)
       setPreviewUrl('')
     } finally {
@@ -163,7 +163,7 @@ function CreateEvent() {
 
     // Validate required fields for drafts too
     if (!formData.title || !formData.start_date) {
-      showToast('Please provide at least a title and start date', 'error')
+      showToast('Add a title and a start date first.', 'error')
       return
     }
 
@@ -173,7 +173,7 @@ function CreateEvent() {
       setAllLocations(validation.locations)
       setPendingPublish(isPublished)
       setShowLocationModal(true)
-      showToast(`Found ${validation.count} locations. Please select up to ${validation.maxLocations}.`, 'error')
+      showToast(`This story has ${validation.count} places. Choose up to ${validation.maxLocations}.`, 'error')
       return
     }
 
@@ -225,7 +225,7 @@ function CreateEvent() {
         })
       }
 
-      showToast(isPublished ? 'Event published successfully!' : 'Draft saved successfully!', 'success')
+      showToast(isPublished ? 'Your story is published.' : 'Saved as a draft.', 'success')
 
       // Navigate appropriately
       if (isPublished) {
@@ -236,7 +236,7 @@ function CreateEvent() {
       }
     } catch (error) {
       console.error('Error creating event:', error)
-      const errorMessage = error.message || 'Failed to create event. Please try again.'
+      const errorMessage = error.message || 'Your story was not saved. Please try again.'
 
       // Check if it's a free plan limit error
       if (errorMessage.includes('Free plan limit reached') || errorMessage.includes('limit reached')) {
@@ -255,7 +255,7 @@ function CreateEvent() {
     setSelectedLocations(selectedLocs)
     // TODO: In the future, we'll need to remove unselected location markers from the HTML
     // For now, we'll just store the selection and show a warning
-    showToast(`${selectedLocs.length} locations selected. Note: You'll need to manually remove extra location markers from your content.`, 'success')
+    showToast(`${selectedLocs.length} places chosen. Remove the other place markers from your story by hand.`, 'success')
     setShowLocationModal(false)
   }
 
@@ -283,13 +283,13 @@ function CreateEvent() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      showToast('Please drop an image file', 'error')
+      showToast('Drop a photo file.', 'error')
       return
     }
 
     // Validate file size (10MB max)
     if (file.size > 10 * 1024 * 1024) {
-      showToast('Image must be smaller than 10MB', 'error')
+      showToast('The photo must be under 10 MB.', 'error')
       return
     }
 
@@ -311,10 +311,10 @@ function CreateEvent() {
         ...prev,
         cover_image_url: result.url
       }))
-      showToast('Cover image uploaded!', 'success')
+      showToast('Cover photo added.', 'success')
     } catch (error) {
       console.error('Error uploading image:', error)
-      showToast('Failed to upload image. Please try again.', 'error')
+      showToast('The photo did not upload. Please try again.', 'error')
       setSelectedFile(null)
       setPreviewUrl('')
     } finally {
@@ -337,7 +337,7 @@ function CreateEvent() {
         fontWeight: 500
       }}>
         <div style={{ marginBottom: '8px', fontSize: '16px', fontWeight: 700 }}>
-          Free tier users are unable to create events
+          Writing new stories needs Pro
         </div>
         <div style={{ opacity: 0.9, marginBottom: '12px' }}>
           Upgrade to Pro to share your family moments and memories.
@@ -358,18 +358,18 @@ function CreateEvent() {
     <div style={isBlocked ? { opacity: 0.4, pointerEvents: 'none', filter: 'grayscale(0.5)' } : undefined}>
     <div className={styles.container}>
       <div className={styles.formWrapper}>
-        <h1 className={styles.title}>Create New Event</h1>
+        <h1 className={styles.title}>New story</h1>
 
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.formGroup}>
-            <label htmlFor="title">Event Title</label>
+            <label htmlFor="title">Title</label>
             <input
               type="text"
               id="title"
               name="title"
               value={formData.title}
               onChange={handleChange}
-              placeholder="e.g., South African Family Vacation, September-October 2025"
+              placeholder="e.g., Summer at the lake"
               required
             />
             <button
@@ -377,7 +377,7 @@ function CreateEvent() {
               className={styles.shortTitleToggle}
               onClick={() => setShortTitleExpanded(!shortTitleExpanded)}
             >
-              {shortTitleExpanded ? '▼' : '▶'} Short title?
+              {shortTitleExpanded ? '▼' : '▶'} Short title (optional)
             </button>
             {shortTitleExpanded && (
               <div className={styles.shortTitleSection}>
@@ -387,11 +387,11 @@ function CreateEvent() {
                   name="short_title"
                   value={formData.short_title}
                   onChange={handleChange}
-                  placeholder="e.g., SA Sept '25"
+                  placeholder="e.g., Lake '25"
                   maxLength={50}
                 />
                 <small className={styles.fieldHint}>
-                  Used for cleaner display on mobile devices
+                  Shown on phones, where a long title does not fit.
                 </small>
               </div>
             )}
@@ -412,7 +412,7 @@ function CreateEvent() {
           />
 
           <div className={styles.formGroup}>
-            <label>Tag People (Optional)</label>
+            <label>Tag people (optional)</label>
             <TagPicker
               selectedTags={selectedTags}
               onTagsChange={setSelectedTags}
@@ -422,29 +422,29 @@ function CreateEvent() {
               }}
             />
             <span className={styles.hint}>
-              Tag family members, friends, or pets who are in this event
+              Family, friends or pets who are in this story.
             </span>
           </div>
 
           <div className={styles.formGroup}>
-            <label htmlFor="description">Event Story</label>
+            <label htmlFor="description">Your story</label>
             <RichTextEditor
               content={formData.description}
               onChange={(html) => setFormData({ ...formData, description: html })}
-              placeholder="Share your experience... Add text, images, and tell your story in a beautiful magazine-style layout."
+              placeholder="Tell the story. Add photos, headings and places as you go."
               eventStartDate={formData.start_date}
               eventEndDate={formData.end_date}
               onGPSExtracted={handleGPSExtracted}
               gpsExtractionEnabled={true}
             />
             <span className={styles.hint}>
-              Use the toolbar to format text, add headings, and insert images. Your content will be displayed like a blog post.
+              Use the toolbar to add headings, photos, videos and places.
             </span>
           </div>
 
           <div className={styles.formRow}>
             <div className={styles.formGroup}>
-              <label htmlFor="start_date">Start Date</label>
+              <label htmlFor="start_date">Start date</label>
               <DatePicker
                 selected={startDate}
                 onChange={(date) => {
@@ -453,7 +453,7 @@ function CreateEvent() {
                   setFormData({ ...formData, start_date: dateStr })
                 }}
                 dateFormat="MMMM d, yyyy"
-                placeholderText="Select start date"
+                placeholderText="Choose a date"
                 className={styles.datePicker}
                 showYearDropdown
                 showMonthDropdown
@@ -465,7 +465,7 @@ function CreateEvent() {
             </div>
 
             <div className={styles.formGroup}>
-              <label htmlFor="end_date">End Date (Optional)</label>
+              <label htmlFor="end_date">End date (optional)</label>
               <DatePicker
                 selected={endDate}
                 onChange={(date) => {
@@ -475,7 +475,7 @@ function CreateEvent() {
                 }}
                 minDate={startDate}
                 dateFormat="MMMM d, yyyy"
-                placeholderText="Select end date"
+                placeholderText="Choose a date"
                 className={styles.datePicker}
                 showYearDropdown
                 showMonthDropdown
@@ -487,10 +487,10 @@ function CreateEvent() {
           </div>
 
           <div className={styles.formGroup}>
-            <label htmlFor="location_name">Location</label>
+            <label htmlFor="location_name">Place</label>
             <LocationAutocomplete
               onSelect={handleLocationSelect}
-              placeholder="Search for a location..."
+              placeholder="Search for a place"
             />
             {formData.location_name && (
               <span className={styles.hint}>
@@ -500,7 +500,7 @@ function CreateEvent() {
           </div>
 
           <div className={styles.formGroup}>
-            <label htmlFor="cover_image">Cover Image</label>
+            <label htmlFor="cover_image">Cover photo</label>
             <input
               type="file"
               id="cover_image"
@@ -509,12 +509,12 @@ function CreateEvent() {
               disabled={isUploading}
             />
             <span className={styles.hint}>
-              {isUploading ? 'Uploading...' : 'Select an image (max 10MB, JPG/PNG/GIF/WebP)'}
+              {isUploading ? 'Uploading…' : 'A photo up to 10 MB: JPG, PNG, GIF or WebP.'}
             </span>
           </div>
 
           <div className={styles.preview}>
-            <label>Cover Image Preview</label>
+            <label>Cover preview</label>
             {previewUrl || formData.cover_image_url ? (
               <div
                 className={styles.previewImage}
@@ -536,7 +536,7 @@ function CreateEvent() {
                     <path d="m8 11-3 4h11l-4-6-3 4z"/>
                     <path d="M19 14h-2v3h-3v2h3v3h2v-3h3v-2h-3z"/>
                   </svg>
-                  <p>{isDraggingCover ? 'Drop image here' : 'Drag & drop or select an image'}</p>
+                  <p>{isDraggingCover ? 'Drop the photo here' : 'Your cover photo will show here'}</p>
                 </div>
               </div>
             )}
@@ -559,7 +559,7 @@ function CreateEvent() {
                     <span className={styles.captionToggleIcon}>
                       {captionsExpanded ? '▼' : '▶'}
                     </span>
-                    <span>Multimedia Captions (Optional)</span>
+                    <span>Captions (optional)</span>
                     <span className={styles.imageCount}>
                       {imageCount > 0 && `${imageCount} ${imageCount === 1 ? 'image' : 'images'}`}
                       {imageCount > 0 && videoCount > 0 && ', '}
@@ -584,8 +584,8 @@ function CreateEvent() {
                               value={imageCaptions[media.url] || ''}
                               onChange={(e) => handleCaptionChange(media.url, e.target.value)}
                               placeholder={media.type === 'video'
-                                ? `Caption for video ${index + 1} (e.g., "Kids playing at the beach")`
-                                : `Caption for image ${index + 1} (e.g., "Sunset over Table Mountain from our hotel room")`
+                                ? `Caption for video ${index + 1}`
+                                : `Caption for photo ${index + 1}`
                               }
                               maxLength={200}
                               rows={2}
@@ -609,10 +609,10 @@ function CreateEvent() {
               Cancel
             </button>
             <button type="button" className={styles.draftButton} onClick={handleSaveDraft} disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save as Draft'}
+              {isSubmitting ? 'Saving…' : 'Save as draft'}
             </button>
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-              {isSubmitting ? 'Publishing...' : 'Publish Event'}
+              {isSubmitting ? 'Publishing…' : 'Publish'}
             </button>
           </div>
         </form>
