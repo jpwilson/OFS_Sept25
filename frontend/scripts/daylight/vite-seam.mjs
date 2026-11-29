@@ -2,7 +2,7 @@
 //
 // Added to the Vite plugin list ONLY when the app look is not 'classic' (vite.config.js),
 // so a classic build never sees it. It:
-//   1. redirects fourteen imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
+//   1. redirects twenty-three imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
 //      the build if any of them did not happen (no existing file under src/ is edited);
 //   2. in 'daylight' builds, rewrites index.html for a light page (theme colour, status bar,
 //      a Bricolage preload);
@@ -42,6 +42,17 @@ export const SEAMS = {
   // the family tree (docs/app/FAMILY.md)
   './pages/FamilyTree': 'FamilyTree.jsx',
   './pages/AdminDashboard': 'AdminDashboard.jsx',
+  // the account pages (round/account-1): each starts as a pass-through to the classic page,
+  // and each later batch edits only its own seam file
+  './pages/Preferences': 'Preferences.jsx',
+  './pages/Notifications': 'Notifications.jsx',
+  './pages/Groups': 'Groups.jsx',
+  './pages/Tags': 'Tags.jsx',
+  './pages/TagProfilePage': 'TagProfilePage.jsx',
+  './pages/EditEvent': 'EditEvent.jsx',
+  './pages/EditProfile': 'EditProfile.jsx',
+  './pages/MyFeedback': 'MyFeedback.jsx',
+  './pages/Relationships': 'Relationships.jsx',
 }
 
 // Map chunks are large and only wanted when a map opens: never precached by the service
