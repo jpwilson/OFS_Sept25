@@ -1,0 +1,113 @@
+/* Edit profile (the Edit profile batch, round 2). Tokens only; sections, rows and the box are the kit's. */
+
+/* room under the last section for the pinned bar */
+.page {
+  padding-bottom: calc(112px + var(--a-safe-bottom));
+}
+.form {
+  display: block;
+}
+
+/* ---- the photos as your profile shows them: the banner, the face across its lower edge */
+.preview {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--a-line);
+}
+.cover {
+  aspect-ratio: 3 / 1;
+  max-height: 200px;
+  width: 100%;
+  background: var(--a-wash);
+  border-bottom: var(--a-keyline);
+  overflow: hidden;
+}
+.coverImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.face {
+  margin: -40px 0 0 16px;
+  box-shadow: 0 0 0 2px var(--a-keyline-color), 0 0 0 5px var(--a-white), 0 0 0 7px var(--a-keyline-color);
+}
+
+/* ---- fields inside a section's box */
+.fields {
+  display: grid;
+  gap: 18px;
+  padding: 16px;
+  min-width: 0;
+}
+.group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.legend {
+  font-family: var(--a-font-ui);
+  font-weight: 650;
+  font-size: 15px;
+}
+.clear {
+  justify-self: start;
+}
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+/* ---- the pinned bar: Cancel and Save always in view (the tab bar steps aside on a phone) */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--a-z-float);
+  background: var(--a-white);
+  border-top: var(--a-keyline);
+  padding: 10px max(var(--a-gutter), var(--a-safe-right)) calc(10px + var(--a-safe-bottom)) max(var(--a-gutter), var(--a-safe-left));
+}
+.barIn {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+}
+.act {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.error,
+.status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--a-danger);
+  font-weight: 600;
+}
+.status {
+  color: var(--a-mute);
+}
+@media (min-width: 900px) {
+  .actions {
+    justify-content: flex-end;
+  }
+  .act {
+    flex: 0 0 auto;
+    min-width: 132px;
+  }
+}
+
+.dialogText {
+  margin: 0;
+  line-height: 1.45;
+}
