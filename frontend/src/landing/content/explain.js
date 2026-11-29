@@ -48,7 +48,7 @@ export const DIFFERENCE = {
   },
   tableLabel: 'The short version',
   table: [
-    { k: 'Who can open it', v: `The audience you pick for each story, from ${fact('audiences')} settings: Private, Custom Group, Close Family, Followers or Public.` },
+    { k: 'Who can open it', v: `The audience you pick for each story, from ${fact('audiences')} settings: Private, Close Family, Followers, Custom Group or Public.` },
     { k: 'What you share', v: 'The whole vacation, the wedding, the renovation: long stories with photos, video and a map.' },
     { k: 'The order', v: 'By date, the day you posted or the day it happened. Nothing is ranked.' },
     { k: 'Who pays', v: 'The people who publish stories. There are no ads.' },

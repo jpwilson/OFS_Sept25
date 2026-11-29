@@ -79,7 +79,7 @@
   line-height: 1.2;
 }
 .eyebrow {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
   color: var(--a-mute);

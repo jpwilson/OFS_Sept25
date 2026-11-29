@@ -249,9 +249,9 @@ export function Places() {
             {P.byHand}
           </p>
           <div className={s.props} aria-hidden="true">
-            <Cutout id="o-lighthouse" className={s.lighthouse} sizes="260px" />
+            <Cutout id="o-lighthouse" className={s.lighthouse} sizes="(max-width: 760px) 24vw, 260px" />
             <Cutout id="o-campervan" className={s.van} shadow sizes="(max-width: 760px) 60vw, 440px" />
-            <Cutout id="p-kate-pack" className={s.kate} shadow sizes="160px" />
+            <Cutout id="p-kate-pack" className={s.kate} shadow sizes="(max-width: 760px) 16vw, 160px" />
           </div>
         </div>
       </div>

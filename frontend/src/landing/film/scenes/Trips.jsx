@@ -3,14 +3,15 @@
 //           numbered pins, each with its photo and the coordinates read from it; then the
 //           real journey map.
 //   Tetons  02: seven days, thirteen stops. The day chip advances with the scroll, that day's
-//           stops light and its prints pop; then the real map of the trip.
+//           stops light and its prints pop; then the real map of the trip. A tap on a day
+//           chip or a stop takes the film to that day.
 //   World   03: the map view. A flat dotted map from Hawaii to Italy with a pin per story,
 //           the stories near home grouped, and the relatives' own trips.
 import { art as getArt, hasArt } from '../../art/manifest.js'
 import { COAST as C, HUD, TETONS as TC, WORLD as W } from '../../content/film.js'
 import { COAST as CS, TETONS as TS, WORLD_CARDS, WORLD_CLUSTER, WORLD_TRIPS } from '../../content/film.sample.js'
 import { ArtImg, Cutout, Icon, Shot, cx } from '../../ui/index.js'
-import { COAST as L, STAGE, TETONS as LT, WORLD as LW, WORLD_VIEW } from '../layout.js'
+import { COAST as L, STAGE, TETONS as LT, TETON_DAY, WORLD as LW, WORLD_VIEW } from '../layout.js'
 import { Actor, Air, AudChip, Copy, Counter, Dock, Fact, Ghost, Phone, Photo, Scene, Tag } from '../parts.jsx'
 import { worldDots } from '../worldmap.js'
 import m from './trips.module.css'
@@ -111,12 +112,14 @@ export function Tetons({ id }) {
       <Actor f="tetons:family" a={LT.family} stage={stage} par={12} />
       <Actor f="tetons:boots" a={LT.boots} stage={stage} par={16} />
 
-      {/* thirteen stops; each belongs to a day */}
+      {/* thirteen stops; each belongs to a day, and a tap takes the film to that day (Film.jsx) */}
       {TS.stops.map((name, i) => (
         <Air key={name} f={`tetons:pin${i}`} a={{ d: LT.pins.d[i], m: LT.pins.m[i], z: 7 }} className={m.pinSlot} par={14}>
-          <span className={cx(m.pin, m.pinDay)} data-on="" title={name}>
-            {i + 1}
-          </span>
+          <button type="button" className={m.stopBtn} data-tetons-day={TETON_DAY[i]} aria-label={`${name}, ${TC.day} ${TETON_DAY[i] + 1}`}>
+            <span className={cx(m.pin, m.pinDay)} data-stop="" data-on="" title={name}>
+              {i + 1}
+            </span>
+          </button>
         </Air>
       ))}
       {/* two prints a day */}
@@ -136,7 +139,9 @@ export function Tetons({ id }) {
         <ol className={m.dayRow}>
           {TS.days.map((day, d) => (
             <li key={day.place} className={m.day} data-f={`tetons:day${d}`} data-on={d === last ? '' : undefined}>
-              <span>{TC.day}</span> {d + 1}
+              <button type="button" className={m.dayBtn} data-tetons-day={d} aria-label={`${TC.day} ${d + 1}`}>
+                <span>{TC.day}</span> {d + 1}
+              </button>
             </li>
           ))}
         </ol>
@@ -262,7 +267,8 @@ export function World() {
           </Air>
         )
       })}
-      <Air f="world:cluster" a={{ d: { ...LW.home.d, w: 7 }, m: { ...LW.home.m, w: 5.4 }, z: 9 }} className={m.clusterSlot} par={10}>
+      {/* on a phone the bubble is a little smaller, so Maine's pin and the Tetons' sit clear of it */}
+      <Air f="world:cluster" a={{ d: { ...LW.home.d, w: 7 }, m: { ...LW.home.m, w: 4.8 }, z: 9 }} className={m.clusterSlot} par={10}>
         <span className={m.cluster}>
           <b>{WORLD_CLUSTER}</b>
         </span>

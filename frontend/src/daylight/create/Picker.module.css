@@ -205,3 +205,34 @@
   background: var(--a-fizz);
   transition: width 120ms linear;
 }
+
+/* Phone: a shorter band, so Choose photos is on the first screen; no "drop them here" on a
+   touch screen, where nothing can be dropped */
+@media (max-width: 899px) {
+  .bandIn {
+    padding-block: 20px 18px;
+    gap: 10px;
+  }
+  .drop {
+    min-height: 0;
+    padding: 20px 16px;
+  }
+  /* the error takes the picture's place, right above the button */
+  .hasErr .disc {
+    display: none;
+  }
+}
+@media (max-width: 899px) and (max-height: 640px) {
+  .ways {
+    display: none;
+  }
+  .disc {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (pointer: coarse) {
+  .dropHint {
+    display: none;
+  }
+}

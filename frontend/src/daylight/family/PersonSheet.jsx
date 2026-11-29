@@ -5,7 +5,8 @@
 // from your tree. Someone you asked: Withdraw. A tag profile: its page, Edit, and links to your
 // other relatives. You: your profile, and your birthday.
 // Modes replace the body below the face: view, edit (a tag), link (a tag), write (a note or a
-// history entry), birthday (your own).
+// history entry), birthday (your own). The mode is in the URL (FamilyPage), so Back returns to
+// the card. Anything that removes something asks first, in a Dialog.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button.jsx'
@@ -25,6 +26,8 @@ import { COMMON, TYPE_GROUPS, capitalise } from './kin.js'
 import NoteComposer from './NoteComposer.jsx'
 import Notes from './Notes.jsx'
 import { Face, FaceSticker } from './Person.jsx'
+import { WithdrawDialog } from './Requests.jsx'
+import { FROM_TREE } from './fromTree.js'
 import TagForm from './TagForm.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Sheets.module.css'
@@ -41,11 +44,12 @@ function lifeLines(p, you) {
   return [bornLine(r.other_user_birth_date, 'day', r.other_user_birthplace)].filter(Boolean)
 }
 
-/** <PersonSheet open id structure fam onClose canWrite /> */
-export default function PersonSheet({ open, id, structure, fam, onClose, canWrite }) {
+/** <PersonSheet open id structure fam onClose canWrite mode onMode(mode) /> */
+export default function PersonSheet({ open, id, structure, fam, onClose, canWrite, mode = 'view', onMode }) {
   const p = id ? structure?.people.get(id) : null
-  const [mode, setModeRaw] = useState('view') // view | edit | link | write | birthday
-  const [confirm, setConfirm] = useState(false)
+  // mode: view | edit | link | write | birthday
+  const [confirm, setConfirm] = useState(false) // false | 'remove' | 'withdraw'
+  const [unlinking, setUnlinking] = useState(null) // the tag link you are removing
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -54,19 +58,35 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
   const [settled, setSettled] = useState(null) // the person whose Stories have arrived: notes may ask now
   const [reveal, setReveal] = useState(0) // back from writing: show the notes again, not the top
   const hero = useRef(null)
+  const lastUnlink = useRef(null) // the unlink Dialog keeps its words while it closes
+  if (unlinking) lastUnlink.current = unlinking
   useEffect(() => {
-    setModeRaw('view')
     setError('')
     setNote('')
     setNotesTab(null)
+    setUnlinking(null)
+    setConfirm(false)
+    setReveal(0) // the next person's sheet opens at its top
   }, [id])
-  // a mode replaces the body below the face: start it from the top
   const setMode = (m) => {
-    setModeRaw(m)
-    requestAnimationFrame(() => hero.current?.scrollIntoView({ block: 'start' }))
+    if (m !== 'view') setNote('') // a new form: the last one's message is done with
+    onMode?.(m)
   }
+  // a mode replaces the body below the face: start it from the top. The note composer brings
+  // its own words into view; back from writing, the notes show again rather than the top.
+  const lastMode = useRef(mode)
+  useEffect(() => {
+    const was = lastMode.current
+    lastMode.current = mode
+    if (was === mode || mode === 'write') return undefined
+    if (mode === 'view' && was === 'write') {
+      if (open) setReveal((r) => r + 1) // not when the sheet closed from the composer
+      return undefined
+    }
+    const f = requestAnimationFrame(() => hero.current?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(f)
+  }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
-    setModeRaw('view')
     setError('')
     setNote('')
     onClose()
@@ -96,6 +116,13 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         ? { kind: 'tag', text: 'No account needed' }
         : { kind: 'ok', text: 'Confirmed' }
 
+  const unlink = () => run(async () => {
+    const { l, who } = unlinking
+    await fam.actions.unlinkTag(p.tagId, l.id)
+    setUnlinking(null)
+    setNote(`${possessive(first)} link to ${who} is removed.`)
+  })
+
   return (
     <Sheet open={open} onClose={close} title={p.name} hideTitle wash="lime">
       <div className={s.hero} data-ui="person-sheet" data-person={id} data-mode={mode} ref={hero}>
@@ -119,7 +146,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         ) : null}
       </div>
 
-      {mode === 'edit' && p.kind === 'tag' ? (
+      {mode === 'edit' && p.kind === 'tag' && canWrite ? (
         <TagForm
           id="tag-edit"
           initial={{
@@ -133,29 +160,30 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
           submitLabel="Save"
           busy={busy}
           error={error}
+          onCancel={() => { setError(''); setMode('view') }}
           onSubmit={(v) => run(async () => {
             await fam.actions.updateTag(p.tagId, v)
+            setNote('Saved.')
             setMode('view')
           })}
         />
-      ) : mode === 'write' && p.status !== 'asked' ? (
+      ) : mode === 'write' && p.status !== 'asked' && canWrite ? (
         <NoteComposer
           key={writing.note?.id || 'new'}
           p={p}
           you={you}
           editing={writing.note}
           kind={writing.kind}
-          onCancel={() => { setModeRaw('view'); setReveal((r) => r + 1) }}
+          onCancel={() => setMode('view')}
           onSaved={(n) => {
             setNotesTab(n.kind)
             setNote(writing.note ? 'Saved.' : n.kind === 'history' ? `Added to ${you ? 'your' : possessive(first)} history.` : 'Your note is saved.')
-            setModeRaw('view')
-            setReveal((r) => r + 1)
+            setMode('view')
           }}
         />
-      ) : mode === 'birthday' && you ? (
+      ) : mode === 'birthday' && you && canWrite ? (
         <BirthdayForm fam={fam} onCancel={() => setMode('view')} onDone={(msg) => { setNote(msg); setMode('view') }} />
-      ) : mode === 'link' && p.kind === 'tag' ? (
+      ) : mode === 'link' && p.kind === 'tag' && canWrite ? (
         <LinkForm p={p} structure={structure} busy={busy} error={error} onCancel={() => setMode('view')} onLink={(userId, w, who) => run(async () => {
           const r = await fam.actions.linkTag(p.tagId, userId, w)
           setNote(r.pending ? `${who} confirms, then the link shows in your tree.` : `${first} is now ${possessive(who)} ${w}.`)
@@ -164,7 +192,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
       ) : (
         <>
           <ToYou p={p} you={you} structure={structure} />
-          <Details p={p} you={you} structure={structure} canWrite={canWrite} busy={busy} onUnlink={(linkId) => run(() => fam.actions.unlinkTag(p.tagId, linkId))} />
+          <Details p={p} you={you} structure={structure} canWrite={canWrite} busy={busy} onUnlink={(l, who) => { setError(''); setUnlinking({ l, who }) }} />
           <Stories p={p} you={you} open={open} onSettled={() => setSettled(id)} />
           <Notes
             p={p}
@@ -177,6 +205,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
             reveal={reveal}
             meId={structure.people.get(structure.me)?.userId}
             onWrite={(n, kind) => { setNote(''); setWriting({ note: n, kind: kind || 'note' }); setMode('write') }}
+            onDeleted={(kind) => setNote(kind === 'history' ? 'The entry is deleted.' : 'The note is deleted.')}
           />
           {note ? <p className={s.done} role="status" style={{ marginBottom: 14 }}>{note}</p> : null}
           <div className={s.actions} data-ui="person-actions">
@@ -194,7 +223,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
               </>
             ) : p.kind === 'tag' ? (
               <>
-                <Button to={`/tag-profile/${p.tagId}`} iconAfter="chevron-right" full>
+                <Button to={`/tag-profile/${p.tagId}`} state={FROM_TREE} iconAfter="chevron-right" full>
                   Open {possessive(first)} page
                 </Button>
                 {canWrite ? (
@@ -214,7 +243,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
                   Open {possessive(first)} profile
                 </Button>
                 {canWrite ? (
-                  <Button variant="quiet" full busy={busy} onClick={() => run(async () => { await fam.actions.withdraw(p.relId); close() })}>
+                  <Button variant="quiet" full onClick={() => { setError(''); setConfirm('withdraw') }} data-ui="person-withdraw">
                     Withdraw request
                   </Button>
                 ) : null}
@@ -225,7 +254,7 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
                   Open {possessive(first)} profile
                 </Button>
                 {canWrite ? (
-                  <Button variant="quiet" full onClick={() => setConfirm(true)} data-ui="remove-relative">
+                  <Button variant="quiet" full onClick={() => setConfirm('remove')} data-ui="remove-relative">
                     Remove from your tree
                   </Button>
                 ) : null}
@@ -241,8 +270,40 @@ export default function PersonSheet({ open, id, structure, fam, onClose, canWrit
         </>
       )}
 
+      <WithdrawDialog
+        open={confirm === 'withdraw'}
+        first={first}
+        busy={busy}
+        error={confirm === 'withdraw' ? error : ''}
+        onKeep={() => setConfirm(false)}
+        onWithdraw={() => run(async () => {
+          await fam.actions.withdraw(p.relId)
+          setConfirm(false)
+          close()
+        })}
+      />
       <Dialog
-        open={confirm}
+        open={!!unlinking}
+        onClose={() => setUnlinking(null)}
+        title={lastUnlink.current ? `Remove ${possessive(first)} link to ${lastUnlink.current.who}?` : ''}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setUnlinking(null)}>
+              Keep
+            </Button>
+            <Button variant="danger" busy={busy} onClick={unlink} data-ui="unlink-confirm">
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p className={s.done}>
+          {first} stays in your tree. You can link {first} to {lastUnlink.current?.who} again whenever you like.
+        </p>
+        {error ? <p className={s.error} role="alert">{error}</p> : null}
+      </Dialog>
+      <Dialog
+        open={confirm === 'remove'}
         onClose={() => setConfirm(false)}
         title={`Remove ${first} from your tree?`}
         actions={
@@ -285,7 +346,8 @@ function ToYou({ p, you, structure }) {
     const n = structure.count - 1
     return (
       <Block title="Your family" ui="person-to-you">
-        <p>{n ? `${n} ${n === 1 ? 'person is' : 'people are'} in your family tree.` : 'Add the people you love and they join you here.'}</p>
+        {/* the same count as the band's "10 people": you, and everyone with you */}
+        <p>{n ? `You and ${n} ${n === 1 ? 'other' : 'others'} make up your family tree.` : 'Add the people you love and they join you here.'}</p>
       </Block>
     )
   }
@@ -321,14 +383,17 @@ function Details({ p, you, structure, canWrite, busy, onUnlink }) {
   if (others.length) {
     lines.push(
       <div key="links" className={s.links}>
-        {others.map((l) => (
-          <div key={l.id} className={s.link}>
-            <span>
-              {p.first} is {possessive(l.display_name?.split(/\s+/)[0] || l.username)} {inSentence(l.relationship_type)}
-            </span>
-            {canWrite ? <IconButton icon="close" label={`Remove the link to ${l.display_name || l.username}`} onClick={() => onUnlink(l.id)} disabled={busy} /> : null}
-          </div>
-        ))}
+        {others.map((l) => {
+          const who = l.display_name?.split(/\s+/)[0] || l.username
+          return (
+            <div key={l.id} className={s.link}>
+              <span>
+                {p.first} is {possessive(who)} {inSentence(l.relationship_type)}
+              </span>
+              {canWrite ? <IconButton icon="close" label={`Remove the link to ${l.display_name || l.username}`} onClick={() => onUnlink(l, who)} disabled={busy} data-ui="tag-unlink" /> : null}
+            </div>
+          )
+        })}
       </div>,
     )
   }
@@ -360,7 +425,7 @@ function Stories({ p, you, open, onSettled }) {
   const all = p.kind === 'tag' ? `/tag-profile/${p.tagId}` : `/profile/${p.username}`
   const list = state.key === key ? state.list : null
   const allLink = (
-    <Link to={all} className={s.allLink}>
+    <Link to={all} state={p.kind === 'tag' ? FROM_TREE : undefined} className={s.allLink}>
       {p.kind === 'tag' ? `Every story with ${p.first}` : you ? 'All your stories' : `All ${possessive(p.first)} stories`} <Icon name="chevron-right" size={16} />
     </Link>
   )
@@ -385,7 +450,8 @@ function Stories({ p, you, open, onSettled }) {
               </span>
             </Link>
           ))}
-          {allLink}
+          {/* a tag's page is "Open {first}'s page" below: one way there, not two */}
+          {p.kind === 'tag' ? null : allLink}
         </>
       ) : (
         // the server lists only the stories you may open: never claim they have none
@@ -406,12 +472,15 @@ function LinkForm({ p, structure, busy, error, onCancel, onLink }) {
   const [word, setWord] = useState('')
   const [more, setMore] = useState(false)
   const person = structure.people.get(who)
+  // the words a tag is most likely to be: a pet's first
+  const common = [...COMMON, 'pet', 'child']
+  const words = more ? TYPE_GROUPS.flatMap((g) => g.words) : p.info?.pet ? ['pet', ...common.filter((w) => w !== 'pet')] : common
   return (
     <form className={s.linkForm} onSubmit={(e) => { e.preventDefault(); if (who && word) onLink(person.userId, word, person.first) }} data-ui="tag-link-form">
       {options.length ? (
         <>
-          <Field label={`${p.first} is the…`}>
-            <select value={who} onChange={(e) => setWho(e.target.value)} className={s.select}>
+          <Field label={`Link ${p.first} to`}>
+            <select value={who} onChange={(e) => setWho(e.target.value)} className={s.select} data-ui="tag-link-who">
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -419,9 +488,12 @@ function LinkForm({ p, structure, busy, error, onCancel, onLink }) {
               ))}
             </select>
           </Field>
-          <div className={s.chips} role="group" aria-label="Word">
-            {(more ? TYPE_GROUPS.flatMap((g) => g.words) : [...COMMON, 'pet', 'child']).map((w) => (
-              <Chip key={w} size="sm" selected={word === w} onClick={() => setWord(word === w ? '' : w)}>
+          <span className={s.sectionHead} id="tag-link-word">
+            {p.first} is {person ? possessive(person.first) : 'their'}…
+          </span>
+          <div className={s.chips} role="group" aria-labelledby="tag-link-word">
+            {words.map((w) => (
+              <Chip key={w} selected={word === w} onClick={() => setWord(word === w ? '' : w)}>
                 {capitalise(w)}
               </Chip>
             ))}

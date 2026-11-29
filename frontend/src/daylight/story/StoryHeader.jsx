@@ -3,9 +3,10 @@
 // reads the same whatever the picture. Only what the detail response returns is shown.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { dateRange, readTime, shortPlace } from '../lib/format.js'
 import { imageSrc, imageSrcSet } from '../lib/data.js'
-import { CATEGORY_WASH } from '../styles/tokens.js'
+import { categoryInfo } from '../feed/query.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
@@ -33,11 +34,14 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
   const audience = audienceWords(event.privacy_level, first, isAuthor)
   const tags = visibleTags(extras?.tags, isAuthor)
   const commentsN = extras?.comments?.length || 0
-  const wash = CATEGORY_WASH[event.category]
+  const cat = categoryInfo(event.category) // the feed's name and colour for it
   const draft = event.is_published === false
   const cover = event.cover_image_url
   const desktop = useDesktop()
   const [opts, setOpts] = useState(false)
+  // people's pages open for members only: a visitor reading a public story sees the names
+  // without a link that would end on a sign-in wall or a "not found"
+  const signedIn = !!(useAuth() || {}).user
   return (
     <header className={s.head} data-ui="story-header" data-preview={preview || undefined}>
       {cover ? (
@@ -56,9 +60,9 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
       <div className={s.text}>
         <p className={s.eyebrow}>
           {event.category ? (
-            <span className={s.cat} data-wash={wash}>
+            <span className={s.cat} data-wash={cat.wash}>
               <span className={s.catDot} aria-hidden="true" />
-              {event.category}
+              {cat.label}
             </span>
           ) : null}
           {draft ? <span className={s.draft}>Draft</span> : null}
@@ -101,7 +105,7 @@ export default function StoryHeader({ event, mode, extras, isAuthor, authorItems
             <span className={cx(s.withLabel, 'a-mono')}>With</span>
             <ul className={s.tagList}>
               {tags.map((t) => {
-                const to = tagLink(t)
+                const to = signedIn ? tagLink(t) : null
                 const inner = (
                   <>
                     <Avatar name={tagName(t)} src={tagFace(t)} size={28} />

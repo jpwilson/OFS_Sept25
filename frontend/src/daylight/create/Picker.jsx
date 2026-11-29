@@ -39,17 +39,17 @@ export function Picker({ onFiles, error, canUseAI }) {
 
       <div className={s.body}>
         <div
-          className={cx(s.drop, over && s.over)}
+          className={cx(s.drop, over && s.over, error && s.hasErr)}
           onDragOver={(e) => { e.preventDefault(); setOver(true) }}
           onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files) }}
           data-ui="photo-drop"
         >
           <span className={s.disc} aria-hidden="true"><Icon name="photos" size={34} /></span>
+          {error ? <p className={s.err} role="alert">{error}</p> : null}
           <Button size="lg" icon="plus" onClick={() => input.current?.click()} data-ui="pick-photos">Choose photos</Button>
           <p className={s.dropHint}>or drop them here</p>
           <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { pick(e.target.files); e.target.value = '' }} data-ui="photo-input" />
-          {error ? <p className={s.err} role="alert">{error}</p> : null}
         </div>
 
         <ol className={s.steps}>

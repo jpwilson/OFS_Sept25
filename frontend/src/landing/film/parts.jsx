@@ -4,7 +4,7 @@
 import { art as getArt } from '../art/manifest.js'
 import { ArtImg, Cutout, Icon, Label, Readout, SHOT_CAPTION, Sticker, cx } from '../ui/index.js'
 import { H, airVars, floorVars, stageVars } from './layout.js'
-import { CHAPTERS, ORDER } from './timeline.js'
+import { CHAPTER_COUNT, ORDER, chapterOf } from './timeline.js'
 import s from './stage.module.css'
 
 /** Which layouts a slot is absent from. t (tablet portrait) follows m unless it is given. */
@@ -166,12 +166,12 @@ export function Copy({ k, slate, title, eyebrow, head, body, as: Tag = 'h2', cla
 
 /** The chapter counter in a scene's top right corner (poster and flow modes; the HUD counter replaces it when pinned). */
 export function Counter({ k }) {
-  const i = CHAPTERS.indexOf(k)
+  const i = chapterOf(k)
   if (i < 0) return null
   return (
     <p className={s.month} aria-hidden="true">
       <b>{String(i + 1).padStart(2, '0')}</b>
-      <span>/ {String(CHAPTERS.length).padStart(2, '0')}</span>
+      <span>/ {String(CHAPTER_COUNT).padStart(2, '0')}</span>
     </p>
   )
 }

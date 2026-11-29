@@ -43,6 +43,39 @@ function SlideInfo({ m, journey }) {
   )
 }
 
+const LB_ENTRY = 'ofsaLightbox'
+
+/**
+ * The phone's Back (the Android button, the iPhone edge swipe) closes the viewer and leaves
+ * the reader on the story. Opening adds one history entry at the same address (carrying the
+ * router's own state, so it is the same page to the router); Back pops it and closes. Closing any
+ * other way (X, swipe down, Esc) takes that entry off again, so the next Back leaves the
+ * story as it always did. A link followed from inside the viewer leaves the entry behind;
+ * opening the viewer there again reuses it.
+ */
+function useBackCloses(open, onClose) {
+  const close = useRef(onClose)
+  close.current = onClose
+  const pending = useRef(0)
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return
+    clearTimeout(pending.current) // re-run straight after a cleanup (StrictMode): keep the entry
+    const h = window.history
+    if (!h.state?.[LB_ENTRY]) h.pushState({ ...(h.state || {}), [LB_ENTRY]: true }, '')
+    const onPop = () => {
+      if (!window.history.state?.[LB_ENTRY]) close.current?.()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      // closed by X or a swipe: our entry is still on top; step back over it
+      pending.current = setTimeout(() => {
+        if (window.history.state?.[LB_ENTRY]) window.history.back()
+      }, 0)
+    }
+  }, [open])
+}
+
 export default function StoryLightbox({ open, index, media, onClose, onIndex, stats, react, canReact, onSignIn, journey, me, canComment, shareToken }) {
   const [talk, setTalk] = useState(null) // media item whose comments are open
   // Phone: the photo across the width with its words right under it, every photo of the story
@@ -54,6 +87,11 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
     if (!open) return
     document.documentElement.classList.add('ofsa-lb')
     return () => document.documentElement.classList.remove('ofsa-lb')
+  }, [open])
+  useBackCloses(open, onClose)
+  // a photo's comments close with the viewer (Back closes both and leaves the reader on the story)
+  useEffect(() => {
+    if (!open) setTalk(null)
   }, [open])
   const slides = media.map((m, i) =>
     m.kind === 'video'
@@ -122,7 +160,9 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
         carousel={{ finite: media.length <= 1, padding: 0, spacing: '8%', imageFit: 'contain' }}
         animation={{ swipe: 260, fade: 200 }}
         controller={{ closeOnBackdropClick: true, closeOnPullDown: true }}
-        zoom={{ maxZoomPixelRatio: 2.5, scrollToZoom: true }}
+        // at most the photo's own pixels (a double tap goes to about 2x, a second one to full
+        // size): past that the served file only gets blurrier
+        zoom={{ maxZoomPixelRatio: 1, zoomInMultiplier: 2, doubleClickMaxStops: 2, scrollToZoom: true }}
         video={{ playsInline: true, controls: true }}
         toolbar={{ buttons: [] }}
         className={cx(s.lb, phone && s.lbPhone)}

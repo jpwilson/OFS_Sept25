@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import api from '../services/api'
@@ -18,6 +18,10 @@ const RELATIONSHIP_OPTIONS = [
 
 function TagProfilePage() {
   const { profileId } = useParams()
+  // opened from the family tree (a tag's sheet there): Back returns to it
+  const location = useLocation()
+  const navigate = useNavigate()
+  const fromTree = location.state?.from === 'family-tree'
   const { user } = useAuth()
   const { showToast } = useToast()
   const [profile, setProfile] = useState(null)
@@ -288,6 +292,15 @@ function TagProfilePage() {
 
   return (
     <div className={styles.container}>
+      {fromTree && (
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginBottom: 8, padding: 0, border: 0, background: 'none', color: 'var(--accent, #2d5a27)', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}
+        >
+          ← Back to your family tree
+        </button>
+      )}
       <div className={styles.header}>
         <div className={styles.avatarSection}>
           {profile.photo_url ? (
@@ -311,10 +324,10 @@ function TagProfilePage() {
             <div className={styles.relationshipsSection}>
               {profile.relationships.map(rel => (
                 <div key={rel.id} className={styles.relationshipItem}>
-                  <Link to={`/profile/${rel.username}`}>
-                    {rel.display_name || rel.username}
-                  </Link>
-                  's {rel.relationship_type}
+                  {/* one flex item, so the chip's gap never opens between the name and 's */}
+                  <span>
+                    <Link to={`/profile/${rel.username}`}>{rel.display_name || rel.username}</Link>'s {rel.relationship_type}
+                  </span>
                   {isOwner && (
                     <button
                       className={styles.removeRelButton}

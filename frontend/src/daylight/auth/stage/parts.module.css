@@ -168,6 +168,13 @@
 .fine a {
   color: var(--a-ink);
   font-weight: 650;
+  /* a 44px tap area around the inline link; inline padding leaves the line as it is */
+  padding: 14px 3px;
+  margin: 0 -3px;
+}
+/* room under the small print, so its last link's tap area is not cut by the line below */
+.fine + .switch {
+  margin-top: 12px;
 }
 .mono {
   margin: 0;

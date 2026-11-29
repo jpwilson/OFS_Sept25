@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import apiService from '../services/api'
@@ -8,9 +8,16 @@ import styles from './Notifications.module.css'
 export default function Notifications() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  // opened from the family tree (its More menu or Requests sheet): the back link returns there
+  const fromTree = useLocation().state?.from === 'family-tree'
   const { showToast } = useToast()
 
-  const [activeTab, setActiveTab] = useState('follows') // 'follows', 'tags', 'relationships'
+  // a link can open a tab: /notifications?tab=tags (the family tree's "Requests about your tags")
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab')
+    return ['follows', 'tags', 'relationships'].includes(tab) ? tab : 'follows'
+  }) // 'follows', 'tags', 'relationships'
   const [loading, setLoading] = useState(true)
 
   // Follow state
@@ -314,8 +321,8 @@ export default function Notifications() {
     <div className={styles.container}>
       <div className={styles.content}>
         <div className={styles.header}>
-          <button className={styles.backButton} onClick={() => navigate(`/profile/${user?.username}`)}>
-            ← Back to Profile
+          <button className={styles.backButton} onClick={() => (fromTree ? navigate(-1) : navigate(`/profile/${user?.username}`))}>
+            {fromTree ? '← Back to your family tree' : '← Back to Profile'}
           </button>
           <h1 className={styles.title}>Notifications</h1>
           <p className={styles.subtitle}>Manage your follow requests, tags, and relationships</p>

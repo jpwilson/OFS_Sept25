@@ -122,8 +122,13 @@ export function Composer({ me, placeholder, onPost, reply, autoFocus, onCancel }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
   const ref = useRef(null)
+  const form = useRef(null)
   useEffect(() => {
-    if (autoFocus) ref.current?.focus({ preventScroll: true })
+    if (!autoFocus) return
+    ref.current?.focus({ preventScroll: true })
+    // a Reply tapped near the bottom: bring the whole box (and its Reply button) up, clear of
+    // the bar fixed along the bottom of the screen (scroll-margin-bottom)
+    form.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [autoFocus])
   useEffect(() => {
     const el = ref.current
@@ -146,7 +151,7 @@ export function Composer({ me, placeholder, onPost, reply, autoFocus, onCancel }
     setBusy(false)
   }
   return (
-    <form className={cx(s.composer, reply && s.composerReply)} onSubmit={submit} data-ui="composer">
+    <form ref={form} className={cx(s.composer, reply && s.composerReply)} onSubmit={submit} data-ui="composer">
       {me && !reply ? <Avatar name={me.full_name || me.username} src={me.avatar_url} size={40} /> : null}
       <div className={s.box}>
         <label className="a-sr" htmlFor={`c-${reply ? 'r' : 'n'}`}>{placeholder}</label>

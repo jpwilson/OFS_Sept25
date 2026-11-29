@@ -43,23 +43,23 @@ Want a story nobody else even knows about? Make it Private, and it stays with yo
 
 ## Common questions
 Q: What is Our Family Socials?
-A: Our Family Socials is a private social network designed for families. It lets you share life events, photos, and stories with your closest family members and friends. A new event goes to the family you have approved, you choose the audience for every one, and there are no ads and nothing ranked.
+A: Our Family Socials is a private social network designed for families. It lets you share life events, photos, and stories with your closest family members and friends. A new story goes to the family you have approved, you choose the audience for every one, and there are no ads and nothing ranked.
 
 Q: Is it really free?
-A: Reading is free forever: the free plan lets you open the events of the people you follow and every Public event, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published events, and Pro or Lifetime make publishing unlimited.
+A: Reading is free forever: the free plan lets you open the stories of the people you follow and every Public story, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published stories, and Pro or Lifetime make publishing unlimited.
 
-Q: Who can see my events?
-A: You choose who can open every event: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private event stays with you alone; every other event shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
+Q: Who can see my stories?
+A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
 
-Q: Can I share an event with someone who doesn't have an account?
-A: Yes. Make a private share link for any event. Anyone you give it to can open that one event without an account, for 1 to 5 days, your choice.
+Q: Can I share a story with someone who doesn't have an account?
+A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
 Read all the answers on the FAQ page.
 
 ## Simple, transparent pricing
 Start for free. Upgrade when you need more.
 Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
 - Free to View - $0/forever. View the events you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published events.
-- Pro - $9/month billed annually ($108/year), or $12/month billed monthly. Create unlimited events, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.
+- Pro - $9/month billed annually ($108/year), or $12/month billed monthly. Create unlimited stories, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.
 - Lifetime - $294 once. Everything in Pro, no recurring fees, all future updates, priority support and early access to features.
 30-day free trial on all accounts. Subscribe within 5 days for an extra month free.
 Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription.
@@ -159,7 +159,7 @@ For the whole family of readers.
 
 ## Pro - $9/month billed annually, or $12/month billed monthly
 For storytellers. Billed annually at $108/year, or monthly at $12/month.
-- Create unlimited events
+- Create unlimited stories
 - Photo and video uploads
 - Journey mapping
 - GPS extraction from photos
@@ -202,13 +202,13 @@ Frequently asked questions about Our Family Socials, a private social network fo
 
 ## Getting Started
 Q: What is Our Family Socials?
-A: Our Family Socials is a private social network designed for families. It lets you share life events, photos, and stories with your closest family members and friends. A new event goes to the family you have approved, you choose the audience for every one, and there are no ads and nothing ranked.
+A: Our Family Socials is a private social network designed for families. It lets you share life events, photos, and stories with your closest family members and friends. A new story goes to the family you have approved, you choose the audience for every one, and there are no ads and nothing ranked.
 
 Q: Who is Our Family Socials for?
 A: It is built for families who want a private place for their memories: parents sharing milestones with grandparents, extended families staying in touch across different countries, and anyone who wants to tell the story of their trips and celebrations to the people who matter, privately.
 
 Q: Is it really free?
-A: Reading is free forever: the free plan lets you open the events of the people you follow and every Public event, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published events, and Pro or Lifetime make publishing unlimited.
+A: Reading is free forever: the free plan lets you open the stories of the people you follow and every Public story, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published stories, and Pro or Lifetime make publishing unlimited.
 
 Q: How much does Pro cost?
 A: Pro is $9 per month when billed annually ($108 per year) or $12 per month billed monthly. There is also a one-time Lifetime plan at $294. Every new account starts with a 30-day free trial of Pro, and no credit card is required to start the trial.
@@ -222,37 +222,37 @@ A: Absolutely. Our Family Socials works beautifully on phones, tablets and compu
 Q: Is there an app?
 A: Yes. Add Our Family Socials to your phone's home screen today, and our iPhone app is on the way.
 
-## Events & Content
-Q: What is an "event"?
-A: An event, which we also call a story, is a page for something that happened - like a vacation, birthday party, graduation or Sunday dinner - with your writing, a gallery of captioned photos, video clips, dates and places. Think of it as the full story of a moment, all in one place.
+## Stories & Content
+Q: What is a story?
+A: A story is a page for something that happened - like a vacation, birthday party, graduation or Sunday dinner - with your writing, a gallery of captioned photos, video clips, dates and places. Think of it as the full story of a moment, all in one place.
 
-Q: How many photos can I add to an event?
-A: On Pro and Lifetime an event holds up to 300 photos, and during the free trial up to 50. iPhone HEIC photos are welcome, and every photo is prepared for fast loading so it looks sharp on any screen, while your original files stay safe on your own device.
+Q: How many photos can I add to a story?
+A: On Pro and Lifetime a story holds up to 300 photos, and during the free trial up to 50. iPhone HEIC photos are welcome, and every photo is prepared for fast loading so it looks sharp on any screen, while your original files stay safe on your own device.
 
-Q: Can I add locations to my events?
-A: Yes. You can add multiple locations to each event, perfect for road trips and multi-destination adventures. We also read the GPS data in your photos to suggest locations, and you can add a place to any photo yourself.
+Q: Can I add locations to my stories?
+A: Yes. You can add multiple locations to each story, perfect for road trips and multi-destination adventures. We also read the GPS data in your photos to suggest locations, and you can add a place to any photo yourself.
 
 Q: Can I add videos as well as photos?
 A: Yes. Add video clips right in the story alongside your photos, on Pro and during the free trial. The built-in trimmer lets you pick the best 60 seconds of each clip.
 
 Q: What's the difference between Published, Drafts, and Trash?
-A: Published events are visible to the audience you chose for them. Drafts are works-in-progress that only you can see. Trash keeps the events you delete, so you can restore one whenever you like, or delete it for good.
+A: Published stories are visible to the audience you chose for them. Drafts are works-in-progress that only you can see. Trash keeps the stories you delete, so you can restore one whenever you like, or delete it for good.
 
-Q: Do drafts count toward my event limit?
-A: No. Only published events count toward the 5 in your trial, so you can keep as many drafts as you like.
+Q: Do drafts count toward my story limit?
+A: No. Only published stories count toward the 5 in your trial, so you can keep as many drafts as you like.
 
-Q: Can AI help me write an event?
+Q: Can AI help me write a story?
 A: Yes. Add your photos or clips, then type or simply say what happened, and AI Create comes back with a title, a story with section headings, a caption for every photo, a category and a place. AI Draft and AI Interview hand you the draft to polish before it goes out, and Quick Publish posts it straight away to your Followers; you can change the audience whenever you edit the story. AI Create is part of Pro and the free trial.
 
 ## Privacy & Sharing
-Q: Who can see my events?
-A: You choose who can open every event: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private event stays with you alone; every other event shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
+Q: Who can see my stories?
+A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
 
-Q: Can I share an event with someone who doesn't have an account?
-A: Yes. Make a private share link for any event. Anyone you give it to can open that one event without an account, for 1 to 5 days, your choice.
+Q: Can I share a story with someone who doesn't have an account?
+A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
 
-Q: Can I make an event public?
-A: Yes. Public is one of the five audience settings, and a public event can be opened by anyone who has the link, with or without an account. Our robots.txt asks search engines and AI crawlers not to index event pages. For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
+Q: Can I make a story public?
+A: Yes. Public is one of the five audience settings, and a public story can be opened by anyone who has the link, with or without an account. Our robots.txt asks search engines and AI crawlers not to index story pages. For anything just for the family, pick Private, Close Family, Followers or a Custom Group.
 
 Q: Is my data safe?
 A: Yes. We take privacy seriously. We never sell your data, never show ads, and never rank what you see. Your photos and stories are yours, and we're just here to help you preserve and share them with family.
@@ -265,27 +265,27 @@ A: Yes. Email us at support@ourfamilysocials.com and we'll delete your account a
 
 ## Following & Relationships
 Q: How do I follow someone?
-A: Search for them by username or find them through your existing connections. Send a follow request, and once they accept, you'll see their events in your feed.
+A: Search for them by username or find them through your existing connections. Send a follow request, and once they accept, you'll see their stories in your feed.
 
 Q: What are verified relationships?
 A: Verified relationships let you formally connect family members (like marking someone as your "sister" or "dad"). Both parties must confirm the relationship. This helps build your family tree and adds context to your connections.
 
 Q: What are tag profiles?
-A: Tag profiles let you tag people who don't have accounts yet - like young children, elderly relatives, or pets. You can create a profile for them and tag them in events. If they later join, they can claim their profile.
+A: Tag profiles let you tag people who don't have accounts yet - like young children, elderly relatives, or pets. You can create a profile for them and tag them in stories. If they later join, they can claim their profile.
 
 ## Maps & Timeline
 Q: How does the map view work?
-A: The map view shows every event with a location on an interactive world map, with nearby pins grouped together. See where your family has traveled and tap a pin to open that event. It's a beautiful way to see your family's adventures.
+A: The map view shows every story with a location on an interactive world map, with nearby pins grouped together. See where your family has traveled and tap a pin to open that story. It's a beautiful way to see your family's adventures.
 
-Q: Can I see events from multiple family members on one map?
-A: Yes. See every event you can open on a single map, or filter by family member to follow one person's journeys.
+Q: Can I see stories from multiple family members on one map?
+A: Yes. See every story you can open on a single map, or filter by family member to follow one person's journeys.
 
 Q: What is the timeline view?
-A: The timeline view shows events organized chronologically, grouped by year. It's a visual history of your family's memories over time.
+A: The timeline view shows stories organized chronologically, grouped by year. It's a visual history of your family's memories over time.
 
 ## Subscription & Billing
 Q: What's included in the free trial?
-A: Every new account gets a 30-day free trial of Pro, including photo and video uploads, journey mapping, GPS extraction, AI Create and Smart Import, with up to 5 published events. When the trial ends you keep a free account for reading, liking and commenting, and Pro or Lifetime picks your storytelling up right where you left off.
+A: Every new account gets a 30-day free trial of Pro, including photo and video uploads, journey mapping, GPS extraction, AI Create and Smart Import, with up to 5 published stories. When the trial ends you keep a free account for reading, liking and commenting, and Pro or Lifetime picks your storytelling up right where you left off.
 
 Q: How do I upgrade to Pro?
 A: Go to Settings > Membership from your profile page. You can choose monthly ($12/mo) or annual ($9/mo billed yearly) billing. We also offer a one-time Lifetime option.
@@ -294,10 +294,10 @@ Q: What payment methods do you accept?
 A: We accept all major credit cards through Stripe, our secure payment partner. Your payment information is never stored on our servers.
 
 Q: Can I cancel anytime?
-A: Yes. Cancel your subscription anytime, with no questions asked. Your events and data stay right where they are, and you can pick up again whenever you like.
+A: Yes. Cancel your subscription anytime, with no questions asked. Your stories and data stay right where they are, and you can pick up again whenever you like.
 
-Q: What happens to my events if I downgrade?
-A: Your events stay exactly as they are, and you can always open them yourself. Sharing them with your family and publishing new ones come with an active subscription, so the moment you resubscribe, everyone can open your stories again.
+Q: What happens to my stories if I downgrade?
+A: Your stories stay exactly as they are, and you can always open them yourself. Sharing them with your family and publishing new ones come with an active subscription, so the moment you resubscribe, everyone can open your stories again.
 -> Start your free trial: https://www.ourfamilysocials.com/login
 -> Contact us: https://www.ourfamilysocials.com/contact
 See also: features, pricing and about Our Family Socials.

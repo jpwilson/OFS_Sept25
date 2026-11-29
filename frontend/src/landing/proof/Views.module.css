@@ -357,6 +357,15 @@
   }
 }
 
+/* A phone under 820px tall shows only the top of the phone: each view is shown scrolled past
+   the app's header and its view switch, to its stories (the same in all four captures). The
+   foot of the screen this leaves empty stays below the fold at these heights. */
+@media (max-width: 760px) and (max-height: 819.98px) {
+  .phone :global([data-part='frame']) img {
+    transform: translateY(-30%);
+  }
+}
+
 /* ================= phone ================= */
 @media (max-width: 760px) {
   .pin {
@@ -403,9 +412,16 @@
     bottom: auto;
     translate: -60% 0;
   }
+  /* Ruth stands on the floor at the phone's edge, clear of its screen, at the height set here:
+     her picture follows the box (Cutout's own rule would size it by its width and let it run on
+     past the floor, across the phone) */
   .reader {
     height: 52%;
     right: -4%;
+  }
+  .deck .reader img {
+    height: 100%;
+    width: auto;
   }
   .deck .cap {
     display: none;

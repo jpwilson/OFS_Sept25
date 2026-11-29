@@ -5,11 +5,13 @@
 //   <NewStoryPage />                                   the route
 //   <NewStoryPage files metaOf onBack backLabel />     Smart Import hands over an album
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useChrome } from '../shell/chrome.js'
 import { useMaker, StoryMaker } from './maker.js'
 import CreateFlow from './CreateFlow.jsx'
 import { Picker, Reading } from './Picker.jsx'
+import { goBackOut } from './useLeaveGuard.js'
 
 function Running({ maker, onLeave, leaveLabel, canUseAI, onEmpty }) {
   const st = useMaker(maker)
@@ -26,6 +28,7 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
   const [maker, setMaker] = useState(null)
   const [error, setError] = useState(null)
   const started = useRef(null)
+  const navigate = useNavigate()
   useChrome({ footer: false })
 
   const begin = (files) => {
@@ -42,9 +45,11 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
   }, [given]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => maker?.destroy(), [maker])
 
+  // Leave goes back where the person came from: the albums for Smart Import, else the page before
   const leave = () => {
     setMaker(null)
     if (onBack) onBack()
+    else goBackOut(navigate)
   }
   if (maker) {
     return (
@@ -52,7 +57,7 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
         maker={maker}
         canUseAI={canUseAI}
         onLeave={leave}
-        leaveLabel={backLabel || 'Start over'}
+        leaveLabel={backLabel || 'Leave'}
         onEmpty={() => { setMaker(null); setError('None of those files are photos. Pick photos from your camera roll or a folder.') }}
       />
     )

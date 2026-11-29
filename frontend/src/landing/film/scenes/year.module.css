@@ -273,7 +273,7 @@
     width: calc(1.3 * var(--u));
   }
   .who {
-    font-size: 9px;
+    font-size: 11px;
     padding: 2px 5px;
   }
   .age {

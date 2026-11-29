@@ -51,12 +51,12 @@ export function tripRuns(albums) {
   return runs
 }
 
-function AlbumCard({ album, idx, photos, place, selected, onToggle, onOpen }) {
+function AlbumCard({ album, idx, photos, place, selected, unsure, onToggle, onOpen }) {
   const cover = photos[album.cover_photo_id]
   const side = album.photo_ids.filter((id) => id !== album.cover_photo_id && photos[id]?.url).slice(0, 3)
   const title = titleFor(album, place)
   return (
-    <article className={cx(s.card, selected && s.on, album.confidence === 'low' && s.low)} data-ui="album-card" data-selected={selected || undefined}>
+    <article className={cx(s.card, selected && s.on, unsure && s.low)} data-ui="album-card" data-selected={selected || undefined}>
       <button type="button" className={s.mosaic} onClick={() => onOpen(idx)} aria-label={`Make a story from ${title}`}>
         <span className={s.coverImg}>{cover?.url ? <img src={cover.url} alt="" loading="lazy" /> : null}</span>
         <span className={s.side}>{side.map((id) => <img key={id} src={photos[id].url} alt="" loading="lazy" />)}</span>
@@ -71,7 +71,7 @@ function AlbumCard({ album, idx, photos, place, selected, onToggle, onOpen }) {
         <p className={cx(s.meta, 'a-mono')}>
           {plural(album.photo_count, 'photo')} · {dateRange(album.start_ts, album.end_ts, { short: true })}{album.days > 1 ? ` · ${album.days} days` : ''}
         </p>
-        {album.confidence === 'low' ? <p className={s.unsure}>Not sure about this one</p> : null}
+        {unsure ? <p className={s.unsure}>Just {plural(album.photo_count, 'photo')}. It may belong with another album.</p> : null}
       </div>
     </article>
   )
@@ -156,6 +156,7 @@ export default function ImportPage() {
   }, [stage, albums])
 
   const runs = useMemo(() => tripRuns(albums), [albums])
+  const inTrip = useMemo(() => new Set(runs.flat()), [runs])
   const toggle = (i) => setSel((x) => (x.includes(i) ? x.filter((k) => k !== i) : [...x, i].sort((a, b) => a - b)))
   /** Set-aside photos (dated, but too few to make an album) that fall inside the chosen span. */
   const strays = (idxs, slackH) => {
@@ -210,13 +211,13 @@ export default function ImportPage() {
           </header>
           {runs.map((run) => {
             const extra = strays(run, TRIP_GAP_H).length
-            const n = run.reduce((k, i) => k + albums[i].photo_count, 0) + extra
+            const n = run.reduce((k, i) => k + albums[i].photo_count, 0)
             return (
               <div key={run.join('-')} className={s.hint} data-ui="trip-hint">
                 <Icon name="route" size={22} />
                 <div>
                   <p className={s.hintT}>{run.length === albums.length ? 'These all look like one trip' : `${run.length} of these look like one trip`}</p>
-                  <p>{plural(n, 'photo')}{extra ? `, with ${extra} set aside from the same days` : ''}. The albums are no more than {TRIP_GAP_H} hours apart and within {TRIP_KM} km of each other.</p>
+                  <p>{plural(n, 'photo')} in {plural(run.length, 'album')}{extra ? `, and ${extra} more set aside from the same days` : ''}. The albums are no more than {TRIP_GAP_H} hours apart and within {TRIP_KM} km of each other.</p>
                 </div>
                 <div className={s.hintActions}>
                   <Button variant="ghost" size="sm" onClick={() => setSel(run)}>Select them</Button>
@@ -227,7 +228,9 @@ export default function ImportPage() {
           })}
           <div className={s.grid}>
             {albums.map((a, i) => (
-              <AlbumCard key={`${a.start_ts}-${i}`} album={a} idx={i} photos={photos} place={places[i]} selected={sel.includes(i)} onToggle={toggle} onOpen={(k) => open([k])} />
+              // "low" is a small album (under five photos): worth a word only where no trip above
+              // already gathers it with its neighbours, and where it has neighbours at all
+              <AlbumCard key={`${a.start_ts}-${i}`} album={a} idx={i} photos={photos} place={places[i]} selected={sel.includes(i)} unsure={a.confidence === 'low' && albums.length > 1 && !inTrip.has(i)} onToggle={toggle} onOpen={(k) => open([k])} />
             ))}
           </div>
           {unsorted.length ? <p className={s.aside}>{plural(unsorted.length, 'photo')} set aside: no date, or too few near the others to make an album. Combining albums brings back the ones from the same days.</p> : null}

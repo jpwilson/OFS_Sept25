@@ -1,19 +1,22 @@
 // Requests to join your family tree (owner: FAMILY). docs/app/FAMILY.md sections 4 and 5.
 // The strip on the page (only when someone has asked) and the sheet with everything:
 // "Nico Russo says you're family · Your brother · You're Nico's sister", Confirm or Not now;
-// and the people you asked, with Withdraw. Notifications keeps them too.
+// and the people you asked, with Withdraw (after a yes in a Dialog). Notifications keeps them
+// too, and holds the requests about your tags (its Tags tab, /notifications?tab=tags).
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button.jsx'
+import { Dialog } from '../ui/Dialog.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
+import { FROM_TREE } from './fromTree.js'
 import { Face } from './Person.jsx'
 import { inSentence, possessive } from './words.js'
 import s from './Requests.module.css'
 
 const firstOf = (name) => String(name || '').trim().split(/\s+/)[0] || 'They'
 
-function IncomingCard({ r, fam, canWrite }) {
+function IncomingCard({ r, fam, canWrite, onJoined }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -26,6 +29,8 @@ function IncomingCard({ r, fam, canWrite }) {
       if (kind === 'yes') {
         await fam.actions.accept(r.id)
         setDone(`${first} joins your tree.`)
+        // the card leaves the list at once, so the page says it where the card was
+        onJoined?.(`${first} is in your tree.`)
       } else {
         await fam.actions.reject(r.id)
       }
@@ -62,8 +67,20 @@ function IncomingCard({ r, fam, canWrite }) {
 function SentCard({ r, fam, canWrite }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirm, setConfirm] = useState(false)
   const name = r.recipient_display_name || r.recipient_username
   const first = firstOf(name)
+  const withdraw = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await fam.actions.withdraw(r.id)
+    } catch (e) {
+      setError(e?.message || 'That did not go through. Try again in a moment.')
+      setBusy(false)
+      setConfirm(false)
+    }
+  }
   return (
     <article className={s.card} data-ui="sent-card">
       <Face name={name} src={r.recipient_avatar_url} size={52} asked className={s.face} />
@@ -73,32 +90,43 @@ function SentCard({ r, fam, canWrite }) {
       </p>
       {canWrite ? (
         <div className={s.buttons}>
-          <Button
-            size="sm"
-            variant="ghost"
-            busy={busy}
-            onClick={async () => {
-              setBusy(true)
-              setError('')
-              try {
-                await fam.actions.withdraw(r.id)
-              } catch (e) {
-                setError(e?.message || 'That did not go through. Try again in a moment.')
-                setBusy(false)
-              }
-            }}
-          >
+          <Button size="sm" variant="ghost" onClick={() => setConfirm(true)} data-ui="sent-withdraw">
             Withdraw
           </Button>
         </div>
       ) : null}
       {error ? <p className={s.err} role="alert">{error}</p> : null}
+      <WithdrawDialog open={confirm} first={first} busy={busy} onKeep={() => setConfirm(false)} onWithdraw={withdraw} />
     </article>
   )
 }
 
+/** "Withdraw your request to Gina?" Keep | Withdraw (also the person sheet's). */
+export function WithdrawDialog({ open, first, busy, error, onKeep, onWithdraw }) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onKeep}
+      title={`Withdraw your request to ${first}?`}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onKeep}>
+            Keep it
+          </Button>
+          <Button variant="danger" busy={busy} onClick={onWithdraw} data-ui="withdraw-confirm">
+            Withdraw
+          </Button>
+        </>
+      }
+    >
+      <p className={s.dialogText}>{first} will not see it any more. You can ask again whenever you like.</p>
+      {error ? <p className={s.err} role="alert">{error}</p> : null}
+    </Dialog>
+  )
+}
+
 /** The strip: shown only when someone has asked you. */
-export function RequestsStrip({ fam, canWrite, onSeeAll }) {
+export function RequestsStrip({ fam, canWrite, onSeeAll, onJoined }) {
   const list = fam.pending
   if (!list.length) return null
   const shown = list.slice(0, 3)
@@ -114,7 +142,7 @@ export function RequestsStrip({ fam, canWrite, onSeeAll }) {
       </div>
       <div className={s.cards}>
         {shown.map((r) => (
-          <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} />
+          <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} onJoined={onJoined} />
         ))}
       </div>
     </section>
@@ -122,15 +150,16 @@ export function RequestsStrip({ fam, canWrite, onSeeAll }) {
 }
 
 /** Everything: requests to you, and the people you asked. */
-export function RequestsSheet({ open, onClose, fam, canWrite }) {
+export function RequestsSheet({ open, onClose, fam, canWrite, onJoined, notice }) {
   return (
     <Sheet open={open} onClose={onClose} title="Requests" wash="lime">
       <div data-ui="requests-sheet">
         <section className={s.group}>
           <h3 className={s.groupHead}>Asking to join · {fam.pending.length}</h3>
+          {notice ? <p className={s.done} role="status">{notice}</p> : null}
           {fam.pending.length ? (
             <div className={s.list}>
-              {fam.pending.map((r) => <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} />)}
+              {fam.pending.map((r) => <IncomingCard key={r.id} r={r} fam={fam} canWrite={canWrite} onJoined={onJoined} />)}
             </div>
           ) : (
             <p className={s.empty}>Nobody is waiting for you to confirm.</p>
@@ -146,7 +175,7 @@ export function RequestsSheet({ open, onClose, fam, canWrite }) {
             <p className={s.empty}>Everyone you asked has answered.</p>
           )}
         </section>
-        <Link to="/notifications" className={s.more}>
+        <Link to="/notifications?tab=tags" state={FROM_TREE} className={s.more} data-ui="tag-requests-link">
           Requests about your tags <Icon name="chevron-right" size={16} />
         </Link>
       </div>

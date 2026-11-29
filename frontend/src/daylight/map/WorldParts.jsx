@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { imageSrc } from '../lib/data.js'
 import { dateRange, plural, shortPlace } from '../lib/format.js'
 import { prefersReducedMotion } from '../lib/capability.js'
-import { CATEGORY_WASH } from '../styles/tokens.js'
+import { categoryInfo } from '../feed/query.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Chip } from '../ui/Chip.jsx'
 import { Icon } from '../ui/Icon.jsx'
@@ -66,8 +66,8 @@ export function WorldFilters({ filters, facets, onChange, compact }) {
           <legend className="a-label">Kind</legend>
           <div className={s.chips}>
             {facets.cats.map((c) => (
-              <Chip key={c.name} size="sm" dot wash={CATEGORY_WASH[c.name] || 'tide'} selected={filters.cat === c.name} onClick={() => onChange('cat', filters.cat === c.name ? null : c.name)}>
-                {c.name}
+              <Chip key={c.name} size="sm" dot wash={categoryInfo(c.name).wash} selected={filters.cat === c.name} onClick={() => onChange('cat', filters.cat === c.name ? null : c.name)}>
+                {categoryInfo(c.name).label}
               </Chip>
             ))}
           </div>
@@ -100,6 +100,20 @@ function Thumb({ event, face }) {
 }
 
 /**
+ * Brings a row into view inside its own list (the phone sheet or the desktop panel) only.
+ * scrollIntoView would also scroll the page itself (overflow: hidden still scrolls) while
+ * the sheet slides up, leaving the whole map view shifted.
+ */
+function showRow(row) {
+  let box = row.parentElement
+  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+  if (!box) return
+  const r = row.getBoundingClientRect(), b = box.getBoundingClientRect()
+  const by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? Math.min(r.bottom - b.bottom, r.top - b.top) : 0
+  if (by) box.scrollBy({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
+/**
  * Every pin is also a row here. The row's main button shows the story on the map; the
  * arrow opens it. Rows for stories with no place are plain links under "Not on the map yet".
  */
@@ -108,7 +122,7 @@ export function StoryRows({ events, unplaced = [], selectedId, hoverId, onSelect
   useEffect(() => {
     if (selectedId == null) return
     const row = ref.current?.querySelector(`[data-story="${selectedId}"]`)
-    row?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    if (row) showRow(row)
   }, [selectedId])
   const face = (e) => faceFor?.(e.author_username, e.author_full_name) || { name: e.author_full_name || e.author_username }
   if (!events.length && !unplaced.length) return empty || null
@@ -199,20 +213,34 @@ export function StoryCarousel({ events, selectedId, onSelect, faceFor }) {
 // ---------------------------------------------------------------- the phone's sheet
 export const SNAPS = ['peek', 'half', 'full']
 const HEAD_H = 96 // the sheet's head is exactly the peek height
-export const sheetHeights = (areaH, peek = 96) => ({ peek, half: Math.max(peek + 120, Math.round(areaH * 0.45)), full: Math.max(peek + 160, Math.round(areaH * 0.92)) })
+const TOP_CLEAR = 68 // the filter pill and Globe or Flat (12px down, 44px tall) stay clear of the full sheet
+const CARD_H = 214 // a whole card at half height: cover, date, a two-line title, the author and Open, clear of the New button
+/**
+ * The sheet's heights in px. Half is at least a whole story card; full stops under the
+ * filter pill. Where a whole card cannot fit under the pill (a phone on its side) there is
+ * no half: half is the peek height and the grip goes from the peek to the list.
+ */
+export const sheetHeights = (areaH, peek = HEAD_H) => {
+  const full = Math.max(peek + 60, areaH - TOP_CLEAR)
+  const half = Math.max(Math.round(areaH * 0.45), peek + CARD_H)
+  return half <= full ? { peek, half, full, snaps: SNAPS } : { peek, half: peek, full, snaps: ['peek', 'full'] }
+}
 
 /**
- * A bottom sheet with three heights (96px peek, 45%, 92% of the map area). Drag the grip
- * or the header; a flick goes one step. The grip is also a button: it steps up, and from
- * full it goes back to peek. onHeight(px) reports the live height while dragging, so the
- * map's own controls ride above it.
+ * A bottom sheet with three heights (96px peek, whole cards, the list under the filter
+ * pill). Drag the grip or the header; a flick goes one step. The grip is also a button: it
+ * steps up, and from full it goes back to peek. onHeight(px) reports the live height while
+ * dragging, so the map's own controls ride above it.
  */
 export function WorldSheet({ snap, onSnap, areaH, onHeight, title, sub, action, children, dragBody }) {
   const el = useRef(null)
   const drag = useRef(null)
   const hs = sheetHeights(areaH)
+  const snaps = hs.snaps
   const h = hs[snap]
   const moved = useRef(false)
+  const at = snaps.indexOf(snap)
+  const nextSnap = at === snaps.length - 1 ? 'peek' : snaps[at + 1]
 
   useLayoutEffect(() => {
     onHeight?.(h, false)
@@ -255,23 +283,23 @@ export function WorldSheet({ snap, onSnap, areaH, onHeight, title, sub, action, 
     drag.current = null
     if (!d.on) return
     const cur = Math.max(hs.peek, Math.min(hs.full, d.h0 + (d.y - e.clientY)))
-    let i = SNAPS.indexOf(snap)
-    if (Math.abs(d.v) > 0.45) i = Math.max(0, Math.min(2, i + (d.v > 0 ? 1 : -1)))
-    else i = SNAPS.map((k) => Math.abs(hs[k] - cur)).reduce((b, v, k, a) => (v < a[b] ? k : b), 0)
-    const next = SNAPS[i]
+    let i = Math.max(0, at)
+    if (Math.abs(d.v) > 0.45) i = Math.max(0, Math.min(snaps.length - 1, i + (d.v > 0 ? 1 : -1)))
+    else i = snaps.map((k) => Math.abs(hs[k] - cur)).reduce((b, v, k, a) => (v < a[b] ? k : b), 0)
+    const next = snaps[i]
     place(hs[next], false)
     if (next !== snap) onSnap(next)
   }
   const step = () => {
     if (moved.current) return
-    onSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek')
+    onSnap(nextSnap)
   }
   const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up }
 
   return (
     <section ref={el} className={s.sheet} style={{ height: hs.full, transform: `translateY(${hs.full - h}px)` }} data-ui="world-sheet" data-snap={snap} aria-label="Stories on the map">
       <div className={s.sheetHead} {...handlers}>
-        <button type="button" className={s.grip} onClick={step} aria-expanded={snap !== 'peek'} aria-label={snap === 'peek' ? 'Show the story cards' : snap === 'half' ? 'Show the whole list' : 'Lower the list'}>
+        <button type="button" className={s.grip} onClick={step} aria-expanded={snap !== 'peek'} aria-label={nextSnap === 'half' ? 'Show the story cards' : nextSnap === 'full' ? 'Show the whole list' : 'Lower the list'}>
           <span aria-hidden="true" />
         </button>
         <div className={s.sheetTitle}>

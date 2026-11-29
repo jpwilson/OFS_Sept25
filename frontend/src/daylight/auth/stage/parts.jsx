@@ -1,6 +1,6 @@
 // The pieces inside the door (owner: AUTH): the provider list, the divider, the password
 // box with a real show button, notices and the quiet links. AUTH.md decision 5.
-import { forwardRef, useState } from 'react'
+import { forwardRef, useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Spinner } from '../../ui/Spinner.jsx'
 import { Icon } from '../../ui/Icon.jsx'
@@ -55,10 +55,30 @@ export function Divider({ children = 'or use your email' }) {
 /** For use inside <Field>: Field hands it id, aria-* and the control class; they go on the input. */
 export const PasswordBox = forwardRef(function PasswordBox({ className, ...props }, ref) {
   const [shown, setShown] = useState(false)
+  const input = useRef(null)
+  const typing = useRef(false) // the field had the cursor when Show was pressed
+  const setRef = useCallback(
+    (el) => {
+      input.current = el
+      if (typeof ref === 'function') ref(el)
+      else if (ref) ref.current = el
+    },
+    [ref],
+  )
+  // Show and Hide leave the cursor in the field, so a phone keeps its keyboard up
+  const press = (e) => {
+    typing.current = document.activeElement === input.current
+    if (typing.current) e.preventDefault()
+  }
+  const toggle = () => {
+    setShown((v) => !v)
+    if (typing.current && document.activeElement !== input.current) input.current?.focus()
+    typing.current = false
+  }
   return (
     <div className={s.pwBox}>
-      <input ref={ref} {...props} type={shown ? 'text' : 'password'} className={cx(className, s.pwInput)} spellCheck={false} autoCapitalize="off" />
-      <button type="button" className={s.show} onClick={() => setShown((v) => !v)} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} aria-controls={props.id}>
+      <input ref={setRef} {...props} type={shown ? 'text' : 'password'} className={cx(className, s.pwInput)} spellCheck={false} autoCapitalize="off" />
+      <button type="button" className={s.show} onPointerDown={press} onMouseDown={press} onClick={toggle} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} aria-controls={props.id}>
         <Icon name={shown ? 'eye-off' : 'eye'} size={20} />
         <span className={s.showText}>{shown ? 'Hide' : 'Show'}</span>
       </button>

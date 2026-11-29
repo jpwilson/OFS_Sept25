@@ -160,6 +160,7 @@
 .stop {
   --disc: 30px;
   position: absolute;
+  z-index: 1; /* above the photo dots, whose hit areas are wider than they look */
   top: 0;
   left: 0;
   width: var(--disc);
@@ -239,9 +240,14 @@
     transform: scale(1.36);
   }
 }
-/* a photo point with no name: a small dot in the day's colour */
+/* a photo point with no name: a small dot in the day's colour, with a 44px hit area under
+   the named stops (a stop beside it still takes its own taps) */
 .dot {
   --disc: 14px;
+  z-index: 0;
+}
+.dot::before {
+  inset: -15px;
 }
 .dot .disc {
   background: var(--day, var(--a-azure));

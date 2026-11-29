@@ -122,8 +122,8 @@ export const HOME_SHARED_BLOCKS = [
       faq: [
         flatFaqs.find((f) => f.q === 'What is Our Family Socials?'),
         flatFaqs.find((f) => f.q === 'Is it really free?'),
-        flatFaqs.find((f) => f.q === 'Who can see my events?'),
-        flatFaqs.find((f) => f.q === 'Can I share an event with someone who doesn\'t have an account?')
+        flatFaqs.find((f) => f.q === 'Who can see my stories?'),
+        flatFaqs.find((f) => f.q === 'Can I share a story with someone who doesn\'t have an account?')
       ]
     },
     { p: 'Read all the answers on the [FAQ page](/faq).' },
@@ -159,7 +159,7 @@ const home = {
     {
       ul: [
         '**Free to View - $0/forever.** View the events you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published events.',
-        '**Pro - $9/month billed annually ($108/year), or $12/month billed monthly.** Create unlimited events, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.',
+        '**Pro - $9/month billed annually ($108/year), or $12/month billed monthly.** Create unlimited stories, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.',
         '**Lifetime - $294 once.** Everything in Pro, no recurring fees, all future updates, priority support and early access to features.'
       ]
     },
@@ -298,7 +298,7 @@ const pricing = {
     { p: 'For storytellers. Billed annually at $108/year, or monthly at $12/month.' },
     {
       ul: [
-        '**Create unlimited events**',
+        '**Create unlimited stories**',
         'Photo and video uploads',
         'Journey mapping',
         'GPS extraction from photos',

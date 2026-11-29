@@ -304,14 +304,6 @@
   margin: 0;
 }
 
-.troubleshootNote {
-  color: #888;
-  font-size: 12px;
-  margin: 0 0 24px 0;
-  font-style: italic;
-  text-align: center;
-}
-
 .primaryButton {
   padding: 14px 32px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

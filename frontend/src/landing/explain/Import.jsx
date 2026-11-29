@@ -21,45 +21,69 @@ const DATA = {
 const HOLD = (i) => (i + 0.6) / STATES
 const fill = (t, n) => t.replace('{n}', String(n))
 
-/** A canvas that sizes itself to its box. fixed: draw one state and stop. */
+/**
+ * A canvas that sizes itself to its box. fixed: draw one state and stop. The scene (and the
+ * sample photos it loads) starts only when the box comes within a screen and a half of view: the
+ * section is far down the page, and a phone should not fetch its photos with the first screen.
+ */
 function useScene(boxRef, canvasRef, fixed) {
   const scene = useRef(null)
   useEffect(() => {
     const box = boxRef.current
     const canvas = canvasRef.current
     if (!box || !canvas) return
-    const sc = new ImportScene(canvas, DATA)
-    scene.current = sc
-    if (fixed != null) sc.set(HOLD(fixed))
-    const fit = () => {
-      const r = box.getBoundingClientRect()
-      sc.resize(Math.max(1, r.width), Math.max(1, r.height))
-      sc.draw()
+    let stop = null
+    const start = () => {
+      const sc = new ImportScene(canvas, DATA)
+      scene.current = sc
+      if (fixed != null) sc.set(HOLD(fixed))
+      const fit = () => {
+        const r = box.getBoundingClientRect()
+        sc.resize(Math.max(1, r.width), Math.max(1, r.height))
+        sc.draw()
+      }
+      fit()
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
+      if (ro) ro.observe(box)
+      // images arrive after the first draw; repaint while any are still loading
+      let raf = 0
+      let tries = 0
+      const poll = () => {
+        sc.draw()
+        if (++tries < 240) raf = requestAnimationFrame(poll)
+      }
+      if (fixed != null) raf = requestAnimationFrame(poll)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ((sc.dirty = true), sc.draw()))
+      return () => {
+        if (ro) ro.disconnect()
+        cancelAnimationFrame(raf)
+        scene.current = null
+      }
     }
-    fit()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
-    if (ro) ro.observe(box)
-    // images arrive after the first draw; repaint while any are still loading
-    let raf = 0
-    let tries = 0
-    const poll = () => {
-      sc.draw()
-      if (++tries < 240) raf = requestAnimationFrame(poll)
+    if (typeof IntersectionObserver === 'undefined') {
+      stop = start()
+      return () => stop()
     }
-    if (fixed != null) raf = requestAnimationFrame(poll)
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ((sc.dirty = true), sc.draw()))
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (stop || !entries.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        stop = start()
+      },
+      { rootMargin: '150% 0px' },
+    )
+    io.observe(box)
     return () => {
-      if (ro) ro.disconnect()
-      cancelAnimationFrame(raf)
-      scene.current = null
+      io.disconnect()
+      if (stop) stop()
     }
   }, [boxRef, canvasRef, fixed])
   return scene
 }
 
-function RuleCard({ st, i }) {
+function RuleCard({ st, i, cur }) {
   return (
-    <div className={s.card}>
+    <div className={s.card} data-cur={cur ? '' : undefined}>
       <div className={s.cardTop}>
         <span className="l-mono">
           {two(i + 1)} / {two(STATES)}
@@ -180,13 +204,17 @@ function Pinned() {
         if (k === cur) c.setAttribute('aria-current', 'step')
         else c.removeAttribute('aria-current')
       })
+      // the current card alone sizes the card slot on a phone (Import.module.css)
+      if (cards.current) [...cards.current.children].forEach((c, k) => c.toggleAttribute('data-cur', k === cur))
     }
     const list = cards.current ? cards.current.children : []
     for (let i = 0; i < list.length; i++) {
       const a = i / STATES
       const b = (i + 1) / STATES
-      const vin = i === 0 ? 1 : smoothstep(win(p, a - 0.012, a + 0.012))
-      const vout = i === STATES - 1 ? 1 : 1 - smoothstep(win(p, b - 0.012, b + 0.012))
+      // one card at a time: the old one is gone by the boundary, the new one arrives after it,
+      // so stopping mid-swap never leaves two cards' words on top of each other
+      const vin = i === 0 ? 1 : smoothstep(win(p, a, a + 0.012))
+      const vout = i === STATES - 1 ? 1 : 1 - smoothstep(win(p, b - 0.012, b))
       const v = clamp(Math.min(vin, vout))
       const k = list[i]
       k.style.opacity = String(v)
@@ -233,7 +261,7 @@ function Pinned() {
           </ol>
           <div ref={cards} className={s.cards}>
             {I.states.map((st, i) => (
-              <RuleCard key={st.key} st={st} i={i} />
+              <RuleCard key={st.key} st={st} i={i} cur={i === 0} />
             ))}
           </div>
         </div>

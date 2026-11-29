@@ -1,9 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useToast } from '../components/Toast'
+import { useSeoHead, pageDescriptor } from '../content/useSeoHead.js'
 import styles from './Contact.module.css'
 
+const CONTACT_PAGE = pageDescriptor({
+  path: '/contact',
+  title: 'Contact Us - Our Family Socials',
+  description: 'Questions, ideas or feedback about Our Family Socials? Send us a message and we will get back to you.'
+})
+
 function Contact() {
+  useSeoHead(CONTACT_PAGE)
   const { showToast } = useToast()
   const [formData, setFormData] = useState({
     name: '',

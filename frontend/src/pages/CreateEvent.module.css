@@ -609,4 +609,30 @@
   .title {
     font-size: 28px;
   }
+
+  /* Phone: Cancel and Save as Draft share a row, Publish takes the full row under them,
+     so every label stays on one line and nothing runs off the right edge. */
+  .actions {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .cancelButton,
+  .draftButton,
+  .submitButton {
+    flex: 1 1 0;
+    min-height: 48px;
+    padding: 12px 16px;
+    white-space: nowrap;
+  }
+
+  .submitButton {
+    flex-basis: 100%;
+  }
+
+  .shortTitleToggle {
+    min-height: 44px;
+    margin-top: 0;
+    padding: 0 8px 0 0;
+  }
 }

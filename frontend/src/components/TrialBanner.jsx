@@ -62,7 +62,7 @@ export default function TrialBanner() {
       <div className={`${styles.banner} ${styles.expired}`}>
         <div className={styles.content}>
           <span className={styles.message}>
-            Your free trial has ended. Subscribe now to continue creating and viewing events.
+            Your free trial has ended. Choose a plan to keep writing stories.
           </span>
           <button
             className={styles.upgradeButton}

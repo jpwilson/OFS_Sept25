@@ -388,10 +388,6 @@ function ShareEventModal({ isOpen, onClose, event, isManageMode = false }) {
           ) : (
             // Invite Tab Content
             <>
-              <p className={styles.description}>
-                Invite someone who isn't on Our Family Socials yet. They'll receive an email to sign up and will automatically follow you.
-              </p>
-
               <InviteViewerForm
                 onInviteSent={() => {
                   showToast('Invitation sent!', 'success')

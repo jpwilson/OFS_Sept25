@@ -35,6 +35,17 @@
   }
 }
 
+/* The first paint with script on, on a screen where the film is about to pin (the same test as
+   Film.jsx canPin): the scenes after the hero keep their pictures back. Drawn first as a column of
+   posters, they would set off the download of every picture within the browser's lazy distance,
+   which the engine then cuts off to give back one scene ahead of the scroll (engine.js holdBack).
+   Hidden, a lazy picture is not fetched; once the film pins the engine hands each scene's out. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 650px), (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 700px) {
+  :global(html[data-boot='landing']) .film[data-mode='poster']:not([data-settled]) :global([data-scene]:not([data-scene='hero'])) img {
+    display: none;
+  }
+}
+
 /* the film's own unit, kept for the parts a refitted scene must not shrink (its copy) */
 .film {
   --u0: var(--u);
@@ -408,9 +419,12 @@
   text-align: center;
 }
 @media (max-aspect-ratio: 9/10) and (max-width: 699.98px) {
+  /* readable on a phone: a word to a line, centred under the phone and wider than it if need be */
   .phone > figcaption {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.04em;
+    width: min-content;
+    justify-self: center;
   }
   .phoneBody {
     box-shadow: 3px 3px 0 var(--l-white);
@@ -751,8 +765,11 @@
     width: auto;
     gap: 8px;
   }
+  /* the chapter counter sits at the right end of this row: the slate and eyebrow keep clear of
+     it, the eyebrow moving under the slate when the two do not fit beside it */
   .copyTop {
-    max-width: 100%;
+    --counter-room: 70px;
+    max-width: calc(100% - var(--counter-room));
     gap: 6px 10px;
   }
   .photo > figcaption {
@@ -777,18 +794,18 @@
   }
   .slate,
   .eyebrow {
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
     white-space: nowrap;
   }
   .month,
   .counter {
     right: 18px;
     top: calc(var(--l-nav-h) + 9px);
-    font-size: 9.5px;
+    font-size: 11px;
   }
   .counter > b {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dock {
     left: 14px;
@@ -829,16 +846,16 @@
     gap: 7px;
   }
   .audLabel {
-    font-size: 8.5px;
-    letter-spacing: 0.06em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .audName {
     font-size: 14px;
     gap: 6px;
   }
   .audName > i {
-    font-size: 8.5px;
-    letter-spacing: 0.05em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .fact {
     flex: 0 1 auto;
@@ -851,8 +868,13 @@
     flex: 1 1 auto;
   }
   .fact [data-part='label'] {
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  /* the small name tags (places, people, captions) read at 11px on a phone */
+  .tag {
+    font-size: 11px;
+    letter-spacing: 0.06em;
   }
   .fact [data-part='value'] {
     font-size: 21px;
@@ -875,11 +897,12 @@
     gap: 2px;
     padding: 5px;
   }
+  /* as large as six chips allow on a 360px phone */
   .chip {
-    min-width: 56px;
+    min-width: 54px;
     padding: 3px 5px 4px;
-    font-size: 8.5px;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    letter-spacing: 0.04em;
     white-space: nowrap;
   }
   .chipDot {
@@ -895,6 +918,15 @@
   }
   .film:not([data-mode='pinned']) .br {
     bottom: 100px;
+  }
+}
+/* a narrow phone: a readout's label can take two lines, so the audience chip stands a line higher */
+@media (max-aspect-ratio: 9/10) and (max-width: 379.98px) {
+  .br {
+    bottom: 172px;
+  }
+  .film:not([data-mode='pinned']) .br {
+    bottom: 114px;
   }
 }
 

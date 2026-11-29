@@ -55,7 +55,7 @@ export default function TreeView({ structure, onOpen, onAdd, onTray, hold = null
   const size = sizeFor(width || 390)
   const g = useMemo(() => layout(structure, { size }), [structure, size])
   const stroke = STROKE[size]
-  const pz = usePanZoom({ geometry: g, wrapRef, ready: width > 0 })
+  const pz = usePanZoom({ geometry: g, ready: width > 0, fresh })
 
   // is there more of the tree to either side?
   const [edges, setEdges] = useState({ left: false, right: false })
@@ -176,7 +176,25 @@ export default function TreeView({ structure, onOpen, onAdd, onTray, hold = null
       style={{ '--beat': `${BEAT}ms`, '--under': stroke.under, '--ink-w': stroke.ink, '--name': `${g.metrics.name}px`, '--word': `${g.metrics.label}px` }}
     >
       <div className={s.controls} data-ui="tree-controls">
-        <div className={s.controlsInner} role="toolbar" aria-label="Move around the tree">
+        {edges.left || edges.right ? (
+          // more of the family to the side: say so plainly, and take you there
+          // (both ways on a narrow phone: the two arrows alone, so the zoom controls keep their place)
+          <div className={cx(s.controlsInner, s.moreSide, edges.left && edges.right && s.both)} data-ui="tree-more-side">
+            {edges.left ? (
+              <button type="button" className={s.ctl} onClick={() => pz.pan(-1)} aria-label="More of your family to the left" title="More to the left">
+                <Icon name="chevron-left" size={20} />
+                {edges.right ? null : <span>More</span>}
+              </button>
+            ) : null}
+            {edges.right ? (
+              <button type="button" className={s.ctl} onClick={() => pz.pan(1)} aria-label="More of your family to the right" title="More to the right">
+                <span className={s.moreLabel}>More</span>
+                <Icon name="chevron-right" size={20} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={cx(s.controlsInner, s.zoom)} role="toolbar" aria-label="Move around the tree">
           <button type="button" className={s.ctl} onClick={pz.zoomOut} disabled={!pz.canOut} aria-label="Zoom out" title="Zoom out">
             <Icon name="minus" size={20} />
           </button>

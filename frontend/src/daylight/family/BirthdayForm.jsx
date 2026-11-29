@@ -2,10 +2,11 @@
 // sheet: the new look has no settings page yet, so this is where a member sets it.
 // docs/app/FAMILY-NOTES.md "Page". PUT /users/me/family-details; then useAuth().updateUser, so
 // the tree puts you among your brothers and sisters by age at once. Never public: the choice is
-// your family or only you. Remove sends nulls.
+// your family or only you. Remove sends nulls, after a yes in a Dialog.
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Button } from '../ui/Button.jsx'
+import { Dialog } from '../ui/Dialog.jsx'
 import { Field } from '../ui/Field.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { todayYmd } from './dates.js'
@@ -27,6 +28,7 @@ export default function BirthdayForm({ fam, onDone, onCancel }) {
   const [busy, setBusy] = useState(null) // 'save' | 'remove'
   const [error, setError] = useState('')
   const [dateError, setDateError] = useState('')
+  const [confirm, setConfirm] = useState(false)
   const had = !!(user?.birth_date || user?.birthplace)
 
   const save = async (fields, which, message) => {
@@ -40,6 +42,7 @@ export default function BirthdayForm({ fam, onDone, onCancel }) {
     } catch (e) {
       setError(refusal(e))
       setBusy(null)
+      setConfirm(false)
     }
   }
   const submit = (e) => {
@@ -77,10 +80,27 @@ export default function BirthdayForm({ fam, onDone, onCancel }) {
         </Button>
       </div>
       {had ? (
-        <Button variant="quiet" busy={busy === 'remove'} disabled={!!busy} onClick={() => save({ birth_date: null, birthplace: null }, 'remove', 'Your birthday is removed.')} data-ui="birthday-remove">
+        <Button variant="quiet" disabled={!!busy} onClick={() => setConfirm(true)} data-ui="birthday-remove">
           Remove your birthday
         </Button>
       ) : null}
+      <Dialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="Remove your birthday?"
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(false)}>
+              Keep
+            </Button>
+            <Button variant="danger" busy={busy === 'remove'} onClick={() => save({ birth_date: null, birthplace: null }, 'remove', 'Your birthday is removed.')} data-ui="birthday-remove-confirm">
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p className={sh.done}>Your birthday and birthplace leave your family tree. You can add them again whenever you like.</p>
+      </Dialog>
     </form>
   )
 }

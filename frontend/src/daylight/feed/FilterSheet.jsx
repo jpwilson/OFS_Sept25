@@ -142,6 +142,10 @@ export default function FilterSheet({ open, onClose, q, set, events, people, res
   const cats = categoriesIn(events, q.cats)
   const shownCats = cats.length ? [...cats, ...CATEGORIES.filter((c) => !cats.some((x) => x.value === c.value)).map((c) => categoryInfo(c.value))] : CATEGORIES.map((c) => categoryInfo(c.value))
   const toggle = (key, v) => set({ [key]: q[key].includes(v) ? q[key].filter((x) => x !== v) : [...q[key], v] })
+  // Whose stories is everyone, the people you follow, yours, or the people chosen below: picking
+  // people takes the switch to them (named as its own choice), picking a switch clears them
+  const pickPerson = (u) => set({ people: q.people.includes(u) ? q.people.filter((x) => x !== u) : [...q.people, u], who: 'all' })
+  const chosen = q.people.length === 1 ? (q.people[0] === meName ? 'You' : (faceFor(q.people[0])?.name || q.people[0]).split(' ')[0]) : plural(q.people.length, 'person', 'people')
   const n = activeCount(q)
 
   return (
@@ -202,12 +206,13 @@ export default function FilterSheet({ open, onClose, q, set, events, people, res
             label="Whose stories"
             full
             size="sm"
-            value={q.who}
-            onChange={(v) => set({ who: v })}
+            value={q.people.length ? 'people' : q.who}
+            onChange={(v) => v !== 'people' && set({ who: v, people: [] })}
             options={[
               { value: 'all', label: 'Everyone' },
               { value: 'following', label: 'Following' },
               { value: 'mine', label: 'Mine' },
+              ...(q.people.length ? [{ value: 'people', label: chosen }] : []),
             ]}
           />
           <ul className={s.faces} aria-label="Only stories by">
@@ -215,7 +220,7 @@ export default function FilterSheet({ open, onClose, q, set, events, people, res
               const on = q.people.includes(p.username)
               return (
                 <li key={p.username}>
-                  <button type="button" className={cx(s.face, on && s.faceOn)} aria-pressed={on} onClick={() => toggle('people', p.username)}>
+                  <button type="button" className={cx(s.face, on && s.faceOn)} aria-pressed={on} onClick={() => pickPerson(p.username)}>
                     <span className={s.faceImg}>
                       <Avatar name={p.name} src={p.avatarUrl} size={48} />
                       {on ? (

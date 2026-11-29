@@ -8,17 +8,29 @@
   background: var(--a-paper);
 }
 
-/* ---- the control group: on the frame's top edge, then held on screen while the tree scrolls by */
+/* ---- the control group: on the frame's top edge, above the first row, so it never covers a
+   face (it scrolls away with the frame's top; Find me brings you back). "More" on the left of
+   the edge when part of the family is to one side. */
 .controls {
-  position: sticky;
-  top: calc(var(--a-bar-h) + var(--a-safe-top) + 30px);
+  position: relative;
   z-index: 6;
   height: 0;
   display: flex;
   align-items: flex-start;
-  justify-content: flex-end;
-  padding-right: 14px;
+  gap: 8px;
+  padding-inline: 14px;
   pointer-events: none;
+}
+.zoom {
+  margin-left: auto;
+}
+.moreSide .ctl {
+  padding: 0 10px;
+}
+@media (max-width: 389px) {
+  .both .moreLabel {
+    display: none;
+  }
 }
 .controlsInner {
   pointer-events: auto;

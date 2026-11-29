@@ -104,6 +104,8 @@
 }
 .in:not([data-state='3']):not([data-state='4']) .legend {
   opacity: 0;
+  /* hidden, it must not take the taps meant for the shuffle button it overlaps on a phone */
+  pointer-events: none;
 }
 .legend span {
   display: inline-flex;
@@ -471,6 +473,17 @@
   }
   .side {
     gap: 8px;
+  }
+  /* the card slot takes the current card's height, not the tallest card's, so the photo
+     box keeps room for the pile on a phone */
+  .cards > .card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  .cards > .card[data-cur] {
+    position: relative;
   }
   .chips {
     flex-wrap: nowrap;

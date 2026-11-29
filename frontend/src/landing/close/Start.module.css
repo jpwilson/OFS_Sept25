@@ -84,8 +84,15 @@
   color: var(--l-mute);
 }
 .login a {
+  position: relative;
   color: var(--l-ink);
   font-weight: 600;
+}
+/* the link looks the same; its tap area is a full 44px tall */
+.login a::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
 }
 
 /* iPad landscape: the card takes a little more of the row */

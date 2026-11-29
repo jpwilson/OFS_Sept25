@@ -88,23 +88,9 @@ export default defineConfig({
             type: 'image/png',
             purpose: 'maskable'
           }
-        ],
-        screenshots: [
-          {
-            src: '/icons/icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            form_factor: 'wide',
-            label: 'Our Family Socials'
-          },
-          {
-            src: '/icons/icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            form_factor: 'narrow',
-            label: 'Our Family Socials'
-          }
         ]
+        // no screenshots: the install sheet shows the icon and name, not the logo again as a
+        // screenshot (add real app screenshots here when there are some)
       },
       workbox: {
         // The public marketing pages are prerendered to real HTML files
