@@ -23,6 +23,20 @@
 // sweep(page, opts) scrolls the page (or, with a modal open, the modal's scroller) from top to
 // bottom in half-screen steps, then every scroller still on the screen to its end, and collects
 // detectOverlap() at every step.
+//
+// --contrast (on the command line of the script that imports this, e.g. check-overlap.mjs; put
+// it last or give it a value: --contrast on) also collects detectContrast() at every step of
+// the sweep (not for noSweep scenes or a replay):
+//   contrast  visible text whose colour, against what is really painted under it (the
+//             alpha-composited backgrounds found with elementsFromPoint), is below 4.5:1, or 3:1
+//             for large text (24px, or 18.66px bold). Text over a photo, a gradient or a canvas
+//             is counted as "on image" for a person to look at, not judged. Disabled controls
+//             and map labels are left out.
+//   island    with the page in dark (html[data-ofsa-scheme='dark']): an element covering at least
+//             2% of the screen, not a photo, video, canvas or map, filled with a light neutral
+//             colour (luminance above 0.6, little colour): a part still drawn for light. The
+//             washes are colours, not islands, and a solid control (light in dark on purpose)
+//             is not one either.
 
 /* eslint-disable no-undef */
 export function detectOverlap() {
@@ -398,6 +412,153 @@ export function detectOverlap() {
 }
 /* eslint-enable no-undef */
 
+export const CONTRAST = (() => {
+  const i = typeof process === 'undefined' ? -1 : process.argv.indexOf('--contrast')
+  return i >= 0 && process.argv[i + 1] !== 'off'
+})()
+
+/* eslint-disable no-undef */
+export function detectContrast() {
+  const VW = innerWidth
+  const VH = innerHeight
+  const dark = document.documentElement.getAttribute('data-ofsa-scheme') === 'dark'
+  const parse = (c) => {
+    if (!c || c === 'transparent') return [0, 0, 0, 0]
+    let m = /^rgba?\(([^)]+)\)$/.exec(c)
+    if (m) {
+      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat)
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]
+    }
+    m = /^color\(srgb ([^)]+)\)$/.exec(c)
+    if (m) {
+      const [rgb, a] = m[1].split('/')
+      const p = rgb.trim().split(/\s+/).map((v) => parseFloat(v) * 255)
+      return [p[0], p[1], p[2], a == null ? 1 : parseFloat(a)]
+    }
+    return null
+  }
+  const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1)
+  const lum = (c) => {
+    const [r, g, b] = c.slice(0, 3).map((v) => {
+      v /= 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+  const hex = (c) => `#${c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
+  const styles = new Map()
+  const cs = (e) => {
+    let s = styles.get(e)
+    if (!s) styles.set(e, (s = getComputedStyle(e)))
+    return s
+  }
+  const opacityOf = (el) => {
+    let o = 1
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const s = cs(e)
+      if (s.display === 'none' || s.visibility !== 'visible' || e.getAttribute('aria-hidden') === 'true' || e.inert) return 0
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' || s.clipPath === 'inset(50%)') return 0
+      o *= +s.opacity
+    }
+    return o
+  }
+  const SKIP = 'script,style,noscript,template,svg,.maplibregl-map,.maplibregl-marker,:disabled,[aria-disabled="true"]'
+  const MEDIA = 'img,video,canvas,picture,iframe,svg image,.maplibregl-map'
+  const CONTROLS = 'a[href],button,input,select,textarea,[role="button"],[role="radio"],[role="tab"],[role="switch"],[role="menuitem"],[role="option"]'
+  const modals = [...document.querySelectorAll('[aria-modal="true"], .yarl__portal_open, dialog[open]')].filter((m) => opacityOf(m) > 0.2)
+  const scope = modals[modals.length - 1] || document.body
+  const desc = (el, text) => {
+    const parts = []
+    for (let e = el; e && e !== document.body && parts.length < 2; e = e.parentElement) if (e.dataset?.ui) parts.unshift(e.dataset.ui)
+    const cls = typeof el.className === 'string' && el.className ? `.${el.className.split(/\s+/)[0].replace(/^_?([A-Za-z]+)_.*$/, '$1')}` : ''
+    return `${parts.length ? `[${parts.join('>')}] ` : ''}${el.tagName.toLowerCase()}${cls}${text ? ` "${text}"` : ''}`
+  }
+  const rectOf = (b) => ({ x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) })
+  // what is painted under a point, below `el`: composite the backgrounds top down until opaque
+  const under = (el, x, y) => {
+    const stack = document.elementsFromPoint(x, y)
+    // the text's own element must be hit there: if not, it is clipped away or under something
+    let i = stack.indexOf(el)
+    if (i < 0) return { covered: true }
+    // something opaque painted over the text (a sticky header it has scrolled under): not seen
+    for (let k = 0; k < i; k++) {
+      const c = parse(cs(stack[k]).backgroundColor)
+      if (stack[k].matches(MEDIA) || (c && c[3] >= 0.5) || cs(stack[k]).backgroundImage !== 'none') return { covered: true }
+    }
+    const layers = []
+    for (; i < stack.length; i++) {
+      const e = stack[i]
+      if (e.matches(MEDIA)) return { image: true }
+      const s = cs(e)
+      if (s.backgroundImage && s.backgroundImage !== 'none') return { image: true }
+      const c = parse(s.backgroundColor)
+      if (!c) return { image: true }
+      if (c[3] > 0) layers.push(c)
+      if (c[3] >= 0.999) break
+    }
+    let bg = [255, 255, 255, 1]
+    for (let j = layers.length - 1; j >= 0; j--) bg = over(layers[j], bg)
+    return { bg }
+  }
+  const out = []
+  const seen = new Set()
+  // elementsFromPoint skips pointer-events: none, which a sliding indicator or a decorative
+  // fill often has: let every element be hit while looking
+  const hitAll = document.createElement('style')
+  hitAll.textContent = '*,*::before,*::after{pointer-events:auto!important}'
+  document.head.appendChild(hitAll)
+  const tw = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
+  while (tw.nextNode()) {
+    const t = tw.currentNode
+    const text = t.textContent.replace(/\s+/g, ' ').trim()
+    const el = t.parentElement
+    if (!text || !el || seen.has(el) || el.closest(SKIP)) continue
+    seen.add(el)
+    const range = document.createRange()
+    range.selectNodeContents(t)
+    const b = range.getBoundingClientRect()
+    if (b.width < 2 || b.height < 4 || b.bottom < 0 || b.top > VH || b.right < 0 || b.left > VW) continue
+    const o = opacityOf(el)
+    if (o < 0.2) continue
+    const s = cs(el)
+    const fg = parse(s.color)
+    if (!fg) continue
+    fg[3] *= o
+    const x = Math.min(VW - 1, Math.max(0, b.left + Math.min(b.width / 2, 12)))
+    const y = Math.min(VH - 1, Math.max(0, b.top + b.height / 2))
+    const u = under(el, x, y)
+    if (u.image || u.covered) continue
+    const r = ratio(over(fg, u.bg), u.bg)
+    const size = parseFloat(s.fontSize)
+    const large = size >= 24 || (size >= 18.66 && +s.fontWeight >= 700)
+    const min = large ? 3 : 4.5
+    if (r < min) out.push({ kind: 'contrast', a: desc(el, text.slice(0, 40)), b: '', ra: rectOf(b), note: `${r.toFixed(2)}:1, needs ${min}: ${hex(fg)} on ${hex(u.bg)}` })
+  }
+  hitAll.remove()
+  if (dark) {
+    const area = VW * VH * 0.02
+    const flagged = []
+    for (const e of scope.querySelectorAll('*')) {
+      // a solid control (button, link, chosen chip) is light in dark on purpose: ink fill, navy words
+      // and a wash container's own light scope (.a-on-wash, styles/tokens.css) is drawn light on purpose
+      if (e.matches(MEDIA) || e.matches(CONTROLS) || e.closest('.maplibregl-map, svg, .a-on-wash') || flagged.some((f) => f.contains(e))) continue
+      const b = e.getBoundingClientRect()
+      const w = Math.min(b.right, VW) - Math.max(b.left, 0)
+      const h = Math.min(b.bottom, VH) - Math.max(b.top, 0)
+      if (w <= 0 || h <= 0 || w * h < area) continue
+      const c = parse(cs(e).backgroundColor)
+      if (!c || c[3] < 0.9) continue
+      const chroma = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])
+      if (lum(c) <= 0.6 || chroma > 48 || opacityOf(e) < 0.2) continue
+      flagged.push(e)
+      out.push({ kind: 'island', a: desc(e, ''), b: '', ra: rectOf(b), note: `light ${hex(c)} over ${Math.round((w * h * 100) / (VW * VH))}% of the screen in dark` })
+    }
+  }
+  return { findings: out }
+}
+/* eslint-enable no-undef */
+
 // With a modal open, mark its main vertical scroller [data-overlap-scroller]: 'inner', 'none'
 // (a modal with nothing to scroll), or null (no modal: the page scrolls).
 export function markScroller(page) {
@@ -438,6 +599,7 @@ export async function sweep(page, { settle = 250, maxSteps = 100, onFinding } = 
     const at = await scrollTo(y)
     await page.waitForTimeout(settle)
     const res = await page.evaluate(detectOverlap)
+    if (CONTRAST) res.findings.push(...(await page.evaluate(detectContrast)).findings)
     steps++
     for (const f of res.findings) {
       const key = `${f.kind}|${f.a}|${f.b}`
