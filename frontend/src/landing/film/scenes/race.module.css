@@ -130,8 +130,8 @@
   }
   .label,
   .name > i {
-    font-size: 8.5px;
-    letter-spacing: 0.06em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .members {
     grid-template-columns: minmax(0, 1fr);
@@ -149,7 +149,7 @@
     font-size: 13px;
   }
   .members li > span:last-child {
-    font-size: 8px;
+    font-size: 11px;
   }
   .note {
     display: none;

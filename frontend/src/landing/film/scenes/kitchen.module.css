@@ -355,7 +355,7 @@
     --pu: calc(var(--w) * var(--u) / 19);
   }
   .vtop {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.06em;
     white-space: nowrap;
   }
@@ -504,7 +504,7 @@
     display: none;
   }
   .way {
-    font-size: 8.5px;
+    font-size: 11px;
     letter-spacing: 0.03em;
     padding: 0.4em 0.6em 0.44em 0.5em;
     border-width: 1.5px;

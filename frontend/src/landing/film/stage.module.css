@@ -419,9 +419,12 @@
   text-align: center;
 }
 @media (max-aspect-ratio: 9/10) and (max-width: 699.98px) {
+  /* readable on a phone: one line, centred under the phone and wider than it if need be */
   .phone > figcaption {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.04em;
+    white-space: nowrap;
+    justify-self: center;
   }
   .phoneBody {
     box-shadow: 3px 3px 0 var(--l-white);
@@ -765,7 +768,7 @@
   /* the chapter counter sits at the right end of this row: the slate and eyebrow keep clear of
      it, the eyebrow moving under the slate when the two do not fit beside it */
   .copyTop {
-    --counter-room: 64px;
+    --counter-room: 70px;
     max-width: calc(100% - var(--counter-room));
     gap: 6px 10px;
   }
@@ -791,18 +794,18 @@
   }
   .slate,
   .eyebrow {
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
     white-space: nowrap;
   }
   .month,
   .counter {
     right: 18px;
     top: calc(var(--l-nav-h) + 9px);
-    font-size: 9.5px;
+    font-size: 11px;
   }
   .counter > b {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dock {
     left: 14px;
@@ -843,16 +846,16 @@
     gap: 7px;
   }
   .audLabel {
-    font-size: 8.5px;
-    letter-spacing: 0.06em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .audName {
     font-size: 14px;
     gap: 6px;
   }
   .audName > i {
-    font-size: 8.5px;
-    letter-spacing: 0.05em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
   .fact {
     flex: 0 1 auto;
@@ -865,8 +868,13 @@
     flex: 1 1 auto;
   }
   .fact [data-part='label'] {
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  /* the small name tags (places, people, captions) read at 11px on a phone */
+  .tag {
+    font-size: 11px;
+    letter-spacing: 0.06em;
   }
   .fact [data-part='value'] {
     font-size: 21px;
@@ -909,6 +917,15 @@
   }
   .film:not([data-mode='pinned']) .br {
     bottom: 100px;
+  }
+}
+/* a narrow phone: a readout's label can take two lines, so the audience chip stands a line higher */
+@media (max-aspect-ratio: 9/10) and (max-width: 379.98px) {
+  .br {
+    bottom: 172px;
+  }
+  .film:not([data-mode='pinned']) .br {
+    bottom: 114px;
   }
 }
 

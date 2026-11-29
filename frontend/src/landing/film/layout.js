@@ -506,13 +506,13 @@ export const OURS = {
   balloons: { art: 'prop-balloons', air: true, d: { x: -13.5, y: 60.5, w: 8.6, r: -6 }, m: null, z: 5 },
   bucket: { art: 'prop-bucket-spade', d: { x: 23.5, lift: -1.2, s: 0.62 }, m: null, z: 7, sh: 0.9 },
   /** One tag per story: where the tag sits, and what its leader points at. On a phone they stack
-   *  3.3u apart, so each overlaps the next by no more than its border and every line reads. */
+   *  3.6u apart, so each overlaps the next by no more than its border and every line reads. */
   tags: {
-    kitchen: { d: { x: -50, y: -4.6, w: 34 }, to: { x: -24, y: 2 }, m: { x: 0, y: 44.6, w: 43 }, t: { x: 0, y: 41.4, w: 43 } },
-    marathon: { d: { x: 30, y: 62.4, w: 39 }, to: { x: 40.6, y: 50.4 }, m: { x: 0, y: 41.3, w: 43 }, t: { x: 0, y: 39, w: 43 } },
+    kitchen: { d: { x: -50, y: -4.6, w: 34 }, to: { x: -24, y: 2 }, m: { x: 0, y: 45.2, w: 43 }, t: { x: 0, y: 41.4, w: 43 } },
+    marathon: { d: { x: 30, y: 62.4, w: 39 }, to: { x: 40.6, y: 50.4 }, m: { x: 0, y: 41.6, w: 43 }, t: { x: 0, y: 39, w: 43 } },
     coast: { d: { x: 49.5, y: -4.6, w: 34 }, to: { x: 27.6, y: 3 }, m: { x: 0, y: 38, w: 43 }, t: { x: 0, y: 36.6, w: 43 } },
-    ivy: { d: { x: 62.5, y: 56.4, w: 28 }, to: { x: 51.2, y: 50.6 }, m: { x: 0, y: 34.7, w: 43 }, t: { x: 0, y: 34.2, w: 43 } },
-    wedding: { d: { x: 3, y: 69.4, w: 38 }, to: { x: 3, y: 62 }, m: { x: 0, y: 31.4, w: 43 }, t: { x: 0, y: 31.8, w: 43 } },
+    ivy: { d: { x: 62.5, y: 56.4, w: 28 }, to: { x: 51.2, y: 50.6 }, m: { x: 0, y: 34.4, w: 43 }, t: { x: 0, y: 34.2, w: 43 } },
+    wedding: { d: { x: 3, y: 69.4, w: 38 }, to: { x: 3, y: 62 }, m: { x: 0, y: 30.8, w: 43 }, t: { x: 0, y: 31.8, w: 43 } },
   },
 }
 

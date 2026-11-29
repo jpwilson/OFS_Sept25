@@ -43,6 +43,12 @@
 .anyone {
   text-align: center;
 }
+/* on a phone the tag is drawn inside the eased-back crowd: set larger so it still reads at about 11px */
+@media (max-aspect-ratio: 9/10) and (max-width: 699.98px) {
+  .anyone span {
+    font-size: 13px;
+  }
+}
 /* a short landscape window: the tags for anyone float a little lower, clear of the headline */
 @media (min-aspect-ratio: 9001/10000) and (max-height: 699.98px) {
   .anyone.anyone {

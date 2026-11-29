@@ -180,7 +180,7 @@
 }
 .dayPlace > b {
   font-family: var(--l-font-mono);
-  font-size: 0.42em;
+  font-size: max(11px, 0.42em);
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -294,6 +294,10 @@
   .postcard figure > figcaption {
     padding-right: max(0px, calc((var(--whm, var(--wh)) * var(--ar) - 0.2 * var(--w)) * var(--u) - 4px));
   }
+  /* the relatives' name tags, at reading size, set a little tighter so the three keep apart */
+  .postcard .whoTag > span {
+    letter-spacing: 0.02em;
+  }
 }
 @media (min-aspect-ratio: 9001/10000) {
   .postcard figure > figcaption {
@@ -349,8 +353,8 @@
     font-size: 13px;
   }
   .shotSlot [data-part='caption'] {
-    font-size: 8px;
-    letter-spacing: 0.05em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
     line-height: 1.25;
   }
   .range {
@@ -369,7 +373,7 @@
   }
   .day {
     padding: 4px 6px 5px;
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.04em;
     border-width: 1.5px;
     box-shadow: 2px 2px 0 var(--l-ink);
@@ -457,7 +461,7 @@
     transform: translate(3px, -50%);
   }
   .pinName > span {
-    font-size: 8px;
+    font-size: 11px;
     padding: 2px 4px;
     letter-spacing: 0.04em;
     border-width: 1px;
@@ -471,7 +475,7 @@
     transform: translate(-50%, -6px);
   }
   .clusterTag > span {
-    font-size: 8.5px;
+    font-size: 11px;
     padding: 3px 5px;
   }
 }
