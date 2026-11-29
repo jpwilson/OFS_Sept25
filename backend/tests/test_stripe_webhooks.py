@@ -151,6 +151,35 @@ class StripeWebhookTest(unittest.TestCase):
         u = self.send("checkout.session.completed", self.checkout(None, "paid"))
         self.assertEqual(u.subscription_tier, "free")
 
+    def paid_intent(self, refunded=False, disputed=False, status="succeeded"):
+        return {"id": "pi_1", "object": "payment_intent", "status": status,
+                "latest_charge": {"id": "ch_1", "object": "charge", "refunded": refunded, "disputed": disputed}}
+
+    def test_paid_lifetime_checkout_checks_the_live_payment(self):
+        with mock.patch("stripe.PaymentIntent.retrieve", return_value=self.paid_intent()) as retrieve:
+            u = self.send("checkout.session.completed", dict(self.checkout("lifetime", "paid"), payment_intent="pi_1"))
+        retrieve.assert_called_once_with("pi_1", expand=["latest_charge"])
+        self.assertEqual((u.subscription_tier, u.subscription_status), ("premium", "active"))
+
+    def test_late_checkout_after_a_refund_grants_nothing(self):
+        # The refund arrived first (nothing to revoke yet); the retried checkout comes after
+        self.send("charge.refunded", self.lifetime_charge(refunded=True))
+        with mock.patch("stripe.PaymentIntent.retrieve", return_value=self.paid_intent(refunded=True)):
+            u = self.send("checkout.session.completed", dict(self.checkout("lifetime", "paid"), payment_intent="pi_1"))
+        self.assertEqual(u.subscription_tier, "free")
+        self.assertNotEqual(u.subscription_status, "active")
+
+    def test_late_checkout_after_a_dispute_grants_nothing(self):
+        with mock.patch("stripe.PaymentIntent.retrieve", return_value=self.paid_intent(disputed=True)):
+            u = self.send("checkout.session.completed", dict(self.checkout("lifetime", "paid"), payment_intent="pi_1"))
+        self.assertEqual(u.subscription_tier, "free")
+
+    def test_partial_refund_before_checkout_still_grants(self):
+        # Partial refunds keep Lifetime (see test_partial_refund_keeps_lifetime)
+        with mock.patch("stripe.PaymentIntent.retrieve", return_value=self.paid_intent(refunded=False)):
+            u = self.send("checkout.session.completed", dict(self.checkout("lifetime", "paid"), payment_intent="pi_1"))
+        self.assertEqual((u.subscription_tier, u.subscription_status), ("premium", "active"))
+
     # --- Refunds and chargebacks ---
 
     def lifetime_charge(self, refunded=True):

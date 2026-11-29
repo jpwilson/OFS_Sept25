@@ -378,6 +378,10 @@ def _grant_lifetime_if_paid(user: User, session) -> bool:
         )
         return False
 
+    if payment_status == 'paid' and not _lifetime_payment_still_held(session):
+        print(f"Checkout {session.get('id')}: Lifetime not granted (payment since refunded or disputed)")
+        return False
+
     if user.stripe_subscription_id:
         # Lifetime replaces the subscription in our records. The old subscription keeps
         # billing in Stripe until it is cancelled there; its events are ignored from now on.
@@ -393,6 +397,27 @@ def _grant_lifetime_if_paid(user: User, session) -> bool:
     if user.is_within_first_5_days():
         user.subscribed_within_5_days = True
     return True
+
+
+def _lifetime_payment_still_held(session) -> bool:
+    """True unless the session's payment has since been fully refunded or disputed.
+
+    Stripe retries a failed checkout.session.completed for days, and the session in
+    the event is a snapshot that still says 'paid'. A refund or chargeback handled
+    before Lifetime was on record changed nothing, so the live payment is checked
+    here. A Stripe error raises, so the webhook fails and Stripe retries it.
+    """
+    intent_id = _object_id(session.get('payment_intent'))
+    if not intent_id:
+        return True
+    intent = stripe.PaymentIntent.retrieve(intent_id, expand=['latest_charge'])
+    if intent.get('status') != 'succeeded':
+        return False
+    charge = intent.get('latest_charge') or {}
+    if isinstance(charge, str):
+        charge = stripe.Charge.retrieve(charge)
+    # A partial refund keeps Lifetime, as in handle_charge_refunded
+    return not (charge.get('refunded') or charge.get('disputed'))
 
 
 async def handle_subscription_created(subscription, db: Session):
