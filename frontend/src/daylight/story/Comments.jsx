@@ -5,6 +5,7 @@
 // (the server's limit, EventDetail.jsx:717).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useToast } from '../../components/Toast.jsx'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Dialog } from '../ui/Dialog.jsx'
@@ -44,7 +45,10 @@ export default function Comments({ comments, me, authorId, canWrite, onSignIn, a
         actions={actions}
         replying={replyTo === c.id}
         onReply={() => (canWrite ? setReplyTo(replyTo === c.id ? null : c.id) : onSignIn?.())}
-        onDelete={() => setConfirm(c)}
+        onDelete={() => {
+          setErr(null)
+          setConfirm(c)
+        }}
         onReplied={() => setReplyTo(null)}
       />
       {c.replies.length ? <ol className={s.replies}>{c.replies.map((r) => one(r, depth + 1))}</ol> : null}
@@ -74,6 +78,19 @@ export default function Comments({ comments, me, authorId, canWrite, onSignIn, a
 
 function Comment({ c, depth, me, authorId, canWrite, onSignIn, actions, replying, onReply, onDelete, onReplied }) {
   const name = nameOf(c)
+  let toast = {}
+  try {
+    toast = useToast() // the app's toasts; absent only outside the app's providers
+  } catch {
+    /* no provider */
+  }
+  const pick = async (t) => {
+    try {
+      await (t ? actions.react(c.id, t) : actions.unreact(c.id))
+    } catch {
+      toast.showToast?.('That reaction did not save. Try again.', 'error')
+    }
+  }
   const canDelete = canWrite && me && (me.id === c.author_id || me.id === authorId)
   return (
     <article className={s.comment} data-ui="comment">
@@ -97,7 +114,7 @@ function Comment({ c, depth, me, authorId, canWrite, onSignIn, actions, replying
               label={`React to ${name}'s comment`}
               disabled={!canWrite}
               onDisabled={onSignIn}
-              onPick={(t) => (t ? actions.react(c.id, t) : actions.unreact(c.id))}
+              onPick={pick}
             />
           ) : null}
           {depth < MAX_DEPTH ? (
