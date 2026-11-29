@@ -322,6 +322,91 @@ class QueryCountTest(Base):
         self.assertEqual(self.count_queries(ACTIVITY), 6)
         self.assertEqual(len(self.items(limit=100)), 60)
 
+    def test_the_activity_count_is_one_query(self):
+        since = self.ago(days=1).isoformat() + "Z"
+        before = self.count_queries(COUNTS)
+        self.fill(12)
+        self.assertEqual(self.count_queries(COUNTS), before, "the counts do not grow with activity")
+        self.assertEqual(self.count_queries(COUNTS, activity_since=since), before + 1)
+
+
+class CountsTest(Base):
+    def test_without_activity_since_the_fields_are_as_before_plus_relationship_requests(self):
+        self.like(self.ruth, self.story, self.ago(1))
+        body = self.counts()
+        self.assertEqual(body, {"total": 0, "follow_requests": 0, "tag_requests": 0,
+                                "profile_claims": 0, "relationship_requests": 0})
+
+    def test_relationship_requests_waiting_for_me_join_total(self):
+        def rel(other, proposer, status="pending"):
+            a, b = sorted([self.me.id, other.id])
+            self.add(UserRelationship(user_a_id=a, user_b_id=b, relationship_a_to_b="cousin",
+                                      relationship_b_to_a="cousin", status=status,
+                                      proposed_by_id=proposer.id))
+        rel(self.ruth, self.ruth)                 # waiting for me
+        rel(self.tom, self.me)                    # I sent it: not waiting for me
+        rel(self.sam, self.sam, status="accepted")
+        self.follow(self.tom, self.ago(1), status="pending")
+        body = self.counts()
+        self.assertEqual(body["relationship_requests"], 1)
+        self.assertEqual(body["follow_requests"], 1)
+        self.assertEqual(body["total"], 2)
+        self.assertNotIn("activity", body)
+
+    def test_activity_counts_items_newer_than_activity_since_by_the_same_rules(self):
+        self.comment(self.ruth, self.story, self.ago(minutes=120))   # before the visit
+        seen = self.ago(minutes=60)
+        self.comment(self.ruth, self.story, self.ago(minutes=30))
+        self.like(self.tom, self.story, self.ago(minutes=20))
+        self.photo_like(self.ruth, self.photo, self.ago(minutes=10))
+        self.follow(self.sam, self.ago(minutes=5))
+        self.like(self.me, self.story, self.ago(minutes=5))           # mine
+        self.like(self.muted, self.story, self.ago(minutes=5))        # muted
+        self.like(self.ruth, add_event(self.db, self.me, "Draft", is_published=False), self.ago(minutes=5))
+        self.follow(self.tom, self.ago(minutes=5), status="pending")  # a request, not activity
+        body = self.counts(activity_since=seen.isoformat() + "Z")
+        self.assertEqual(body["activity"], 4)
+        self.assertEqual(body["total"], 1, "activity is not part of total")
+        self.assertEqual(body["follow_requests"], 1)
+
+    def test_activity_since_is_strictly_newer_and_takes_offsets(self):
+        c = self.comment(self.ruth, self.story, self.ago(minutes=30))
+        at = c.created_at
+        self.assertEqual(self.counts(activity_since=at.isoformat() + "Z")["activity"], 0)
+        just_before = at - timedelta(microseconds=1)
+        self.assertEqual(self.counts(activity_since=just_before.isoformat() + "Z")["activity"], 1)
+        shifted = (just_before - timedelta(hours=5)).isoformat() + "-05:00"
+        self.assertEqual(self.counts(activity_since=shifted)["activity"], 1)
+
+    def test_activity_matches_the_list_including_the_reply_rule(self):
+        followers = add_event(self.db, self.tom, "For followers", privacy_level="followers")
+        mine = self.comment(self.me, followers, self.ago(days=3))
+        self.comment(self.tom, followers, self.ago(minutes=2), parent=mine)
+        mine_here = self.comment(self.me, self.story, self.ago(days=3))
+        self.comment(self.ruth, self.story, self.ago(minutes=1), parent=mine_here)
+        since = self.ago(days=1).isoformat() + "Z"
+        self.assertEqual(self.counts(activity_since=since)["activity"], 1)
+        add_follow(self.db, self.me, self.tom)
+        self.assertEqual(self.counts(activity_since=since)["activity"], 2)
+        self.assertEqual(len(self.items()), 2)
+
+    def test_activity_keeps_to_the_60_days(self):
+        self.like(self.ruth, self.story, self.ago(days=61))
+        self.like(self.ruth, self.story, self.ago(days=59))
+        old = self.ago(days=365).isoformat() + "Z"
+        self.assertEqual(self.counts(activity_since=old)["activity"], 1)
+
+    def test_activity_is_capped_at_99(self):
+        for k in range(60):
+            self.like(self.ruth, self.story, self.ago(k))
+            self.photo_like(self.tom, self.image(self.story), self.ago(k))
+        since = self.ago(days=1).isoformat() + "Z"
+        self.assertEqual(self.counts(activity_since=since)["activity"], 99)
+
+    def test_a_bad_activity_since_is_422(self):
+        for bad in ("soon", "2026-02-30T00:00:00Z", ""):
+            self.assertEqual(self.client.get(COUNTS, params={"activity_since": bad}).status_code, 422, bad)
+
 
 if __name__ == "__main__":
     unittest.main()

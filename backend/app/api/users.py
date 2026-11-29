@@ -676,13 +676,18 @@ def get_follow_request_count(
 
 @router.get("/me/notification-counts")
 def get_notification_counts(
+    activity_since: Optional[datetime] = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Get all notification counts for the current user.
-    Returns counts for follow requests, tag requests, and profile claims.
-    Used for showing notification badges in the UI.
+    Returns counts for follow requests, tag requests, profile claims and family-tree
+    requests (all four make up `total`). Used for showing notification badges in the UI.
+
+    With activity_since, also `activity`: the items GET /users/me/activity would list
+    that are newer than it, at most 99. It is not part of `total`, which older pages
+    read as "requests".
     """
     from ..models.tag_profile import TagProfile
 
@@ -710,15 +715,32 @@ def get_notification_counts(
         # TagProfileClaim table might not exist yet
         profile_claim_count = 0
 
-    # Total for the main notification badge
-    total = follow_request_count + tag_request_count + profile_claim_count
+    # Family-tree requests waiting for me, as GET /relationships/pending lists them
+    from sqlalchemy import or_
+    from ..models.user_relationship import UserRelationship
+    relationship_request_count = db.query(UserRelationship).filter(
+        or_(
+            UserRelationship.user_a_id == current_user.id,
+            UserRelationship.user_b_id == current_user.id
+        ),
+        UserRelationship.proposed_by_id != current_user.id,
+        UserRelationship.status == "pending"
+    ).count()
 
-    return {
+    # Total for the main notification badge
+    total = follow_request_count + tag_request_count + profile_claim_count + relationship_request_count
+
+    counts = {
         "total": total,
         "follow_requests": follow_request_count,
         "tag_requests": tag_request_count,
-        "profile_claims": profile_claim_count
+        "profile_claims": profile_claim_count,
+        "relationship_requests": relationship_request_count,
     }
+    if activity_since is not None:
+        from .activity import activity_count
+        counts["activity"] = activity_count(db, current_user, activity_since)
+    return counts
 
 
 @router.put("/me/profile")
