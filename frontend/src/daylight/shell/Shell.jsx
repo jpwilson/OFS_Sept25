@@ -3,13 +3,13 @@
 // people search, the bell, a solid "New story" button and the avatar menu.
 // Phone: a 52px top bar (wordmark, search, bell) and a bottom tab bar (Stories, Map, New,
 // Family, You) with safe-area padding. Pages hide parts of it with useChrome().
-// It mounts the existing WelcomeModal, TrialBanner and FeedbackWidget unchanged, draws a
+// It mounts the existing WelcomeModal and FeedbackWidget unchanged, the plan notice
+// (PlanNotice.jsx, the classic TrialBanner for now), reads the bell through lib/bell.js, draws a
 // small footer and the "Get the OFS app" prompt in the new look (InstallDock),
 // and keeps the demo-account banner and the open-ai-create event from Layout and Header.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import TrialBanner from '../../components/TrialBanner.jsx'
 import WelcomeModal from '../../components/WelcomeModal.jsx'
 import FeedbackWidget from '../../components/FeedbackWidget.jsx'
 import { InstallSteps, dismissInstall, installNow, useInstall, useInstallHost } from '../../components/InstallPrompt.jsx'
@@ -21,7 +21,7 @@ import { Avatar } from '../ui/Avatar.jsx'
 import { Menu, MenuList } from '../ui/Menu.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
 import { signOutHere } from '../auth/lib/client.js'
-import { useNotificationCounts } from '../lib/data.js'
+import { useBell } from '../lib/bell.js'
 import { useDesktop } from '../lib/capability.js'
 import { useStoryChrome } from '../../landing/pages/chrome.js'
 import { Pin } from '../../landing/close/Wordmark.jsx'
@@ -29,6 +29,7 @@ import { biz } from '../../landing/content/business.js'
 import { ChromeContext, STORIES_RESELECT } from './chrome.js'
 import { NewChoices, NewSheet } from './NewMenu.jsx'
 import { SearchSheet } from './SearchSheet.jsx'
+import { PlanNotice } from './PlanNotice.jsx'
 import { useHideAppearance } from './hideAppearance.js'
 import s from './Shell.module.css'
 import light from './classicLight.module.css'
@@ -234,7 +235,7 @@ export default function Shell({ override }) {
     if (navType !== 'POP') window.scrollTo(0, 0)
   }, [loc.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const desktop = useDesktop()
-  const counts = useNotificationCounts()
+  const bell = useBell()
   useInstallHost()
   const [sheet, setSheet] = useState(null) // 'new' | 'search' | 'you' | 'family' | null
 
@@ -321,7 +322,7 @@ export default function Shell({ override }) {
           </div>
         )}
         <div className={s.trial}>
-          <TrialBanner />
+          <PlanNotice />
         </div>
 
         {chrome.topBar && !visitor && (
@@ -351,7 +352,7 @@ export default function Shell({ override }) {
                 {user ? (
                   <>
                     <IconButton icon="search" label="Find people" onClick={() => setSheet('search')} />
-                    <IconButton icon="bell" label="Notifications" to="/notifications" badge={counts.total || 0} />
+                    <IconButton icon="bell" label="Notifications" to="/notifications" badge={bell.count} />
                     {desktop && canCreate ? (
                       <Button onClick={() => setSheet('new')} icon="plus" className={s.newBtn} aria-haspopup="dialog">
                         New story
