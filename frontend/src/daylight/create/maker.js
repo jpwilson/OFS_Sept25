@@ -69,6 +69,14 @@ export function aiFailure(e) {
   if (e?.name === 'AbortError') return { kind: 'failed', message: 'That took too long. Try again, or with fewer photos.' }
   return { kind: 'failed', message: 'Something went wrong. Please try again.' }
 }
+/** A failed AI call the server still counted: it counts a use before it calls the model (ai_creator.py reserve_ai_use). */
+function counted(e) {
+  if (e?.name === 'AbortError') return true
+  return e instanceof HttpError && e.status >= 500 && !/not configured/i.test(e.message)
+}
+const isLimit = (e) => e instanceof HttpError && e.status === 403 && /limit/i.test(e.message)
+/** Answers reach the story through the write-up; with no write-up they follow the author's words. */
+const answered = (answers) => answers.filter((a) => a.answer?.trim()).map((a) => ({ text: a.source === 'free' ? a.answer : `${a.question}\n${a.answer}` }))
 
 // ---------------------------------------------------------------- places
 const NAME_KEYS = ['tourism', 'attraction', 'natural', 'leisure', 'historic', 'amenity', 'building', 'water', 'place', 'hamlet', 'village', 'town', 'city', 'suburb', 'road']
@@ -135,7 +143,7 @@ async function uploadOne(photo) {
 
 // ---------------------------------------------------------------- the maker
 export class StoryMaker {
-  constructor({ author, canUseAI }) {
+  constructor({ author, canUseAI, unlimited = false }) {
     this.author = author
     this.canUseAI = canUseAI
     this.listeners = new Set()
@@ -155,7 +163,7 @@ export class StoryMaker {
       questions: { state: 'idle', error: null },
       people: [],
       settings: { title: null, audience: 'followers', groupId: null, category: null, start: null, end: null, place: null, placeLatLng: null, cover: null },
-      ai: { used: readUsed() },
+      ai: { used: readUsed(), unlimited }, // unlimited: a superuser, whom the server never limits
       hold: { recording: false, typing: false },
       publish: { state: 'idle', step: null, error: null, result: null },
     }
@@ -331,6 +339,7 @@ export class StoryMaker {
     } catch (e) {
       const f = aiFailure(e)
       if (f.kind === 'limit') this.noteLimit()
+      else if (counted(e)) this.spend()
       this.sub('write', { state: f.kind === 'limit' ? 'limit' : f.kind === 'noaccess' ? 'noaccess' : 'failed', error: f.message, stale: false })
     } finally {
       clearTimeout(t)
@@ -380,6 +389,7 @@ export class StoryMaker {
     } catch (e) {
       const f = aiFailure(e)
       if (f.kind === 'limit') this.noteLimit()
+      else if (counted(e)) this.spend()
       if (target) this.set((s) => ({ answers: s.answers.map((a) => (a.id === target ? { ...a, transcribing: false, error: f.message } : a)) }))
       else this.set((s) => ({ words: s.words.map((w) => (w.id === id ? { ...w, state: 'failed', error: f.message, kind: 'voice' } : w)) }))
     }
@@ -407,6 +417,7 @@ export class StoryMaker {
     } catch (e) {
       const f = aiFailure(e)
       if (f.kind === 'limit') this.noteLimit()
+      else if (counted(e)) this.spend()
       this.sub('questions', { state: 'failed', error: f.message, kind: f.kind })
     }
   }

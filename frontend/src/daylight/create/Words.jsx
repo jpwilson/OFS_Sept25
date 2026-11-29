@@ -15,9 +15,12 @@ import s from './Words.module.css'
 const COST = `Uses 1 of the day's ${AI_PER_DAY} AI actions.`
 const STANDS = 'Your photo story is complete as it is, with its days, places and map. You can publish it now.'
 
+/** AI actions left today on this device's count; a superuser has no limit on the server. */
+const leftToday = (ai) => (ai.unlimited ? AI_PER_DAY : Math.max(0, AI_PER_DAY - ai.used))
+
 export function WriteNotice({ state, maker }) {
   const w = state.write
-  const left = Math.max(0, AI_PER_DAY - state.ai.used)
+  const left = leftToday(state.ai)
   if (w.state === 'failed') {
     return (
       <div className={cx(s.notice, s.warn)} role="alert" data-ui="write-failed">
@@ -173,7 +176,7 @@ export function Inline({ state, maker }) {
 
 /** The question cards: in the dock's tray on a desktop, in a sheet on a phone. */
 export function Questions({ state, maker, rec, voiceFor, canUseAI, choices, phone }) {
-  const left = Math.max(0, AI_PER_DAY - state.ai.used)
+  const left = leftToday(state.ai)
   const q = state.questions
   const ready = state.uploadsDone > 0 && !state.uploadsBusy
   return (

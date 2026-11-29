@@ -201,7 +201,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
   const saveDraft = () => maker.publish({ asDraft: true })
   const qCount = Math.max(0, openQuestions(state))
   const status = (
-    <Status uploads={uploadCounts} places={state.places} write={state.write} hold={maker.holdReason()} used={state.ai.used} onRetryUploads={() => maker.retryUploads()} onRetryWrite={() => maker.write()} compact={!desktop} />
+    <Status uploads={uploadCounts} places={state.places} write={state.write} hold={maker.holdReason()} used={state.ai.unlimited ? null : state.ai.used} onRetryUploads={() => maker.retryUploads()} onRetryWrite={() => maker.write()} compact={!desktop} />
   )
   const questions = <Questions state={view} maker={maker} rec={rec} voiceFor={voiceFor} canUseAI={canUseAI} choices={choices} phone={!desktop} />
   const preview = (
