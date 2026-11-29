@@ -525,10 +525,12 @@ async function frame(page, vp, scene, label, findings, n) {
   return path.relative(OUT, file)
 }
 
-async function runViewport(vp, set = null) {
+// scenes that could not run on the first pass: {vp, scene, set, line}
+const failedRuns = []
+async function runViewport(vp, set = null, names = null) {
   const pages = {}
   const pageFor = async (as, me) => (pages[`${as || '-'}:${me || ''}`] ||= await newPage(vp, as, me))
-  for (const scene of scenes.filter((s) => (s.family || null) === set)) {
+  for (const scene of scenes.filter((s) => (s.family || null) === set && (!names || names.has(s.name)))) {
     const wide = vp.width >= 900
     if ((scene.wide && !wide) || (scene.narrow && wide) || (scene.maxW && vp.width > scene.maxW)) continue
     const as = scene.as === undefined ? 'maya' : scene.as
@@ -588,7 +590,9 @@ async function runViewport(vp, set = null) {
       }
       process.stdout.write(`  ${vp.key} ${scene.name} ✓\n`)
     } catch (e) {
-      report.errors.push(`${vp.key} ${scene.name}: ${e.message.split('\n')[0]}`)
+      const line = `${vp.key} ${scene.name}: ${e.message.split('\n')[0]}`
+      report.errors.push(line)
+      failedRuns.push({ vp, scene: scene.name, set, line })
       console.log(`  ${vp.key} ✗ ${scene.name}: ${e.message.split('\n')[0]}`)
       const file = await frame(page, vp, scene, '', [], ++n).catch(() => null)
       if (file) report.frames.push({ vp: vp.key, scene: scene.name, at: { page: 0, inner: 0 }, label: `FAILED: ${e.message.split('\n')[0].slice(0, 80)}`, file, count: 0 })
@@ -625,6 +629,31 @@ for (const set of familySets) {
 if (familySets.length) {
   await fetch(`${args.base}/__fx/family?set=hartley&as=maya`, { redirect: 'manual' }).catch(() => {})
   await fetch(`${args.base}/__fx/viewer?as=maya`).catch(() => {})
+}
+
+// A scene that could not run is tried once more, on its own, from a fresh sample. With a few
+// viewports running at once, scenes that change what the sample holds (a tag deleted, a plan
+// ended, a profile being edited) can trip one another; only a scene that fails alone as well
+// is reported. Its findings, if it now runs, count as usual.
+const firstTry = failedRuns.splice(0)
+if (firstTry.length && !replay) {
+  console.log(`\nretrying ${firstTry.length} scene${firstTry.length === 1 ? '' : 's'} that could not run, one at a time`)
+  for (const f of firstTry) {
+    report.errors = report.errors.filter((e) => e !== f.line)
+    report.frames = report.frames.filter((fr) => !(fr.vp === f.vp.key && fr.scene === f.scene && /^FAILED/.test(fr.label || '')))
+    if (!args['no-reset']) await fetch(`${args.base}/__fx/reset`).catch(() => {})
+    if (f.set) {
+      const as = scenes.find((s) => s.family === f.set).as || 'maya'
+      await fetch(`${args.base}/__fx/family?set=${f.set}&as=${as}`, { redirect: 'manual' }).catch(() => {})
+      await fetch(`${args.base}/__fx/viewer?as=${as}`).catch(() => {})
+    }
+    await runViewport(f.vp, f.set, new Set([f.scene]))
+  }
+  failedRuns.length = 0
+  if (firstTry.some((f) => f.set)) {
+    await fetch(`${args.base}/__fx/family?set=hartley&as=maya`, { redirect: 'manual' }).catch(() => {})
+    await fetch(`${args.base}/__fx/viewer?as=maya`).catch(() => {})
+  }
 }
 
 // ---------------------------------------------------------------- contact sheet

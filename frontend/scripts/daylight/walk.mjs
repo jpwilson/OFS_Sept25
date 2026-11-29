@@ -94,10 +94,15 @@ for (const dev of devices) {
   await page.clock.install({ time: NOW })
   await page.clock.resume()
   page.on('pageerror', (e) => report.errors.push(`pageerror: ${e.message.split('\n')[0]}`))
+  // While a batch's scene is on screen (sceneQuiet): a scene with a fail list answers 500 on
+  // purpose and the page logs it, and some scenes ask for a 4xx (no share link yet, the day's
+  // invitations used up). Neither is an error of the walk; an uncaught exception still is.
+  let sceneQuiet = null
   page.on('console', (m) => {
     if (m.type() !== 'error') return
     const t = m.text()
     if (/Failed to load resource: net::ERR_FAILED/.test(t)) return
+    if (sceneQuiet && (sceneQuiet.all || /Failed to load resource: the server responded with a status of 4\d\d/.test(t))) return
     report.errors.push(`console: ${t.slice(0, 220)}`)
   })
   page.on('response', async (res) => {
@@ -491,6 +496,7 @@ for (const dev of devices) {
     await step(scene.name, async () => {
       await page.evaluate(() => { try { sessionStorage.removeItem('ofs.only') } catch {} })
       const unfail = await failRoutes(page, scene.fail)
+      sceneQuiet = { all: [].concat(scene.fail || []).length > 0 }
       try {
         await page.goto(`${args.base}${scene.path}`, { waitUntil: 'domcontentloaded' })
         await idle(scene.settle || 700)
@@ -499,6 +505,8 @@ for (const dev of devices) {
       } finally {
         await unfail()
         await page.evaluate(() => { try { sessionStorage.removeItem('ofs.only') } catch {} }).catch(() => {})
+        await idle(150)
+        sceneQuiet = null
       }
     })
   }

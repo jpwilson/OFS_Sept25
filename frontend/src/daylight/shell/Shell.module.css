@@ -230,10 +230,11 @@
 .feedbackSlot > div:first-child {
   z-index: calc(var(--a-z-float, 200) - 10);
 }
-/* Where a map or the creation rail reaches the bottom-right corner (the world map, a story
-   with its map panel, the creation flow), the button would sit on the map's controls, its
-   stop card or Publish. There it steps aside; Send feedback and FAQ stay in the You menu. */
-:global(html.ofsa-on):has([data-ui='world-page'], [data-ui='story-page'] [data-ui='journey-map'], [data-ui='create-flow']) .feedbackSlot > div:first-child {
+/* Where a map, the creation rail or a page's own pinned bar reaches the bottom-right corner
+   (the world map, a story with its map panel, the creation flow, Edit profile's Cancel and
+   Save), the button would sit on the map's controls, its stop card, Publish or Save. There it
+   steps aside; Send feedback and FAQ stay in the You menu. */
+:global(html.ofsa-on):has([data-ui='world-page'], [data-ui='story-page'] [data-ui='journey-map'], [data-ui='create-flow'], [data-ui='edit-profile-bar']) .feedbackSlot > div:first-child {
   display: none;
 }
 /* FeedbackWidget's floating button shows above 768px; keep it clear of the tab bar until 900px. */
