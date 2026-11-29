@@ -369,16 +369,28 @@ export default function JourneyLive({ journey, activeStopId = null, onStopSelect
     }
   }, [inPlayback, !!play])
 
+  // Esc ends playback, and only playback. It is caught on the window before the phone's
+  // full-screen sheet (a modal) sees it on the document and closes the whole map.
+  useEffect(() => {
+    if (!inPlayback) return
+    const onEsc = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return
+      const t = e.target
+      if (!(root.current?.contains(t) || t === document.body)) return
+      e.preventDefault()
+      e.stopPropagation()
+      setPlaying(false)
+    }
+    window.addEventListener('keydown', onEsc, true)
+    return () => window.removeEventListener('keydown', onEsc, true)
+  }, [inPlayback, setPlaying])
+
   const onKeyDown = (e) => {
     if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return
     const t = e.target
     if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return
     if (!inPlayback) return
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      e.stopPropagation()
-      setPlaying(false)
-    } else if (e.key === ' ' || e.key === 'k') {
+    if (e.key === ' ' || e.key === 'k') {
       if (t.tagName === 'BUTTON' && e.key === ' ') return // space presses the focused button
       e.preventDefault()
       player.current?.toggle()

@@ -13,9 +13,9 @@
 //   playback (driven by playback.js):
 //   scene.showDay(dayIndex)  scene.travelTo(index, {duration})  scene.setProgress(index, t)
 //   on: {stop(id), userMove(), state('busy'|'idle'), view({bearing, pitch, zoom})}
-import { createMap, loadMapLibre } from './engine.js'
+import { createMap, loadMapLibre, MapUnavailable } from './engine.js'
 import { buildStyle, demSource, TERRAIN_SOURCE, TERRAIN_EXAGGERATION } from './style.js'
-import { addRoute, legLine, pointOnLeg, setDayFocus, setGrowing, setReached } from './route.js'
+import { addRoute, legLine, pointOnLeg, setDayFocus, setGrowing, setReached, unwrapJourney } from './route.js'
 import { stopDisc, setFlag } from './markers.js'
 import { dayColor } from './colors.js'
 import { bboxOf, km } from '../lib/geo.js'
@@ -62,8 +62,12 @@ const bearingOf = (a, b) => {
 
 export async function createJourneyScene(container, { journey, level = 'full', reduced = false, cooperative = false, inset = {}, alive = () => true, on = {} } = {}) {
   const emit = { stop: noop, userMove: noop, state: noop, view: noop, ...on }
-  const ml = await loadMapLibre()
+  const ml = await loadMapLibre().catch((e) => {
+    throw new MapUnavailable('chunk', e)
+  })
   if (!alive()) return null
+  // a trip across the 180 degree meridian is drawn and framed the short way round
+  journey = unwrapJourney(journey)
   const lite = level === 'lite'
   const still = reduced || lite // jump cuts
   let pad = { top: 24, bottom: 24, left: 24, right: 24, ...inset }
@@ -395,6 +399,7 @@ export async function createJourneyScene(container, { journey, level = 'full', r
      * uploading): the markers are refreshed in place and the map, camera and route stay.
      */
     relabel(next) {
+      next = unwrapJourney(next)
       journey = next
       stops = next.stops
       for (const stop of stops) {
