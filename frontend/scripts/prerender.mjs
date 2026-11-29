@@ -69,7 +69,7 @@ html,body{background:#F4F7FB}
 </style>`
 
 const NOSCRIPT =
-  '<noscript><p>Our Family Socials needs JavaScript for the app itself (feed, events, maps). ' +
+  '<noscript><p>Our Family Socials needs JavaScript for the app itself (feed, stories, maps). ' +
   'Everything on this page is readable without it.</p></noscript>'
 
 const VARIANT = resolveVariant()

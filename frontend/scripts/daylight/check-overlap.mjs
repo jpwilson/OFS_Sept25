@@ -224,7 +224,7 @@ const SCENES = [
   { name: 'pricing', path: '/pricing' },
   { name: 'notifications', path: '/notifications' },
   { name: 'tags', path: '/tags' },
-  { name: 'sharing', path: '/relationships' },
+  { name: 'sharing', path: '/groups' },
   { name: 'my-feedback', path: '/my-feedback' },
   { name: 'admin-users', path: '/admin/users' },
   // the family tree (docs/app/FAMILY.md): the Hartleys as Maya, then the other sample sets

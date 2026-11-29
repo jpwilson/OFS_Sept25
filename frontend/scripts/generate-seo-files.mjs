@@ -100,8 +100,8 @@ const llms = `# ${SITE_NAME}
 
 > ${SITE_NAME} is a private, ad-free social network for families. Families use it
 > to share life events - trips, birthdays, graduations, Sunday dinners - as rich
-> event pages with photo galleries, written stories, videos, dates and locations,
-> visible only to the relatives they have approved.
+> stories with photo galleries, their own words, videos, dates and locations,
+> opened by exactly the audience they choose.
 
 Who it is for: parents sharing milestones with grandparents, extended families
 spread across countries, and anyone who wants a private family archive instead of
@@ -120,7 +120,7 @@ Pro is $9/month billed annually ($108/year) or $12/month billed monthly;
 Lifetime is a one-time $294. Every new account gets a 30-day free trial of Pro
 and no credit card is required to start it.
 
-AI Create drafts an event story from a batch of photos, a few typed lines or a
+AI Create drafts a story from a batch of photos, a few typed lines or a
 voice note. It is included with Pro, Lifetime and the free trial.
 
 ## Key pages

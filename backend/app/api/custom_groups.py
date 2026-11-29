@@ -120,9 +120,9 @@ def create_custom_group(
     db.refresh(new_group)
 
     # Add members if provided
-    members = []
+    added = []
     if group_data.member_ids:
-        for user_id in group_data.member_ids:
+        for user_id in dict.fromkeys(group_data.member_ids):  # each person once, in order
             # Verify user exists and current user follows them
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
@@ -143,17 +143,22 @@ def create_custom_group(
                 user_id=user_id
             )
             db.add(member)
-            members.append({
-                "id": None,  # Will be set after commit
-                "group_id": new_group.id,
-                "user_id": user_id,
-                "added_at": member.added_at,
-                "username": user.username,
-                "full_name": user.full_name,
-                "avatar_url": user.avatar_url
-            })
+            added.append((member, user))
 
         db.commit()
+
+    # Built after the commit: a member's id and added_at exist only once the row is saved,
+    # and the answer's model requires both. Built before it, the answer failed with a 500
+    # although the group and its members had been saved.
+    members = [{
+        "id": member.id,
+        "group_id": member.group_id,
+        "user_id": member.user_id,
+        "added_at": member.added_at,
+        "username": user.username,
+        "full_name": user.full_name,
+        "avatar_url": user.avatar_url
+    } for member, user in added]
 
     return {
         "id": new_group.id,
