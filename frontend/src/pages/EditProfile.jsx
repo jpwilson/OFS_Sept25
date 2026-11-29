@@ -160,7 +160,7 @@ function EditProfile() {
 
       console.log('🟢 PROFILE UPDATE: Received response:', updatedUser)
 
-      updateUser(updatedUser)
+      updateUser({ ...user, ...updatedUser })
       showToast('Profile updated successfully', 'success')
       navigate(`/profile/${user.username}`)
     } catch (error) {

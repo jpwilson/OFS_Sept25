@@ -292,18 +292,40 @@ function label(ctx, n, M, you) {
   }
 }
 
-/** Shares the picture on a phone that can, else downloads family-tree.png. */
+/**
+ * Shares the picture on a phone that can, else downloads family-tree.png. Returns {how, file}:
+ * how is 'shared' | 'cancelled' | 'downloaded', or 'ready' when the phone refused to share this
+ * late after the tap (Safari allows it only just after one): then a tap of its own calls
+ * shareTreeImage(file).
+ */
 export async function saveTreeImage({ input, phone }) {
   const blob = await drawTree({ input })
   const file = new File([blob], 'family-tree.png', { type: 'image/png' })
   if (phone && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Our family tree' })
-      return 'shared'
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'cancelled'
-    }
+    const how = await shareTreeImage(file)
+    if (how === 'refused') return { how: 'ready', file }
+    if (how !== 'failed') return { how, file }
   }
+  return { how: downloadTreeImage(file), file }
+}
+
+/**
+ * The share sheet for the picture: 'shared' | 'cancelled' | 'refused' (not allowed now) |
+ * 'failed'. Call it straight from a tap: share() runs before anything is awaited.
+ */
+export async function shareTreeImage(file) {
+  try {
+    await navigator.share({ files: [file], title: 'Our family tree' })
+    return 'shared'
+  } catch (e) {
+    if (e?.name === 'AbortError') return 'cancelled'
+    if (e?.name === 'NotAllowedError') return 'refused'
+    return 'failed'
+  }
+}
+
+/** Downloads the picture as family-tree.png. */
+export function downloadTreeImage(blob) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
