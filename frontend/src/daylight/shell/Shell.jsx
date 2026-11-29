@@ -30,7 +30,6 @@ import { ChromeContext, STORIES_RESELECT } from './chrome.js'
 import { NewChoices, NewSheet } from './NewMenu.jsx'
 import { SearchSheet } from './SearchSheet.jsx'
 import { PlanNotice } from './PlanNotice.jsx'
-import { useHideAppearance } from './hideAppearance.js'
 import s from './Shell.module.css'
 import light from './classicLight.module.css'
 
@@ -266,7 +265,6 @@ export default function Shell({ override }) {
   const onStories = onFeed && !onMap
   const onProfile = user && loc.pathname === `/profile/${user.username}`
   const onFamily = ['/family-tree', '/groups', '/tags', '/relationships'].includes(loc.pathname)
-  useHideAppearance(loc.pathname === '/settings')
   const canCreate = user && !isDemoAccount
   const homeTo = user ? '/feed' : '/'
 
