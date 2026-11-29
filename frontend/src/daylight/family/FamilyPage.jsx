@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useDesktop, useMedia } from '../lib/capability.js'
 import { ONLY_ENABLED } from '../dev/only.js'
 import { Button } from '../ui/Button.jsx'
+import { Dialog } from '../ui/Dialog.jsx'
 import { EmptyState } from '../ui/EmptyState.jsx'
 import { Head } from '../ui/Head.jsx'
 import { Icon } from '../ui/Icon.jsx'
@@ -126,6 +127,11 @@ export default function FamilyPage() {
     }
   }
   const [joined, setJoined] = useState('') // "Nico is in your tree.", after you confirm a request
+  useEffect(() => {
+    if (!joined) return undefined
+    const t = setTimeout(() => setJoined(''), 6000) // said once, then out of the way
+    return () => clearTimeout(t)
+  }, [joined])
   const personId = sp.get('person')
   const addStart = sp.get('add')
   const trayId = sp.get('tray')
@@ -133,19 +139,32 @@ export default function FamilyPage() {
   // ---- Save image
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
+  const [ready, setReady] = useState(null) // the picture, drawn, when the phone wants a fresh tap to share it
+  const exporter = useRef(null)
+  const savedLine = (how) => (how === 'shared' ? 'Your tree is ready to share.' : how === 'downloaded' ? 'Saved as family-tree.png.' : '')
   const saveImage = async () => {
     if (!input || saving) return
     setSaving(true)
     setSaved('')
     try {
-      const { saveTreeImage } = await import('./exportImage.js')
-      const how = await saveTreeImage({ input: { ...input, sent: [] }, phone: !desktop })
-      if (how !== 'cancelled') setSaved(how === 'shared' ? 'Your tree is ready to share.' : 'Saved as family-tree.png.')
+      exporter.current = await import('./exportImage.js')
+      const { how, file } = await exporter.current.saveTreeImage({ input: { ...input, sent: [] }, phone: !desktop })
+      if (how === 'ready') setReady(file)
+      else setSaved(savedLine(how))
     } catch {
       setSaved('The picture did not save. Try again in a moment.')
     } finally {
       setSaving(false)
     }
+  }
+  // straight from the tap, before anything is awaited, so the phone lets the share sheet open
+  const shareReady = () => {
+    const file = ready
+    const { shareTreeImage, downloadTreeImage } = exporter.current
+    shareTreeImage(file).then((how) => {
+      setReady(null)
+      setSaved(savedLine(how === 'refused' || how === 'failed' ? downloadTreeImage(file) : how))
+    })
   }
 
   const menuItems = [
@@ -353,6 +372,23 @@ export default function FamilyPage() {
           </Sheet>
         </>
       ) : null}
+      <Dialog
+        open={!!ready}
+        onClose={() => setReady(null)}
+        title="Your tree picture is ready."
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setReady(null)}>
+              Not now
+            </Button>
+            <Button icon="share" onClick={shareReady} data-ui="share-image">
+              Share
+            </Button>
+          </>
+        }
+      >
+        <p className={sh.done}>Save it to your photos or send it to your family.</p>
+      </Dialog>
     </div>
   )
 }
