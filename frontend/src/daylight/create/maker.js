@@ -392,8 +392,13 @@ export class StoryMaker {
       else if (counted(e)) this.spend()
       if (target) this.set((s) => ({ answers: s.answers.map((a) => (a.id === target ? { ...a, transcribing: false, error: f.message } : a)) }))
       else this.set((s) => ({ words: s.words.map((w) => (w.id === id ? { ...w, state: 'failed', error: f.message, kind: 'voice' } : w)) }))
+      // Publish or Save draft was waiting for this note: ask, rather than go on without it
+      if (!target && this.state.publish.state === 'waiting') { this.sub('publish', { state: 'needs', step: 'voice-failed', voiceId: id, error: f.message }); return }
     }
     this.maybeWrite()
+    // Publish or Save draft pressed while the note was being turned into text: go on now
+    const pub = this.state.publish
+    if (pub.state === 'waiting') this.publish({ asDraft: pub.asDraft, withoutFailed: pub.withoutFailed })
   }
   retryVoice(id) {
     const w = this.state.words.find((x) => x.id === id)
@@ -437,7 +442,7 @@ export class StoryMaker {
   // ------------------------------------------------------------ the HTML the preview and Publish use
   tokenHtml(state = this.state) {
     if (state.write.written) return renameMarkers(state.write.written.html, state.draft.stops)
-    return draftHtml(state.draft, { lead: leadHtml(state.words.filter((w) => w.state === 'ready')) })
+    return draftHtml(state.draft, { lead: leadHtml([...state.words.filter((w) => w.state === 'ready'), ...answered(state.answers)]) })
   }
 
   // ------------------------------------------------------------ 4. publish or save a draft
@@ -448,15 +453,17 @@ export class StoryMaker {
     if (u.busy) { this.sub('publish', { state: 'waiting', step: 'uploads', asDraft, withoutFailed, error: null }); return }
     // the stops' place names are part of the story: wait for them, as for the uploads (about a second a stop)
     if (s.places.state === 'running') { this.sub('publish', { state: 'waiting', step: 'places', asDraft, withoutFailed, error: null }); return }
+    // and for a voice note still turning into text, so what was said is in the story
+    if (s.words.some((w) => w.state === 'transcribing') || s.answers.some((a) => a.transcribing)) { this.sub('publish', { state: 'waiting', step: 'words', asDraft, withoutFailed, error: null }); return }
     if (u.failed && !withoutFailed) { this.sub('publish', { state: 'needs', step: 'failed-uploads', asDraft, error: null }); return }
-    if (!u.done) { this.sub('publish', { state: 'failed', error: 'None of the photos have uploaded yet. Try them again.' }); return }
+    if (!u.done) { this.sub('publish', { state: 'failed', asDraft, error: 'None of the photos have uploaded yet. Try them again.', limit: false, noPhotos: true }); return }
     const st = s.settings
     if (!(st.start || s.draft.start)) { this.sub('publish', { state: 'needs', step: 'dates', asDraft, error: null }); return }
     if (st.audience === 'custom_group' && !st.groupId) { this.sub('publish', { state: 'needs', step: 'group', asDraft, error: null }); return }
     this.sub('publish', { state: 'running', step: 'story', asDraft, error: null })
     const uploaded = this.uploaded()
     const written = s.write.written
-    const lead = written ? '' : leadHtml(s.words.filter((w) => w.state === 'ready'))
+    const lead = written ? '' : leadHtml([...s.words.filter((w) => w.state === 'ready'), ...answered(s.answers)])
     const { eventData, captions, tags } = composeEvent(s.draft, written, {
       uploaded, lead,
       title: st.title || s.draft.title, audience: st.audience, groupId: st.groupId, category: st.category,
@@ -466,18 +473,32 @@ export class StoryMaker {
     // A published story emails every follower (events.py:427-460). A Private story is made as a
     // draft and then published (events.py:823-862 sends nothing), so its title and cover reach no one.
     const quiet = st.audience === 'private'
+    const trial = FACTS.trialStories.value
     let event
     try {
       event = await apiFetch('/events', { method: 'POST', query: { is_published: !asDraft && !quiet }, body: eventData })
-      if (!asDraft && quiet) await apiFetch(`/events/${event.id}/publish`, { method: 'POST' })
     } catch (e) {
-      const msg = e instanceof HttpError && e.status === 403 && /limit/i.test(e.message)
-        ? `The trial allows ${FACTS.trialStories.value} published stories. Save this one as a draft, or upgrade to publish it.`
-        : e?.message || 'The story did not save.'
-      this.sub('publish', { state: 'failed', error: msg, limit: /published stories/.test(msg) })
+      // At the trial limit a draft still saves (events.py create_event); an older server refused drafts too: say so, offer no loop
+      const limit = isLimit(e)
+      const msg = !limit ? e?.message || 'The story did not save.'
+        : asDraft ? `The trial allows ${trial} published stories, and this one could not be saved as a draft either. Upgrade to save and publish it.`
+          : `The trial allows ${trial} published stories. Save this one as a draft, or upgrade to publish it.`
+      this.sub('publish', { state: 'failed', error: msg, limit, noPhotos: false })
       return
     }
     const warnings = []
+    let saved = asDraft // what the story is on the server now: a draft, or published
+    if (!asDraft && quiet) {
+      // the story exists now, as a draft: if publishing it fails, finish as a saved draft (a retry would make a second story)
+      try {
+        await apiFetch(`/events/${event.id}/publish`, { method: 'POST' })
+      } catch (e) {
+        saved = true
+        warnings.push(isLimit(e)
+          ? `The trial allows ${trial} published stories, so this one was not published. Upgrade to publish it.`
+          : 'Publishing did not finish. Open the story and publish it from there.')
+      }
+    }
     if (captions.length) {
       this.sub('publish', { step: 'captions' })
       try {
@@ -502,7 +523,8 @@ export class StoryMaker {
         warnings.push('The people you tagged were not added. You can tag them from the story.')
       }
     }
-    this.sub('publish', { state: 'done', step: null, result: { event, warnings, asDraft } })
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('ofs:stories-changed')) // the feed's cached lists go stale
+    this.sub('publish', { state: 'done', step: null, result: { event, warnings, asDraft: saved } })
   }
   clearPublish() { this.sub('publish', { state: 'idle', step: null, error: null }) }
 }
