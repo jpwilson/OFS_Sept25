@@ -137,8 +137,17 @@ export const HERO = {
   /** How close the camera is at each step: the household alone is large, then it eases back as the group grows. */
   camera: {
     d: { private: 1.12, close: 1, followers: 1, custom: 1, public: 0.96 },
-    // on a phone the sub line shares the first screen, so the household starts a little smaller
-    m: { private: 0.84, close: 1, followers: 1, custom: 1, public: 0.97 },
+    // on a phone the sub line shares the first screen, so the household starts a little smaller; for
+    // Public it eases further back, so the strangers' heads stay under the big word
+    m: { private: 0.84, close: 1, followers: 1, custom: 1, public: 0.82 },
+    /**
+     * A phone shorter than maxH: the sub line and the household share less room, so the household
+     * starts smaller and its albums stand lower by the same share (beats.js heroCam, hero.module.css).
+     */
+    short: [
+      { maxH: 700, private: 0.64 },
+      { maxH: 760, private: 0.74 },
+    ],
   },
   crowd: {
     ruth: {
@@ -216,7 +225,8 @@ export const HERO = {
     { id: 'ui-card-year', d: { x: 61, y: 9.5, w: 20, r: -4 }, m: null, t: { x: 21, y: 5.5, w: 13, r: -4 } },
   ],
   anyone: [
-    { d: { x: -64, y: 45, w: 22 }, m: { x: -12.6, y: 34.6, w: 20 } },
+    // on a phone: under the big word, never across it (an upright tablet keeps its own place)
+    { d: { x: -64, y: 45, w: 22 }, m: { x: -12.6, y: 29, w: 20 }, t: { x: -14.49, y: 39.79, w: 23 } },
     { d: { x: 65, y: 45, w: 22 }, m: null },
   ],
 }
@@ -236,7 +246,7 @@ for (const p of Object.values(HERO.crowd)) {
   p.c.t = up(p.c.m)
 }
 HERO.strangers.forEach((p) => (p.t = up(p.m)))
-HERO.anyone.forEach((p) => (p.t = up(p.m)))
+HERO.anyone.forEach((p) => (p.t = p.t || up(p.m)))
 HERO.camera.t = { private: 1, close: 1, followers: 1, custom: 1, public: 0.97 }
 
 // ---------------------------------------------------------------------------------------
@@ -318,7 +328,8 @@ export const TETONS = {
     }),
   },
   /** Where a day's two prints pop to (u from the centre and above the floor), and how far apart they sit. */
-  pop: { d: { x: [-57, -57, -50, 42, 46, 51, 57], y: 21, gap: 11 }, m: { x: [0, 0, 0, 0, 0, 0, 0], y: 12, gap: 8.8 } },
+  // phone: high enough that a day's second print, popped, clears the row of stops under it
+  pop: { d: { x: [-57, -57, -50, 42, 46, 51, 57], y: 21, gap: 11 }, m: { x: [0, 0, 0, 0, 0, 0, 0], y: 13.5, gap: 8.8 } },
   route: {
     d: 'M-80 2 C-78 1.6 -77 1.5 -76 1.5 L-26 1.5 C-18 1.5 -14 4.4 -5 4.6 C6 4.4 10 1.5 16 1.5 L76 1.5 C77 1.5 78 1.6 80 2',
     m: 'M-24 7.9 C-22 7.7 -21.5 7.7 -21 7.7 L21 7.7 C21.5 7.7 22 7.7 24 7.9',
@@ -355,11 +366,13 @@ export const WORLD = {
     coast: { pin: both(-68.5, 44.3), print: { d: { dx: 8.5, dy: -5.4, w: 10, r: 4 }, m: { dx: 3.4, dy: -7, w: 6.4, r: 4 } }, name: 'right' },
     maui: { pin: both(-156.7, 20.9), print: { d: { dx: 2, dy: -8.6, w: 10, r: 3 }, m: { dx: 1.4, dy: -6.4, w: 6.4, r: 3 } } },
   },
-  /** The relatives' own stories: a pin, and a postcard with its author beside it. */
+  /** The relatives' own stories: a pin, and a postcard with its author beside it. On a phone Grandpa
+   *  Joe's card is a little wider and he a little shorter, so 'Galway,' fits beside him, and the cards
+   *  stand a little east, so Nana Ruth's name tag clears the Maui pin at the map's west edge. */
   cards: {
-    ruth: { pin: both(-134.4, 58.3), d: { x: 13, y: 61.4, w: 14, r: -3 }, m: { x: -14, y: 21.8, w: 10.4, r: -3 }, who: { h: 15, hm: 10.5 } },
-    joe: { pin: both(-9, 53.3), d: { x: 40.5, y: 29.6, w: 14, r: 3 }, m: { x: 0.2, y: 21.2, w: 10.4, r: 2 }, who: { h: 16.4, hm: 11.4 } },
-    kate: { pin: both(14.6, 40.6), d: { x: 67, y: 27.6, w: 14, r: -2 }, m: { x: 14, y: 22, w: 10.4, r: 3 }, who: { h: 15.6, hm: 10.8 } },
+    ruth: { pin: both(-134.4, 58.3), d: { x: 13, y: 61.4, w: 14, r: -3 }, m: { x: -12.2, y: 21.8, w: 10.4, r: -3 }, who: { h: 15, hm: 10.5 } },
+    joe: { pin: both(-9, 53.3), d: { x: 40.5, y: 29.6, w: 14, r: 3 }, m: { x: 0.8, y: 21.2, w: 11, r: 2 }, who: { h: 16.4, hm: 10.8 } },
+    kate: { pin: both(14.6, 40.6), d: { x: 67, y: 27.6, w: 14, r: -2 }, m: { x: 15.4, y: 22, w: 10.4, r: 3 }, who: { h: 15.6, hm: 10.8 } },
   },
 }
 
@@ -498,13 +511,14 @@ export const OURS = {
   pots: { art: 'prop-paint-pots', d: { x: -19, lift: -1, s: 0.7 }, m: null, z: 7, sh: 0.9 },
   balloons: { art: 'prop-balloons', air: true, d: { x: -13.5, y: 60.5, w: 8.6, r: -6 }, m: null, z: 5 },
   bucket: { art: 'prop-bucket-spade', d: { x: 23.5, lift: -1.2, s: 0.62 }, m: null, z: 7, sh: 0.9 },
-  /** One tag per story: where the tag sits, and what its leader points at. */
+  /** One tag per story: where the tag sits, and what its leader points at. On a phone they stack
+   *  3.6u apart, so each overlaps the next by no more than its border and every line reads. */
   tags: {
-    kitchen: { d: { x: -50, y: -4.6, w: 34 }, to: { x: -24, y: 2 }, m: { x: 0, y: 43, w: 43 }, t: { x: 0, y: 41.4, w: 43 } },
-    marathon: { d: { x: 30, y: 62.4, w: 39 }, to: { x: 40.6, y: 50.4 }, m: { x: 0, y: 40.5, w: 43 }, t: { x: 0, y: 39, w: 43 } },
+    kitchen: { d: { x: -50, y: -4.6, w: 34 }, to: { x: -24, y: 2 }, m: { x: 0, y: 45.2, w: 43 }, t: { x: 0, y: 41.4, w: 43 } },
+    marathon: { d: { x: 30, y: 62.4, w: 39 }, to: { x: 40.6, y: 50.4 }, m: { x: 0, y: 41.6, w: 43 }, t: { x: 0, y: 39, w: 43 } },
     coast: { d: { x: 49.5, y: -4.6, w: 34 }, to: { x: 27.6, y: 3 }, m: { x: 0, y: 38, w: 43 }, t: { x: 0, y: 36.6, w: 43 } },
-    ivy: { d: { x: 62.5, y: 56.4, w: 28 }, to: { x: 51.2, y: 50.6 }, m: { x: 0, y: 35.5, w: 43 }, t: { x: 0, y: 34.2, w: 43 } },
-    wedding: { d: { x: 3, y: 69.4, w: 38 }, to: { x: 3, y: 62 }, m: { x: 0, y: 33, w: 43 }, t: { x: 0, y: 31.8, w: 43 } },
+    ivy: { d: { x: 62.5, y: 56.4, w: 28 }, to: { x: 51.2, y: 50.6 }, m: { x: 0, y: 34.4, w: 43 }, t: { x: 0, y: 34.2, w: 43 } },
+    wedding: { d: { x: 3, y: 69.4, w: 38 }, to: { x: 3, y: 62 }, m: { x: 0, y: 30.8, w: 43 }, t: { x: 0, y: 31.8, w: 43 } },
   },
 }
 

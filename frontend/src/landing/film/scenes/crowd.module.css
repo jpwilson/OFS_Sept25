@@ -43,6 +43,12 @@
 .anyone {
   text-align: center;
 }
+/* on a phone the tag is drawn inside the eased-back crowd: set larger so it still reads at about 11px */
+@media (max-aspect-ratio: 9/10) and (max-width: 699.98px) {
+  .anyone span {
+    font-size: 13px;
+  }
+}
 /* a short landscape window: the tags for anyone float a little lower, clear of the headline */
 @media (min-aspect-ratio: 9001/10000) and (max-height: 699.98px) {
   .anyone.anyone {
@@ -127,27 +133,6 @@
 }
 [data-mode='poster'] .scopeHero:has(input[value='private']:checked) .album {
   opacity: 1;
-}
-
-/* ---- the first paint with script on: the film is about to open on Private, so the
-        server-rendered poster already shows it (no crowd to drop when the script arrives) ---- */
-@media (prefers-reduced-motion: no-preference) and (min-height: 650px), (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 700px) {
-  html[data-boot='landing'] [data-mode='poster']:not([data-settled]) .scopeHero .who [data-rise] {
-    transform: translateY(106%);
-    transition: none;
-  }
-  html[data-boot='landing'] [data-mode='poster']:not([data-settled]) .scopeHero .who [data-shadow] {
-    opacity: 0;
-    transition: none;
-  }
-  html[data-boot='landing'] [data-mode='poster']:not([data-settled]) .scopeHero .group {
-    --cam: var(--cam-private);
-    transition: none;
-  }
-  html[data-boot='landing'] [data-mode='poster']:not([data-settled]) .scopeHero .album {
-    opacity: 1;
-    transition: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

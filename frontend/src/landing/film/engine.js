@@ -614,8 +614,8 @@ export class FilmEngine {
     let scene = 'hero'
     for (const k of T.ORDER) if (T.FLOOD[k] && S >= T.FLOOD[k][0] + 14) scene = k
 
-    // 01 / 07, across the seven chapters
-    const ci = T.CHAPTERS.indexOf(scene)
+    // 01 / 05: the chapter as the rail numbers it
+    const ci = T.chapterOf(scene)
     const counter = this.n('hud:counter')
     counter.show(ci >= 0)
     if (ci >= 0 && scene !== this.chapter) this.n('hud:num').text(String(ci + 1).padStart(2, '0'))

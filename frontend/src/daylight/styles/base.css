@@ -37,10 +37,14 @@ html.ofsa-on body {
   outline: none;
 }
 
-.ofsa :where(a) {
+/* The two resets stop at a landing frame (.ofsl): the marketing pages render the landing's
+   own components inside the shell, and this sheet loads after theirs, so an equal-strength
+   reset here would undo the landing's one-class rules (a solid button's white text). The
+   landing's own reset already covers everything inside .ofsl. */
+.ofsa :where(a:not(.ofsl *)) {
   color: inherit;
 }
-.ofsa :where(button, input, select, textarea) {
+.ofsa :where(button, input, select, textarea):where(:not(.ofsl *)) {
   font: inherit;
   color: inherit;
 }

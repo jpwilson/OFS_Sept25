@@ -51,12 +51,3 @@
     --ph-top: 112px;
   }
 }
-
-/* Touch: the landing footer's links get full 44px rows on these pages. */
-@media (pointer: coarse) {
-  .frame footer nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-}

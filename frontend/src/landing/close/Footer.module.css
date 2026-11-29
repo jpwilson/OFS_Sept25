@@ -60,6 +60,15 @@
 .group a:hover {
   text-decoration: underline;
 }
+/* a full finger's height on touch screens */
+@media (pointer: coarse) {
+  .group ul {
+    gap: 0;
+  }
+  .group a {
+    min-height: 44px;
+  }
+}
 .markBox {
   margin-top: clamp(48px, 7vw, 96px);
   padding-bottom: clamp(10px, 1.4vw, 22px);

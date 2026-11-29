@@ -264,8 +264,13 @@
   .leader {
     display: none;
   }
+  /* a ticket is as wide as its words (the slot would cut them when the scene is drawn smaller) */
+  .tagSlot.tagSlot {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
   .storyTag {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.04em;
     box-shadow: 2px 2px 0 var(--l-ink);
   }
@@ -282,6 +287,7 @@
     order: -1;
     justify-content: flex-start;
     padding: 0 2px 9px;
+    font-size: 11px;
   }
   .switch {
     --l-aud-h: 50px;
@@ -293,7 +299,7 @@
     aspect-ratio: 0.78;
   }
   .fanSlot .fanTag > span {
-    font-size: 8.5px;
+    font-size: 9px;
     padding: 2px 5px;
   }
   .feedD {
@@ -303,7 +309,7 @@
     display: block !important;
   }
   .window > figcaption {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.06em;
   }
   .plate {

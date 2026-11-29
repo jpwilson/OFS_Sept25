@@ -76,7 +76,7 @@ function Figure({ f, i }) {
     <li className={cx(s.who, isYou && s.you)} style={{ ...spotVars(f.id), '--i': i }} {...stateAttrs(f.col)}>
       <span className={s.fig}>
         <span className={s.shadow} aria-hidden="true" />
-        <Cutout id={f.art} alt="" className={s.art} sizes="(max-width: 760px) 34vw, 220px" />
+        <Cutout id={f.art} alt="" className={s.art} sizes="(max-width: 760px) 20vw, 220px" />
       </span>
       <span className={s.badge}>
         <span className={s.badgeRow}>

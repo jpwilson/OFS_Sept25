@@ -29,7 +29,8 @@ export const HERO = {
   sub: 'Our Family Socials is a private, ad-free place where a family shares the long version: written stories with photo galleries, video and journey maps. You decide who can open each one.',
   primary: { label: 'Start free', href: ROUTES.signup },
   secondary: { label: 'See how it works', href: `#${FILM_IDS.trips}` },
-  note: `FREE TO VIEW, FOREVER · ${fact('trialDays')}-DAY TRIAL · ${fact('trialStories')} STORIES IN THE TRIAL · NO CARD`,
+  // a no-break space before each dot keeps it at the end of a line when the note wraps
+  note: `FREE TO VIEW, FOREVER · ${fact('trialDays')}-DAY TRIAL · ${fact('trialStories')} STORIES IN THE TRIAL · NO CARD`,
   switchLabel: 'Who can open this story',
   switchHint: 'Scroll, or pick one',
   canOpen: 'Can open it',

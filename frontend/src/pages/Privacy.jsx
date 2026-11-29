@@ -1,7 +1,15 @@
 import { Link } from 'react-router-dom'
+import { useSeoHead, pageDescriptor } from '../content/useSeoHead.js'
 import styles from './Legal.module.css'
 
+const PRIVACY_PAGE = pageDescriptor({
+  path: '/privacy',
+  title: 'Privacy Policy - Our Family Socials',
+  description: 'How Our Family Socials collects, uses and protects your information, and the choices you have about it.'
+})
+
 function Privacy() {
+  useSeoHead(PRIVACY_PAGE)
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -78,10 +86,11 @@ function Privacy() {
           <ul>
             <li>Access your personal information</li>
             <li>Correct inaccurate information</li>
-            <li>Delete your account and data</li>
-            <li>Export your data</li>
+            <li>Have your account and data deleted</li>
+            <li>Receive a copy of your data</li>
             <li>Opt-out of marketing communications</li>
           </ul>
+          <p>To delete your account or to ask for a copy of your data, email us at support@ourfamilysocials.com and we'll take care of it for you.</p>
         </section>
 
         <section>
@@ -91,7 +100,7 @@ function Privacy() {
 
         <section>
           <h2>9. Data Retention</h2>
-          <p>We retain your information for as long as your account is active or as needed to provide you services. You may delete your account at any time through your account settings.</p>
+          <p>We retain your information for as long as your account is active or as needed to provide you services. You may ask us to delete your account at any time: email support@ourfamilysocials.com and we'll delete your account and all associated data.</p>
         </section>
 
         <section>

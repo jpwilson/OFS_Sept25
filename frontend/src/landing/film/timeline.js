@@ -6,11 +6,20 @@
 // and you know which beat moved; everything after it shifts on its own.
 // A range is [a, b]; a run is { a, step, dur } (item i starts at a + i * step).
 
+import { HUD } from '../content/film.js'
+
 /** Scenes in order. Each one is a poster in the DOM and a window on this clock. */
 export const ORDER = ['hero', 'coast', 'tetons', 'world', 'wedding', 'kitchen', 'race', 'year', 'ours', 'app', 'end']
 
-/** Chapters as numbered on the page (the counter reads 01 / 07). */
-export const CHAPTERS = ['coast', 'tetons', 'world', 'wedding', 'kitchen', 'race', 'year']
+/**
+ * Chapters as numbered on the page: one per numbered chip of the rail (content/film.js HUD.rail),
+ * so the counter and the rail always agree (Trips is chapter 01 for its three scenes; the counter
+ * reads 01 / 05). The app's chip is not numbered.
+ */
+const NUMBERED = HUD.rail.filter((r) => r.key !== 'app')
+export const CHAPTER_COUNT = NUMBERED.length
+/** The chapter a scene belongs to (0-based), or -1 for the hero, the portrait, the app and the close. */
+export const chapterOf = (scene) => NUMBERED.findIndex((r) => r.scenes.includes(scene))
 
 // ---- HERO: five audiences, one hold each (absolute time; the film starts here) ---------------
 
@@ -225,6 +234,8 @@ export const STAGE_SVH = SPAN + 100
 
 export const COAST = built.coast
 export const TETONS = built.tetons
+/** Where a tap on a Tetons day chip or stop glides to: the middle of that day, its two prints popped. */
+export const tetonsDayAt = (d) => TETONS.days.a + (d + 0.5) * TETONS.days.step
 export const WORLD = built.world
 export const WEDDING = built.wedding
 export const KITCHEN = built.kitchen

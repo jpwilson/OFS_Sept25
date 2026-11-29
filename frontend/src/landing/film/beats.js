@@ -21,6 +21,12 @@ const arrive = (S, fl) => 1 + 0.05 * bump(win(S, fl[0] + 5, fl[0] + 24))
 // =========================================================================================
 const STEPS = T.STEPS
 const HC = L.HERO
+/** The hero's camera at each step for this screen: on a short phone the household starts smaller. */
+function heroCam(e) {
+  const c = pick(HC.camera, e.k)
+  const s = e.k === 'm' && HC.camera.short.find((b) => e.H < b.maxH)
+  return s ? { ...c, private: s.private } : c
+}
 const CROWD = Object.keys(HC.crowd)
 const GROUPS = Object.fromEntries(CROWD.map((id) => [id, HC.crowd[id].g.split(' ')]))
 const RUN = CROWD.filter((id) => GROUPS[id].includes('custom'))
@@ -82,7 +88,8 @@ function hero(e, S) {
   const ce = easeInOutCubic(c)
 
   // ---- the camera: close on the household alone, easing back as the group grows
-  const cam = lerp(pick(HC.camera, k)[from], pick(HC.camera, k)[to], em)
+  const cams = heroCam(e)
+  const cam = lerp(cams[from], cams[to], em)
   e.n('hero:group').tf(Math.abs(cam - 1) < 0.0005 ? '' : `scale(${f3(cam)})`)
 
   // ---- the people
@@ -268,6 +275,28 @@ function coast(e, S) {
 // =========================================================================================
 // 02 TETONS: seven days, thirteen stops
 // =========================================================================================
+/**
+ * Day `day` of the Tetons trip (-1: before the first): its chip on, every stop up to that day lit,
+ * and its number and place written. The engine calls it as the scroll moves through the days;
+ * Film calls it for a tap on a chip or a stop while the film stands as posters.
+ */
+export function showTetonsDay(scene, day, word, places) {
+  if (!scene) return
+  for (let d = 0; d < 7; d++) {
+    const chip = scene.querySelector(`[data-f="tetons:day${d}"]`)
+    if (chip) chip.toggleAttribute('data-on', d === day)
+  }
+  L.TETON_DAY.forEach((d, i) => {
+    const dot = scene.querySelector(`[data-f="tetons:pin${i}"] [data-stop]`)
+    if (dot) dot.toggleAttribute('data-on', d <= day)
+  })
+  if (day < 0 || !places) return
+  const dayn = scene.querySelector('[data-f="tetons:dayn"]')
+  const place = scene.querySelector('[data-f="tetons:place"]')
+  if (dayn) dayn.textContent = `${word} ${pad2(day + 1)}`
+  if (place) place.textContent = places[day]
+}
+
 function tetons(e, S) {
   const B = T.TETONS
   const k = e.k
@@ -310,18 +339,7 @@ function tetons(e, S) {
   const day = S < B.days.a ? -1 : Math.min(6, Math.floor((S - B.days.a) / B.days.step))
   if (day !== e.geo.tetonsDay) {
     e.geo.tetonsDay = day
-    for (let d = 0; d < 7; d++) e.n(`tetons:day${d}`).attr('data-on', d === day)
-    for (let i = 0; i < 13; i++) {
-      const pin = e.n(`tetons:pin${i}`)
-      if (pin.el && pin.el.firstElementChild) {
-        if (L.TETON_DAY[i] <= day) pin.el.firstElementChild.setAttribute('data-on', '')
-        else pin.el.firstElementChild.removeAttribute('data-on')
-      }
-    }
-    if (day >= 0 && e.geo.tetonsDays) {
-      e.n('tetons:dayn').text(`${e.geo.tetonsWord} ${pad2(day + 1)}`)
-      e.n('tetons:place').text(e.geo.tetonsDays[day])
-    }
+    showTetonsDay(e.scenes.tetons && e.scenes.tetons.el, day, e.geo.tetonsWord, e.geo.tetonsDays)
   }
   e.fadeUp('tetons:days', win(S, B.chips.a - 4, B.chips.a + 8), 10)
   const place = e.n('tetons:place')
