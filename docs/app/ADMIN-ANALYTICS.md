@@ -129,7 +129,16 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
 { "available": true, "accounts": [{ "created_at": "...Z", "confirmed": false, "method": "email", "email": "a@b.com" }] }
 ```
 
-### `GET /visitors?range=7d&interval=day&include_staff=false`
+### `GET /visitors?range=7d&interval=day&include_staff=false&fresh=false`
+
+**What each number counts.** The app sends page views too, so every count leaves out people who were already members when the window began (profiles created before its start, matched in PostHog by their `user_<id>` distinct ID). What is left is people who were not members yet, including those who signed up during the window.
+- `totals.visitors` and each bucket's `visitors`: distinct people with a page view on our hosts. This is the "Visitors" tile, the chart, and the denominator of "7 of 390 visitors signed up".
+- `pageviews`: those people's page views.
+- `landing_cta`, `signed_up`: those people's events.
+- `referrers`: the same people, by the domain of the page that sent them. Our own hosts and the pages people pass through on the way back (Google sign-in `accounts.google.com`, Stripe `checkout.stripe.com` and `billing.stripe.com`, and the Supabase project host from `SUPABASE_URL`) are left out.
+- `utm_sources`: the same people, by `utm_source`.
+- On `all` the window starts at the first sign-up, so nobody is left out.
+- `fresh=true` (sent after a Refresh tap) skips a cached answer older than a minute; otherwise answers are cached for 5 minutes. The page shows `cached_at` under the chart ("From PostHog, as of 2:01 pm CT").
 
 - **Not configured** (either setting empty): no HTTP call.
   ```json
@@ -151,8 +160,8 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
 **How it calls PostHog:**
 - Request: `POST {POSTHOG_API_HOST}/api/projects/{POSTHOG_PROJECT_ID}/query/`, header `Authorization: Bearer <key>`, body `{"query": {"kind": "HogQLQuery", "query": ..., "values": {...}}}`. Timeout 10 s, with a 5-minute cache per (range, interval, staff).
 - Shared filter: `event='$pageview' AND properties.app='ofs' AND properties.$host IN ('ourfamilysocials.com','www.ourfamilysocials.com')` and the time window.
-- Staff are excluded by `person_id NOT IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id IN {staff})`, with `staff` being `user_<id>` values passed in `values`, never formatted into the string.
-- Referrers come from `properties.$referring_domain`, excluding the site itself. Labels are mapped in Python: `t.co`/`x.com`/`twitter.com` → "X (Twitter)", `$direct` → "Direct", plus Facebook and Gmail.
+- Staff are excluded by `person_id NOT IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id IN {staff})`, with `staff` being `user_<id>` values passed in `values`, never formatted into the string. Members from before the window are excluded the same way with `{members}`.
+- Referrers come from `properties.$referring_domain`, excluding the site itself and the sign-in and payment hops (`{hops}`). Labels are mapped in Python: `t.co`/`x.com`/`twitter.com` → "X (Twitter)", `$direct` → "Direct", plus Facebook and Gmail.
 
 ## API files
 
@@ -205,7 +214,7 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
 1. Title row with refresh.
 2. Range `Segmented` (24h · 7d · 30d · 90d · All), then an interval `Segmented` showing only the allowed intervals.
 3. 2×2 `Readout` tiles: Visitors · Sign-ups · Sign-ins · Active members.
-4. **Visitors** chart, above the fold.
+4. **Visitors** chart, above the fold, with a line under it: "Only people who were not members yet; members coming back are not counted. From PostHog, as of 2:01 pm CT."
 5. **Sign-ups** chart, stacked, with a toggle: by method, or invited vs organic.
 6. One line, for example "7 of 390 visitors signed up (1.8%)".
 7. **Funnel**, with an Email | Google switch and a "2 did not finish" link that opens a `Sheet` listing the unfinished accounts.

@@ -587,6 +587,47 @@ class VisitorsTest(_ApiCase):
         series_body = self.post.call_args_list[0][1]["json"]["query"]
         self.assertIn("toTimeZone(timestamp, 'America/Chicago')", series_body["query"])
 
+    def test_members_before_the_window_are_not_visitors(self):
+        # the app sends page views too: people who were members when the window began are left out
+        before = sorted(f"user_{self.m[n].id}" for n in ("tom", "paula", "carl", "vera"))  # joined before 21 Nov
+        self.get("/visitors")
+        self.assertEqual(self.post.call_count, 5)
+        for call in self.post.call_args_list:
+            body = call[1]["json"]["query"]
+            self.assertIn("distinct_id IN {members}", body["query"])
+            self.assertEqual(sorted(body["values"]["members"]), before)
+            for value in before:
+                self.assertNotIn(value, body["query"])
+        # All starts at the first sign-up: everyone joined inside it, so nobody is left out
+        self.post.reset_mock()
+        self.get("/visitors", range="all")
+        for call in self.post.call_args_list:
+            body = call[1]["json"]["query"]
+            self.assertNotIn("{members}", body["query"])
+            self.assertNotIn("members", body["values"])
+
+    def test_referrers_leave_out_sign_in_and_checkout_hops(self):
+        with mock.patch.object(settings, "SUPABASE_URL", "https://abcdefgh.supabase.co"):
+            self.get("/visitors")
+        ref = next(c[1]["json"]["query"] for c in self.post.call_args_list
+                   if "$referring_domain AS domain" in c[1]["json"]["query"]["query"])
+        self.assertIn("properties.$referring_domain NOT IN {hops}", ref["query"])
+        self.assertEqual(ref["values"]["hops"], ["accounts.google.com", "checkout.stripe.com", "billing.stripe.com",
+                                                 "abcdefgh.supabase.co"])
+        self.assertNotIn("stripe", ref["query"])
+
+    def test_refresh_skips_a_cache_older_than_a_minute(self):
+        self.get("/visitors")
+        self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:05:12Z")
+        self.assertEqual(self.post.call_count, 5)  # a minute has not passed: still the cache
+        with mock.patch.object(api, "_now", return_value=NOW + timedelta(seconds=90)):
+            self.assertEqual(self.get("/visitors")["cached_at"], "2026-11-27T20:05:12Z")  # no Refresh: cache
+            self.assertEqual(self.post.call_count, 5)
+            self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:06:42Z")
+            self.assertEqual(self.post.call_count, 10)
+            self.get("/visitors", fresh="true")
+            self.assertEqual(self.post.call_count, 10)  # at most once a minute
+
     def test_include_staff_drops_the_staff_filter(self):
         self.get("/visitors", include_staff="true")
         for call in self.post.call_args_list:

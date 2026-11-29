@@ -323,3 +323,8 @@ def unfinished() -> str:
 
 def staff_ids() -> str:
     return f"SELECT u.id AS id FROM users u WHERE {staff('u')}"
+
+
+def member_ids_before() -> str:
+    """Profiles made before :start: people who were already members when the window began."""
+    return f"SELECT u.id AS id FROM users u WHERE {aware('u.created_at')} < :start"
