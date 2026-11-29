@@ -1,0 +1,129 @@
+/* The account kit (rails, round/account-1). Tokens only. */
+
+/* ---- AccountPage: one readable column, left on the phone, centred on a desktop */
+.page {
+  max-width: calc(720px + 2 * var(--a-gutter));
+  padding-top: 24px;
+  /* the Shell's tab spacer clears the tab bar; this is the page's own room above the footer */
+  padding-bottom: 48px;
+}
+.head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.lead {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--a-mute);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.sections {
+  display: grid;
+  gap: 32px;
+}
+
+/* ---- Section */
+.section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sectionHead {
+  display: grid;
+  gap: 4px;
+}
+.sectionNote {
+  margin: 0;
+  color: var(--a-mute);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.box {
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  background: var(--a-white);
+  min-width: 0;
+}
+.box > :first-child {
+  border-top-left-radius: calc(var(--a-r-card) - 2px);
+  border-top-right-radius: calc(var(--a-r-card) - 2px);
+}
+.box > :last-child {
+  border-bottom-left-radius: calc(var(--a-r-card) - 2px);
+  border-bottom-right-radius: calc(var(--a-r-card) - 2px);
+}
+
+/* ---- Row: words on the left, the control on the right; a wide control wraps under the words */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 64px;
+  padding: 10px 16px;
+  min-width: 0;
+}
+.row + .row {
+  border-top: 1px solid var(--a-line);
+}
+.rowText {
+  flex: 1 1 10rem;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rowLabel {
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+label.rowLabel {
+  cursor: pointer;
+}
+.rowNote {
+  color: var(--a-mute);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.rowControl {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+.rowError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--a-danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--a-dur) var(--a-ease);
+}
+.rowLink:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  .rowLink:hover {
+    background: var(--a-paper);
+  }
+}
+.chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--a-mute);
+}

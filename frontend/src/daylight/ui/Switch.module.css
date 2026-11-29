@@ -1,0 +1,58 @@
+/* The switch: a 44px hit area (the button) around a 48x28 track (the look). */
+.switch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--a-target);
+  min-height: var(--a-target);
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--a-r-pill);
+  background: transparent;
+  cursor: pointer;
+}
+.track {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 28px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-pill);
+  background: var(--a-paper-deep);
+  transition: background-color var(--a-dur) var(--a-ease);
+}
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border: var(--a-keyline);
+  border-radius: 50%;
+  background: var(--a-white);
+  transition: transform var(--a-dur) var(--a-ease-pop);
+}
+.switch[aria-checked='true'] .track {
+  background: var(--a-ink);
+}
+.switch[aria-checked='true'] .knob {
+  transform: translateX(20px);
+}
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* the shared ring, drawn round the track rather than the wider hit area */
+.switch:focus-visible {
+  outline: none;
+}
+.switch:focus-visible .track {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .switch:not(:disabled):hover .track {
+    box-shadow: var(--a-shadow-sm);
+  }
+}

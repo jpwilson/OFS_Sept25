@@ -13,6 +13,7 @@ const ClassicLayout = lazy(() => import('../../components/Layout.jsx'))
 const Shell = lazy(() => import('../shell/Shell.jsx'))
 const UiSheet = ONLY_ENABLED ? lazy(() => import('../dev/UiSheet.jsx')) : null
 const MapSpike = ONLY_ENABLED ? lazy(() => import('../map/Spike.jsx')) : null
+const KitSheet = ONLY_ENABLED ? lazy(() => import('../account/dev/KitSheet.jsx')) : null
 
 export default function Layout() {
   const look = useLook()
@@ -31,10 +32,10 @@ export default function Layout() {
   // A visitor on a page that needs an account goes to the sign-in page with the reason, and
   // comes back here after (docs/app/AUTH.md decision 7). The page itself never mounts, so it
   // cannot ask the server for anything first. With no stored session the answer is known at
-  // once; with one, wait for the account to load. (The sample's ?only=ui and ?only=spike
-  // sheets replace every page, so they stay open signed out, as before.)
+  // once; with one, wait for the account to load. (The sample's ?only=ui, ?only=spike and
+  // ?only=kit sheets replace every page, so they stay open signed out, as before.)
   const { user, loading: authLoading } = useAuth() || {}
-  const devSheet = (only === 'ui' && UiSheet) || (only === 'spike' && MapSpike)
+  const devSheet = (only === 'ui' && UiSheet) || (only === 'spike' && MapSpike) || (only === 'kit' && KitSheet)
   const reason = !user && !devSheet ? signInReason(loc.pathname, loc.search) : null
   if (reason && (!authLoading || !hasStoredSession())) {
     return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search + loc.hash, message: reason }} />
@@ -49,7 +50,8 @@ export default function Layout() {
       </>
     )
   }
-  const override = only === 'ui' && UiSheet ? <UiSheet /> : only === 'spike' && MapSpike ? <MapSpike /> : null
+  const DevSheet = devSheet || null
+  const override = DevSheet ? <DevSheet /> : null
   return (
     <Suspense fallback={null}>
       <Shell override={override} />
