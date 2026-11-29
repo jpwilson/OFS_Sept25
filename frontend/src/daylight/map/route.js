@@ -1,5 +1,6 @@
 // The journey's route as map layers (owner: MAP). PLAN-DAYLIGHT 3.4. No DOM, no React.
 //
+//   unwrapJourney(journey) -> journey                 stops unwrapped across 180 (draw and fit this)
 //   legLine(journey, leg) -> [[lng, lat], ...]        a gentle curve from stop to stop
 //   addRoute(map, journey)                            sources and layers, above everything
 //   setReached(map, seq)                              legs up to seq wear their day's colour
@@ -14,7 +15,7 @@
 // dashed ink at 25%. Reached and not reached are two layers switched by a filter on the
 // leg's sequence number, so reading costs no per-frame work. Only playback animates, on a
 // single leg, with a line-gradient on line-progress.
-import { greatCircle } from '../lib/geo.js'
+import { bboxOf, greatCircle, unwrapLng } from '../lib/geo.js'
 import { COLOR } from '../styles/tokens.js'
 import { dayColor } from './colors.js'
 
@@ -25,10 +26,38 @@ const CLEAR = 'rgba(16,27,59,0)'
 
 const stopOf = (journey, id) => journey.stops.find((s) => s.id === id)
 
+/**
+ * The journey with each stop's longitude within 180 degrees of the stop before it (past 180
+ * where a trip crosses it, as Fiji or San Francisco to Tokyo do), so the route, the fits and
+ * the sketch all go the short way. The same object when no stop needs to move.
+ */
+export function unwrapJourney(journey) {
+  if (!journey?.stops?.length) return journey
+  let ref = journey.stops[0].lng
+  let moved = false
+  const stops = journey.stops.map((s) => {
+    const lng = unwrapLng(s.lng, ref)
+    ref = lng
+    if (lng === s.lng) return s
+    moved = true
+    return { ...s, lng }
+  })
+  if (!moved) return journey
+  // the photos' extent ("Show the whole journey"), each photo beside its stop
+  const at = new Map(stops.map((s) => [s.id, s.lng]))
+  const photos = Object.values(journey.photos || {}).map((p) => (at.has(p.stopId) && Number.isFinite(+p.lng) ? { lat: p.lat, lng: unwrapLng(+p.lng, at.get(p.stopId)) } : null))
+  return { ...journey, stops, bbox: bboxOf([...stops, ...photos]) }
+}
+
 export function legLine(journey, leg) {
-  const a = stopOf(journey, leg.from), b = stopOf(journey, leg.to)
-  if (!a || !b) return []
-  if (leg.arc) return greatCircle(a, b, 48)
+  const a = stopOf(journey, leg.from), b0 = stopOf(journey, leg.to)
+  if (!a || !b0) return []
+  // the short way round: b on the same side of 180 as a
+  const b = { lat: b0.lat, lng: unwrapLng(b0.lng, a.lng) }
+  if (leg.arc) {
+    let ref = a.lng
+    return greatCircle(a, b, 48).map(([lng, lat]) => [(ref = unwrapLng(lng, ref)), lat])
+  }
   // a quadratic curve, bowing to alternate sides so consecutive legs flow like a path
   const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180) || 1
   const ax = a.lng * k, ay = a.lat, bx = b.lng * k, by = b.lat

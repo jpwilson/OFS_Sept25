@@ -13,6 +13,9 @@ if (__LANDING_VARIANT__ === 'story' && boot === 'landing') {
   // real links). Log and stop; never fall through to an empty app shell.
   import('./landing/entry-client.jsx').catch((err) => {
     console.error('[landing] failed to load', err)
+    // No script will run the page: drop the first-paint rules that wait for it (the film's
+    // pictures, the hero's readout). The static page is styled without data-boot too.
+    document.documentElement.removeAttribute('data-boot')
   })
 } else {
   bootApp()

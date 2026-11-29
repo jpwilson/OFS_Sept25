@@ -19,6 +19,37 @@ const HERO_SHORT = 860
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
+/** Put a parked picture's own src (and srcset) back. */
+function unpark({ img, src, srcset, ar }) {
+  if (srcset) img.setAttribute('srcset', srcset)
+  img.setAttribute('src', src)
+  if (ar) img.style.aspectRatio = ''
+}
+/**
+ * Pictures still parked when the film gives way to the posters. A picture that has shown the blank
+ * is no longer lazy to the browser (a new src loads at once), so each one is given back here as it
+ * nears the screen, as a lazy picture would be. The next film takes them back (holdBack).
+ */
+const later = new Map()
+let nearIO = null
+function unparkLater(entry) {
+  if (typeof IntersectionObserver !== 'function') return unpark(entry)
+  if (!nearIO)
+    nearIO = new IntersectionObserver(
+      (list) =>
+        list.forEach((x) => {
+          if (!x.isIntersecting) return
+          const entry = later.get(x.target)
+          later.delete(x.target)
+          nearIO.unobserve(x.target)
+          if (entry) unpark(entry)
+        }),
+      { rootMargin: '1250px 0px' },
+    )
+  later.set(entry.img, entry)
+  nearIO.observe(entry.img)
+}
+
 // ---- a cached element: only touches the DOM when a value really changed -------------------
 class N {
   constructor(el) {
@@ -153,6 +184,8 @@ export class FilmEngine {
     this.phone = false
     this.Rmax = 1
     this.fy = {}
+    this.washes = {}
+    this.wash = null
 
     // live state
     this.S = 0
@@ -201,6 +234,14 @@ export class FilmEngine {
       if (!sc) return
       const list = []
       sc.el.querySelectorAll('img').forEach((img) => {
+        // still parked from an earlier film (unparkLater): it already shows the blank
+        const kept = later.get(img)
+        if (kept) {
+          later.delete(img)
+          nearIO.unobserve(img)
+          list.push(kept)
+          return
+        }
         if (img.complete && img.naturalWidth) return
         const src = img.getAttribute('src')
         const srcset = img.getAttribute('srcset')
@@ -217,15 +258,16 @@ export class FilmEngine {
     })
     this.timers.push(setTimeout(() => this.warm(T.ORDER[1]), 2500))
   }
-  warm(k) {
+  /** eager false (leaving the film for the posters): each picture is given back as it nears the screen. */
+  warm(k, eager = true) {
     const list = this.parked && this.parked[k]
     if (!list) return
     this.parked[k] = null
-    list.forEach(({ img, src, srcset, ar }) => {
+    list.forEach((entry) => {
+      if (!eager) return unparkLater(entry)
+      const { img } = entry
+      unpark(entry)
       // a cut-out this screen does not use (the other layout's) stays lazy
-      if (srcset) img.setAttribute('srcset', srcset)
-      img.setAttribute('src', src)
-      if (ar) img.style.aspectRatio = ''
       if (img.offsetParent === null && getComputedStyle(img).position !== 'fixed') return
       img.loading = 'eager'
       const ready = () => img.decode && img.decode().catch(() => undefined)
@@ -316,7 +358,8 @@ export class FilmEngine {
     window.removeEventListener('pointermove', this.onPointer)
     this.timers.forEach((t) => clearTimeout(t))
     this.cleanup.forEach((fn) => fn())
-    if (this.parked) for (const k of Object.keys(this.parked)) this.warm(k)
+    if (this.parked) for (const k of Object.keys(this.parked)) this.warm(k, false)
+    this.section.style.backgroundColor = ''
     this.E.forEach((n) => n.reset())
     this.words.forEach((list) => list.forEach((n) => n.reset()))
     this.A.forEach((a) => {
@@ -376,6 +419,10 @@ export class FilmEngine {
       console.warn('[film] fit failed', err)
     }
     this.Rmax = Math.hypot(W / 2, H) + 0.06 * H
+    // each scene's wash, for the strip below the stage while a phone's toolbar is hidden (hud)
+    this.washes = {}
+    for (const key of T.ORDER) if (this.scenes[key]) this.washes[key] = getComputedStyle(this.scenes[key].el).backgroundColor
+    this.wash = null
     // Positions that depend on layout are read here, never in the frame loop.
     try {
       MEASURE(this)
@@ -428,7 +475,8 @@ export class FilmEngine {
   glide(S, immediate) {
     const r = this.section.getBoundingClientRect()
     const top = r.top + window.scrollY
-    const range = Math.max(0, r.height - window.innerHeight)
+    // the stage's own height (100svh), not the window's: that grows when a phone's toolbar slides away
+    const range = Math.max(0, r.height - (this.H || window.innerHeight))
     scrollToY(top + (S / T.SPAN) * range, { immediate: !!immediate })
   }
 
@@ -611,8 +659,13 @@ export class FilmEngine {
   // ---- HUD: the chapter counter and the rail ---------------------------------------------------
   hud(S) {
     // which scene has the stage
-    let scene = 'hero'
-    for (const k of T.ORDER) if (T.FLOOD[k] && S >= T.FLOOD[k][0] + 14) scene = k
+    const scene = T.sceneAt(S)
+    // The stage is 100svh. With a phone's toolbar hidden the window is taller, and the film's own
+    // background shows in a strip below the stage: give it the wash of the scene on stage.
+    if (this.washes[scene] !== this.wash) {
+      this.wash = this.washes[scene]
+      this.section.style.backgroundColor = this.wash || ''
+    }
 
     // 01 / 05: the chapter as the rail numbers it
     const ci = T.chapterOf(scene)

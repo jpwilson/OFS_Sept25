@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import posthog from 'posthog-js'
 import { POSTHOG_KEY, POSTHOG_HOST, posthogOptions } from '../config/posthogOptions.js'
 
@@ -8,37 +8,47 @@ export function usePostHog() {
   return useContext(PostHogContext)
 }
 
-export function PostHogProvider({ children }) {
-  useEffect(() => {
-    // Read PostHog configuration from environment variables
-    // Fallback to shared Bookmarker project key (public client key, safe to commit)
-    // The options live in config/posthogOptions.js, shared with the landing page.
-    const posthogKey = POSTHOG_KEY
-    const posthogHost = POSTHOG_HOST
+// The last address a page view was sent for (see trackPageView).
+let lastTrackedPath = null
 
-    // Only initialize PostHog if the key is provided
-    if (posthogKey) {
-      posthog.init(posthogKey, {
-        ...posthogOptions(posthogHost),
+function initPostHog() {
+  // Read PostHog configuration from environment variables
+  // Fallback to shared Bookmarker project key (public client key, safe to commit)
+  // The options live in config/posthogOptions.js, shared with the landing page.
+  const posthogKey = POSTHOG_KEY
+  const posthogHost = POSTHOG_HOST
+
+  // Only initialize PostHog if the key is provided
+  if (posthogKey) {
+    posthog.init(posthogKey, {
+      ...posthogOptions(posthogHost),
+      
+      loaded: (posthog) => {
+        // Register super property to distinguish app
+        posthog.register({ app: 'ofs' })
         
-        loaded: (posthog) => {
-          // Register super property to distinguish app
-          posthog.register({ app: 'ofs' })
-          
-          if (import.meta.env.DEV) {
-            console.log('PostHog analytics initialized for Our Family Socials')
-          }
-        },
-      })
-    } else {
-      if (import.meta.env.DEV) {
-        console.log('PostHog analytics disabled (no API key provided)')
-      }
+        if (import.meta.env.DEV) {
+          console.log('PostHog analytics initialized for Our Family Socials')
+        }
+      },
+    })
+  } else {
+    if (import.meta.env.DEV) {
+      console.log('PostHog analytics disabled (no API key provided)')
     }
+  }
+}
 
+export function PostHogProvider({ children }) {
+  // Initialise during the first render, before any child renders: React runs effects
+  // child-first, so the page tracker's first effect (the page the visitor landed on)
+  // would otherwise run before an init in this component's effect, and be dropped.
+  useState(initPostHog)
+
+  useEffect(() => {
     return () => {
       // Cleanup on unmount
-      if (posthogKey) {
+      if (POSTHOG_KEY) {
         posthog.reset()
       }
     }
@@ -52,8 +62,11 @@ export function PostHogProvider({ children }) {
   // Track page views (called manually from route changes). PostHog fills in
   // $current_url / $pathname itself; the before_send hook in config/posthogOptions.js
   // drops the query string and hash and masks tokens and ids in every URL property.
-  const trackPageView = (_path, properties = {}) => {
-    if (!isEnabled()) return
+  // The same address twice in a row is one view (in development, StrictMode runs the
+  // tracker's first effect twice).
+  const trackPageView = (path, properties = {}) => {
+    if (!isEnabled() || path === lastTrackedPath) return
+    lastTrackedPath = path
     posthog.capture('$pageview', { ...properties })
   }
 

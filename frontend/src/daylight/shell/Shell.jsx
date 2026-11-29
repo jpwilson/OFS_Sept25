@@ -66,8 +66,8 @@ function youItems({ user, isSuperuser, navigate, logout }) {
       icon: 'logout',
       onClick: async () => {
         // This browser only: the phone and the iPad stay signed in (docs/app/AUTH.md decision 9).
-        await signOutHere(logout)
-        navigate('/')
+        // Home in place of this page, inside the sign-out, so it never passes through /login.
+        await signOutHere(logout, () => navigate('/', { replace: true }))
       },
     },
   ]
@@ -310,8 +310,7 @@ export default function Shell({ override }) {
             <button
               type="button"
               onClick={async () => {
-                await signOutHere(logout)
-                navigate('/login?signup=true')
+                await signOutHere(logout, () => navigate('/login?signup=true', { replace: true }))
               }}
             >
               Create your own account

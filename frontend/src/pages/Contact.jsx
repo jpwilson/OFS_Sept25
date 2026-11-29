@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useToast } from '../components/Toast'
+import { apiFetch } from '../daylight/lib/http.js'
 import { useSeoHead, pageDescriptor } from '../content/useSeoHead.js'
 import styles from './Contact.module.css'
+
+const SUPPORT_EMAIL = 'support@ourfamilysocials.com'
 
 const CONTACT_PAGE = pageDescriptor({
   path: '/contact',
@@ -20,24 +23,45 @@ function Contact() {
     message: ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // null, 'sent' or 'failed': what the line under the button says
+  const [result, setResult] = useState(null)
 
   const handleChange = (e) => {
+    setResult(null)
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     })
   }
 
+  // POST /api/v1/contact (no account needed). "Message sent" only on a 200; on any
+  // failure what the person typed stays and the address is shown to copy.
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
     setIsSubmitting(true)
-
-    // Simulate form submission (in real app, this would send to backend)
-    setTimeout(() => {
+    setResult(null)
+    const website = e.target.elements.website?.value || ''
+    try {
+      await apiFetch('/contact', {
+        method: 'POST',
+        auth: false,
+        body: {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          subject: formData.subject.trim(),
+          message: formData.message.trim(),
+          website
+        }
+      })
       showToast('Message sent! We\'ll get back to you soon.', 'success')
       setFormData({ name: '', email: '', subject: '', message: '' })
+      setResult('sent')
+    } catch {
+      setResult('failed')
+    } finally {
       setIsSubmitting(false)
-    }, 1000)
+    }
   }
 
   return (
@@ -65,6 +89,7 @@ function Contact() {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Your name"
+                maxLength={100}
                 required
               />
             </div>
@@ -91,6 +116,7 @@ function Contact() {
                 value={formData.subject}
                 onChange={handleChange}
                 placeholder="What's this about?"
+                maxLength={150}
                 required
               />
             </div>
@@ -104,19 +130,36 @@ function Contact() {
                 onChange={handleChange}
                 placeholder="Tell us more..."
                 rows={6}
+                minLength={10}
+                maxLength={5000}
                 required
               />
+            </div>
+
+            {/* Left empty by people; a bot that fills it gets a quiet 200 and nothing is sent. */}
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label htmlFor="website">Website</label>
+              <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
             </div>
 
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
               {isSubmitting ? 'Sending...' : 'Send Message'}
             </button>
+
+            {result === 'sent' ? (
+              <p className={styles.infoItem} role="status">Message sent! We'll get back to you soon.</p>
+            ) : null}
+            {result === 'failed' ? (
+              <p className={styles.infoItem} role="alert">
+                Your message did not go through. Please email it to us at {SUPPORT_EMAIL}. What you wrote is still here to copy.
+              </p>
+            ) : null}
           </form>
 
           <div className={styles.contactInfo}>
             <h3>Other ways to reach us</h3>
             <div className={styles.infoItem}>
-              <strong>Email:</strong> support@ourfamilysocials.com
+              <strong>Email:</strong> {SUPPORT_EMAIL}
             </div>
             <div className={styles.infoItem}>
               <strong>For legal matters:</strong> legal@ourfamilysocials.com

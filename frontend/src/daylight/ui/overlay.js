@@ -1,5 +1,6 @@
 // Shared overlay mechanics (owner: F0): portal root inside .ofsa, focus trap, Esc,
-// scroll lock, focus return. Used by Sheet, Dialog and Menu.
+// scroll lock, focus return. Used by Sheet, Dialog and Menu. useBackCloses: the phone's Back
+// closes the photo viewer and the journey map.
 import { useEffect, useRef } from 'react'
 
 let lockCount = 0
@@ -25,6 +26,38 @@ export function overlayRoot() {
     document.body.appendChild(el)
   }
   return el
+}
+
+/**
+ * The phone's Back (the Android button, the iPhone edge swipe) closes a full-screen layer
+ * (the photo viewer, the journey map) and leaves the reader where they were. Opening adds one
+ * history entry at the same address, carrying the router's own state plus `entry: true`, so
+ * it is the same page to the router; Back pops it and closes. Closing any other way (X, swipe
+ * down, Esc) takes that entry off again, so the next Back leaves the page as it always did.
+ * A link followed from inside the layer should replace the entry (navigate(to, {replace: true})),
+ * so Back from there lands on the page itself, with nothing to step over.
+ */
+export function useBackCloses(open, onClose, entry) {
+  const close = useRef(onClose)
+  close.current = onClose
+  const pending = useRef(0)
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return
+    clearTimeout(pending.current) // re-run straight after a cleanup (StrictMode): keep the entry
+    const h = window.history
+    if (!h.state?.[entry]) h.pushState({ ...(h.state || {}), [entry]: true }, '')
+    const onPop = () => {
+      if (!window.history.state?.[entry]) close.current?.()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      // closed by X or a swipe: our entry is still on top; step back over it
+      pending.current = setTimeout(() => {
+        if (window.history.state?.[entry]) window.history.back()
+      }, 0)
+    }
+  }, [open, entry])
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'

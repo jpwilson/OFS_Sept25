@@ -147,7 +147,7 @@ function Checkout() {
         </div>
 
         <div className={styles.guarantee}>
-          <p>🔒 Secure payment • Cancel anytime • 30-day money-back guarantee</p>
+          <p>🔒 Secure payment • Cancel anytime</p>
         </div>
       </div>
     </div>

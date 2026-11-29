@@ -248,6 +248,13 @@ export const END = built.end
 /** Where each scene's wash floods in (the circle grows from the subject's feet). */
 export const FLOOD = Object.fromEntries(ORDER.slice(1).map((k) => [k, built[k].flood]))
 
+/** The scene that has the stage at time S: the last one whose wash has all but flooded in. */
+export function sceneAt(S) {
+  let scene = 'hero'
+  for (const k of ORDER) if (FLOOD[k] && S >= FLOOD[k][0] + 14) scene = k
+  return scene
+}
+
 /** When a scene is on stage at all (visibility), with room for the next flood over it. */
 export const LIVE = Object.fromEntries(
   ORDER.map((k, i) => {

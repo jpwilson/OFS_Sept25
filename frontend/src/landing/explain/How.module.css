@@ -407,6 +407,19 @@
   height: 100%;
   width: auto !important;
 }
+/* Landscape: the person stands at the foot of the visual, which sits in the middle of the station,
+   so at full height they could rise above the station into the path and its step labels (at
+   1512x870 Nana Ruth's head ran under "They read and reply"). Their height is capped at what
+   reaches from there up to just under the station's top edge: half the station (cqh) plus half
+   the visual (%), less a little room. */
+@media (min-width: 1000px) {
+  .stage[data-mode='pinned'] .stations {
+    container-type: size;
+  }
+  .stage[data-mode='pinned'] .person {
+    height: min(calc(100svh - 430px), 440px, calc(50cqh + 50% - 4px));
+  }
+}
 
 /* ---------- iPad portrait (601-999): text above, visual below ---------- */
 @media (max-width: 999px) and (min-width: 601px) {

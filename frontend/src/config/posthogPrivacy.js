@@ -19,8 +19,10 @@ const MASKED_SEGMENTS = [
 ]
 
 // Keys holding a URL or a path: current_url, pathname, referrer, path, href, and
-// prefixed copies such as $initial_current_url or $session_entry_pathname.
+// prefixed copies such as $initial_current_url or $session_entry_pathname. Keys are
+// compared in snake_case lower case, so camelCase ones (navigationURL) count too.
 const URL_KEY = /(^|_)(url|href|pathname|path|referrer)$/
+const snakeKey = (key) => key.replace(/^\$/, '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
 
 export function cleanPath(path) {
   let clean = path.split(/[?#]/)[0]
@@ -44,16 +46,22 @@ export function cleanUrl(value) {
   return value // e.g. '$direct' for $referrer
 }
 
+// Nested objects are cleaned too: a $web_vitals event carries one object per metric
+// ($web_vitals_LCP_event, ...), each with its own $current_url and navigationURL.
 function cleanProps(props) {
   if (!props || typeof props !== 'object') return
   for (const key of Object.keys(props)) {
-    if (URL_KEY.test(key.replace(/^\$/, ''))) props[key] = cleanUrl(props[key])
+    if (URL_KEY.test(snakeKey(key))) props[key] = cleanUrl(props[key])
+    else if (props[key] && typeof props[key] === 'object') cleanProps(props[key])
   }
 }
 
 // posthog-js before_send: receives { event, properties, $set, $set_once, ... }.
 export function posthogBeforeSend(event) {
   if (!event) return event
+  // posthog-js adds document.title to every $pageview, and on a story page that is the
+  // story's title. No event of ours needs it.
+  if (event.properties) delete event.properties.title
   cleanProps(event.properties)
   cleanProps(event.properties?.$set)
   cleanProps(event.properties?.$set_once)

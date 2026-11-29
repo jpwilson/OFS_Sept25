@@ -130,10 +130,12 @@
   font-size: var(--hfs);
   white-space: nowrap;
 }
-/* the sub line is the headline's deck: top right, beside its first line */
+/* the sub line is the headline's deck: top right, beside its first line. That line runs about
+   10.3 of its font size plus 64px (measured from 1366 to 2560 wide), so the deck starts 16px past
+   it; a flat 10.95 font sizes ran into "people" on a short laptop window (1366x768, 1536x730). */
 .sub {
   position: absolute;
-  left: calc(var(--l-gutter) + var(--hfs) * 10.95);
+  left: calc(var(--l-gutter) + var(--hfs) * 10.3 + 80px);
   right: var(--l-gutter);
   top: calc(var(--l-nav-h) + 15px);
   z-index: 20;

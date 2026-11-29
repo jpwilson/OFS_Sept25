@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useToast } from '../../components/Toast.jsx'
 import ShareSheet from './ShareSheet.jsx'
 import { usePeople, useStory, useStoryExtras } from '../lib/data.js'
 import { apiFetch } from '../lib/http.js'
@@ -47,6 +48,12 @@ export default function StoryPage({ isShareMode = false }) {
   const mode = isShareMode ? 'share' : 'read'
   const isAuthor = !isShareMode && !!user && !!event && user.username === event.author_username
   const editingBlocked = isAuthor && !canAccessContent && (isExpired || isTrialExpired)
+  let toast = {}
+  try {
+    toast = useToast() // the app's toasts; absent only outside the app's providers
+  } catch {
+    /* no provider */
+  }
 
   // a phone story brings its own bars; the shell's step aside while it is on screen
   const ownBars = !desktop && !!user && !isShareMode && (!!event || (story.loading && !story.privacyError && !story.error))
@@ -134,10 +141,12 @@ export default function StoryPage({ isShareMode = false }) {
     try {
       if (ask.kind === 'trash') {
         await apiFetch(`/events/${event.id}`, { method: 'DELETE' })
+        window.dispatchEvent(new Event('ofs:stories-changed'))
         navigate(`/profile/${user.username}`, { state: { activeTab: 'trash' } })
         return
       }
       await apiFetch(`/events/${event.id}/${ask.kind}`, { method: 'POST' })
+      window.dispatchEvent(new Event('ofs:stories-changed'))
       setAsk(null)
       story.reload()
     } catch (e) {
@@ -200,12 +209,14 @@ export default function StoryPage({ isShareMode = false }) {
   const JourneySheet = MapPkg.JourneySheet
   const sheetStop = mapStop || activeStopId
   const named = journey ? journey.stops.filter((x) => x.kind === 'named').length : 0
+  // a member on a share link: what they can do instead of liking here (null for a visitor)
+  const step = isShareMode && user ? memberStep(story.shareContext, event, user) : null
 
   return (
     <div className={cx(s.page, isShareMode && s.shareRoot, ownBars && s.ownBars)} data-ui="story-page">
-      {isShareMode ? <ShareTop user={user} storyTo={user && story.shareContext?.viewer_status === 'following' ? `/event/${event.slug || event.id}` : null} /> : null}
+      {isShareMode ? <ShareTop user={user} storyTo={step && step.kind !== 'follow' ? step.to : null} /> : null}
       {ownBars ? <PhoneTop title={event.title} past={past} onBack={back} /> : null}
-      {isShareMode && story.shareContext ? <ShareNote ctx={story.shareContext} event={event} user={user} /> : null}
+      {isShareMode && story.shareContext && step?.kind !== 'author' ? <ShareNote ctx={story.shareContext} event={event} user={user} /> : null}
 
       <div className={cx('a-wrap', s.wrap)}>
         <StoryView
@@ -255,7 +266,7 @@ export default function StoryPage({ isShareMode = false }) {
               </section>
             ) : null
           }
-          social={isShareMode ? <SharePrompt event={event} user={user} ctx={story.shareContext} /> : null}
+          social={isShareMode ? <SharePrompt event={event} user={user} ctx={story.shareContext} step={step} /> : null}
         />
       </div>
 
@@ -268,7 +279,7 @@ export default function StoryPage({ isShareMode = false }) {
           title={event.title}
           share={isShareMode}
           likes={!isShareMode ? extras.likes : null}
-          onLike={() => (user ? extras.actions.toggleLike().catch(() => {}) : signIn())}
+          onLike={() => (user ? extras.actions.toggleLike().catch(() => toast.showToast?.('That like did not save. Try again.', 'error')) : signIn())}
           onContents={() => setSheet('contents')}
           onWhere={() => (journey ? openMap() : setSheet('contents'))}
           onMap={() => openMap()}
@@ -313,16 +324,24 @@ export default function StoryPage({ isShareMode = false }) {
         )
       ) : null}
 
-      <Sheet open={sheet === 'signin'} onClose={() => setSheet(null)} title="Join in" placement="auto">
+      <Sheet open={sheet === 'signin'} onClose={() => setSheet(null)} title={step?.kind === 'author' ? 'This is your story' : 'Join in'} placement="auto">
         <div className={s.signin}>
           <p className={s.signinText}>
-            {isShareMode
-              ? `Make a free account to like, react and comment, and to follow ${firstName(event.author_full_name, event.author_username)}'s stories.`
-              : 'Log in to like, react and comment.'}
+            {step
+              ? step.text
+              : isShareMode
+                ? `Make a free account to like, react and comment, and to follow ${firstName(event.author_full_name, event.author_username)}'s stories.`
+                : 'Log in to like, react and comment.'}
           </p>
           <div className={s.signinBtns}>
-            <Button to="/login?signup=true" icon="plus">Start free</Button>
-            <Button to="/login" variant="ghost">Log in</Button>
+            {step ? (
+              <Button to={step.to} iconAfter="arrow">{step.label}</Button>
+            ) : (
+              <>
+                <Button to="/login?signup=true" icon="plus">Start free</Button>
+                <Button to="/login" variant="ghost">Log in</Button>
+              </>
+            )}
           </div>
         </div>
       </Sheet>
@@ -391,14 +410,42 @@ function ShareNote({ ctx, event, user }) {
   )
 }
 
+/**
+ * On a share link, what a signed-in reader can do instead of liking and commenting there:
+ * the author and a follower open the story in the app (so does anyone, for a public story);
+ * anyone else goes to the author's profile to ask to follow (share_context.viewer_status).
+ */
+function memberStep(ctx, event, user) {
+  const first = firstName(event.author_full_name, event.author_username)
+  const story = `/event/${event.slug || event.id}`
+  const status = ctx?.viewer_status
+  if (status === 'author' || user.username === event.author_username)
+    return { kind: 'author', text: 'Open it in the app to see its likes and comments.', to: story, label: 'Open the story' }
+  if (status === 'following') return { kind: 'following', text: 'Open the story in the app to like it, react to the photos and leave a comment.', to: story, label: 'Open the story' }
+  if (event.privacy_level === 'public') return { kind: 'open', text: 'Open the story in the app to like it, react to the photos and leave a comment.', to: story, label: 'Open the story' }
+  return { kind: 'follow', text: `Likes and comments are for the people who follow ${first}. Ask to follow ${first} from their profile.`, to: `/profile/${event.author_username}`, label: `See ${first}'s profile` }
+}
+
 /** In share mode, likes and comments become an invitation (EventDetail.jsx:1706-1712). */
-function SharePrompt({ event, user, ctx }) {
+function SharePrompt({ event, user, ctx, step }) {
   const first = firstName(event.author_full_name, event.author_username)
   const following = user && ctx?.viewer_status === 'following'
   return (
     <section className={s.prompt} id="ofsa-comments" data-wash="tide" data-ui="share-prompt">
       <div className={s.promptBody}>
-        {following ? (
+        {step && step.kind !== 'following' ? (
+          <>
+            {step.kind === 'author' ? (
+              <Head as="h2" size="section" before="This is" mark="your story" after="." />
+            ) : (
+              <Head as="h2" size="section" before="Want to say something to" mark={first} after="?" />
+            )}
+            <p className={s.promptText}>{step.text}</p>
+            <div className={s.promptBtns}>
+              <Button size="lg" to={step.to} iconAfter={step.kind === 'follow' ? undefined : 'arrow'}>{step.label}</Button>
+            </div>
+          </>
+        ) : following ? (
           <>
             <Head as="h2" size="section" before="You already follow" mark={first} after="." />
             <p className={s.promptText}>Open the story in the app to like it, react to the photos and leave a comment.</p>

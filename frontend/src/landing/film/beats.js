@@ -516,6 +516,11 @@ function kitchen(e, S) {
   // six prints fan in from the left, one after another, then dock into the page
   let landed = 0
   const S0 = B.sections
+  // A landscape page shows each section's line under its heading. The prints that dock once the
+  // first two sections are written (the last inline one and the gallery) move to their own row
+  // beside the page first, then slide in along it, so they never pass over the words above.
+  const desk = e.k === 'd'
+  const late = S0.a + 2 * S0.step
   for (let i = 0; i < 6; i++) {
     const p = g && g.prints[i]
     if (!p) continue
@@ -533,6 +538,13 @@ function kitchen(e, S) {
     const fx = p.dx - (1 - fe) * p.from
     const fyo = p.dy + (1 - fe) * 6
     const fr = p.r + (1 - easeOutCubic(t)) * -40
+    if (desk && at >= late) {
+      // to its row (and its size) first, then along it
+      const dr = easeInOutCubic(win(S, at, at + 12))
+      const dx = easeInOutCubic(win(S, at + 6, at + 20))
+      e.put(`kitchen:print${i}`, lerp(fx, 0, dx), lerp(fyo, 0, dr), lerp(p.s, 1, dr), lerp(fr, 0, dr), clamp(t * 4))
+      continue
+    }
     const arc = bump(d) * -7
     e.put(`kitchen:print${i}`, lerp(fx, 0, d), lerp(fyo, 0, d) + arc, lerp(p.s, 1, d), lerp(fr, 0, d), clamp(t * 4))
   }
@@ -541,7 +553,12 @@ function kitchen(e, S) {
     const t = win(S, B.prints.a - 4, B.prints.a + 6)
     const d = easeInOutCubic(win(S, S0.a + 2 * S0.step + 20, S0.a + 2 * S0.step + 36))
     if (t <= 0) e.hide('kitchen:count')
-    else e.put('kitchen:count', lerp(g.count.dx, 0, d), lerp(g.count.dy, 0, d) + bump(d) * -4, lerp(1.25, 1, d), 0, t)
+    else if (desk) {
+      // with the gallery: down to the foot of the page first, then along it, under the last line
+      const dr = easeInOutCubic(win(S, S0.a + 2 * S0.step + 20, S0.a + 2 * S0.step + 30))
+      const dx = easeInOutCubic(win(S, S0.a + 2 * S0.step + 25, S0.a + 2 * S0.step + 36))
+      e.put('kitchen:count', lerp(g.count.dx, 0, dx), lerp(g.count.dy, 0, dr), lerp(1.25, 1, dr), 0, t)
+    } else e.put('kitchen:count', lerp(g.count.dx, 0, d), lerp(g.count.dy, 0, d) + bump(d) * -4, lerp(1.25, 1, d), 0, t)
     e.n('kitchen:countn').text(pad2(d > 0 ? 6 : landed))
     e.n('kitchen:gpre').text(d > 0.5 ? e.geo.galleryPre : '')
   }
@@ -574,7 +591,12 @@ function kitchen(e, S) {
   paper.tf(pg >= 1 ? '' : `translate3d(0,${f1((1 - back(pg, 1.4)) * 8 * e.u)}px,0) scale(${lerp(0.9, 1, back(pg, 1.4))})`)
   e.fadeUp('kitchen:ptag', win(S, B.page[0] + 8, B.page[1] + 2), 8)
   e.fadeUp('kitchen:ptitle', w(S, B.title), 12)
-  for (let i = 0; i < 3; i++) e.fadeUp(`kitchen:sec${i}`, win(S, S0.a + i * S0.step, S0.a + i * S0.step + 12), 12)
+  for (let i = 0; i < 3; i++) {
+    // a print that docks on the far side of its section's words crosses them on the way in: on a
+    // landscape page, where the line is on show, those words are written once it has landed
+    const a = S0.a + i * S0.step + (desk && i % 2 ? 21 : 0)
+    e.fadeUp(`kitchen:sec${i}`, win(S, a, a + 12), 12)
+  }
   e.fadeUp('kitchen:pchips', w(S, B.chips), 8)
   e.flyIn('kitchen:roller', w(S, B.roller), -30 * far, -20, -120)
   e.dropIn('kitchen:pots', w(S, B.pots), 26)

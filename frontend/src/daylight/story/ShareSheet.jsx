@@ -79,7 +79,8 @@ async function copyText(text) {
 export default function ShareSheet({ open, onClose, event }) {
   const [tab, setTab] = useState('link')
   const link = useShareLink(open ? event?.id : null)
-  const email = useEmailForm(event?.id, open)
+  // an emailed story gets a link if it had none: show it on the Link tab afterwards
+  const email = useEmailForm(event?.id, open, link.load)
   const invite = useInviteForm(open)
 
   useEffect(() => {
@@ -328,7 +329,7 @@ function Status({ link }) {
 
 // ------------------------------------------------------------------ email
 
-function useEmailForm(eventId, open) {
+function useEmailForm(eventId, open, onSent) {
   const [to, setTo] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState(null)
@@ -360,9 +361,13 @@ function useEmailForm(eventId, open) {
     try {
       await apiFetch('/email/share-event', { method: 'POST', body: { event_id: eventId, recipient_email: addr, personal_message: message.trim() || null } })
       setSentTo(addr)
+      onSent?.()
     } catch (err) {
-      if (err?.status === 422) setError('That does not look like an email address.')
-      else setProblem(failWords(err, 'That email did not send. Try again in a moment.'))
+      // the server says in plain words why it refused: a note that is too long or holds a
+      // link (422), the day's emails used up (429), or the email service down (503)
+      const said = typeof err?.data?.detail === 'string' ? err.data.detail : null
+      if (err?.status === 422 && !said) setError('That does not look like an email address.')
+      else setProblem(said && [422, 429, 503].includes(err?.status) ? said : failWords(err, 'That email did not send. Try again in a moment.'))
     } finally {
       setBusy(false)
     }
@@ -392,7 +397,7 @@ function EmailPanel({ form, link, event }) {
             Sent to <strong>{form.sentTo}</strong>.
           </span>
         </p>
-        <p className={s.hint}>They get an email with a link to this story. Their link works for 7 days.</p>
+        <p className={s.hint}>They get an email with the link to this story.</p>
       </div>
     )
   }
@@ -403,7 +408,7 @@ function EmailPanel({ form, link, event }) {
       : null
   return (
     <form id="ofsa-share-email" className={s.panel} onSubmit={form.send} noValidate data-ui="share-email">
-      <p className={s.lead}>We email them a link to this story. It works for 7 days.</p>
+      <p className={s.lead}>We email them the link to this story. If the story has no link yet, they get one that works for 5 days.</p>
       <Field label="Their email" error={form.error}>
         <input
           type="email"

@@ -95,23 +95,43 @@ function PublishDialogs({ state, maker, go }) {
     return (
       <Dialog open onClose={close} title={`${plural(u.failed, 'photo')} did not upload`} actions={
         <>
-          <Button variant="ghost" onClick={() => { close(); maker.retryUploads() }}>Try {u.failed === 1 ? 'it' : 'them'} again</Button>
-          <Button onClick={() => maker.publish({ asDraft: p.asDraft, withoutFailed: true })}>{p.asDraft ? 'Save' : 'Publish'} without {u.failed === 1 ? 'it' : 'them'}</Button>
+          <Button variant={u.done ? 'ghost' : undefined} onClick={() => { close(); maker.retryUploads() }}>Try {u.failed === 1 ? 'it' : 'them'} again</Button>
+          {u.done ? <Button onClick={() => maker.publish({ asDraft: p.asDraft, withoutFailed: true })}>{p.asDraft ? 'Save' : 'Publish'} without {u.failed === 1 ? 'it' : 'them'}</Button> : null}
         </>
       }>
-        <p>The other {plural(u.done, 'photo')} are up. You can try again, or leave {u.failed === 1 ? 'that one' : 'those'} out of the story.</p>
+        <p>{u.done
+          ? `The other ${plural(u.done, 'photo')} ${u.done === 1 ? 'is' : 'are'} up. You can try again, or leave ${u.failed === 1 ? 'that one' : 'those'} out of the story.`
+          : 'None of the photos are up yet. Check your connection and try again.'}</p>
+      </Dialog>
+    )
+  }
+  if (p.state === 'needs' && p.step === 'voice-failed') {
+    return (
+      <Dialog open onClose={close} title="Your voice note did not turn into text" actions={
+        <>
+          <Button variant="ghost" onClick={() => { close(); maker.retryVoice(p.voiceId) }}>Try it again</Button>
+          <Button onClick={() => maker.publish({ asDraft: p.asDraft, withoutFailed: p.withoutFailed })}>{p.asDraft ? 'Save' : 'Publish'} without it</Button>
+        </>
+      }>
+        <p>{p.error}</p>
       </Dialog>
     )
   }
   if (p.state === 'failed') {
     return (
       <Dialog open onClose={close} title={p.asDraft ? 'The draft did not save' : 'The story did not publish'} actions={
-        p.limit ? (
+        p.limit && p.asDraft ? (
+          <>
+            <Button variant="ghost" onClick={close}>Keep editing</Button>
+            <Button to="/billing">See the plans</Button>
+          </>
+        ) : p.limit ? (
           <>
             <Button variant="ghost" to="/billing">See the plans</Button>
             <Button onClick={() => maker.publish({ asDraft: true, withoutFailed: true })}>Save as a draft</Button>
           </>
-        ) : <Button onClick={() => maker.publish({ asDraft: p.asDraft, withoutFailed: true })}>Try again</Button>
+        ) : p.noPhotos ? <Button onClick={() => { close(); maker.retryUploads() }}>Try the photos again</Button>
+          : <Button onClick={() => maker.publish({ asDraft: p.asDraft, withoutFailed: true })}>Try again</Button>
       }>
         <p>{p.error}</p>
         <p className="a-mute a-small">Everything here is still on this page. Nothing has been posted.</p>
@@ -157,7 +177,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
   const uploadCounts = maker.uploadCounts()
   const view = { ...state, uploadCounts, uploadsBusy: uploadCounts.busy > 0, uploadsDone: uploadCounts.done }
   const urlOf = (id) => state.draft.photos.find((p) => p.id === id)?.url || state.uploads[id]?.url || null
-  const html = useMemo(() => maker.tokenHtml(state), [maker, state.write.written, state.draft, state.words]) // eslint-disable-line react-hooks/exhaustive-deps
+  const html = useMemo(() => maker.tokenHtml(state), [maker, state.write.written, state.draft, state.words, state.answers]) // eslint-disable-line react-hooks/exhaustive-deps
   const { event, parsed, journey } = useMemo(
     () => previewStory(state.draft, { author: user, html, captions: state.write.written?.captions, settings: { ...state.settings, title: state.settings.title || state.draft.title }, urlOf, parseStory, buildJourney }),
     [state.draft, html, state.write.written, state.settings, user, state.uploads], // eslint-disable-line react-hooks/exhaustive-deps
@@ -196,12 +216,12 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
   }, [maker])
 
   const busy = p.state === 'running' || p.state === 'waiting'
-  const pubLabel = p.state === 'waiting' ? (p.step === 'places' ? `Naming places ${state.places.done} of ${state.places.total}` : `Uploading ${uploadCounts.done} of ${uploadCounts.total}`) : p.state === 'running' ? (p.step === 'captions' ? 'Saving captions' : p.step === 'people' ? 'Tagging people' : p.asDraft ? 'Saving' : 'Publishing') : 'Publish'
+  const pubLabel = p.state === 'waiting' ? (p.step === 'places' ? `Naming places ${state.places.done} of ${state.places.total}` : p.step === 'words' ? 'Transcribing' : `Uploading ${uploadCounts.done} of ${uploadCounts.total}`) : p.state === 'running' ? (p.step === 'captions' ? 'Saving captions' : p.step === 'people' ? 'Tagging people' : p.asDraft ? 'Saving' : 'Publishing') : 'Publish'
   const publish = () => maker.publish({ asDraft: false })
   const saveDraft = () => maker.publish({ asDraft: true })
-  const qCount = Math.max(0, openQuestions(state))
+  const qCount = Math.max(0, openQuestions(state, canUseAI))
   const status = (
-    <Status uploads={uploadCounts} places={state.places} write={state.write} hold={maker.holdReason()} used={state.ai.used} onRetryUploads={() => maker.retryUploads()} onRetryWrite={() => maker.write()} compact={!desktop} />
+    <Status uploads={uploadCounts} places={state.places} write={state.write} hold={maker.holdReason()} used={state.ai.unlimited ? null : state.ai.used} onRetryUploads={() => maker.retryUploads()} onRetryWrite={() => maker.write()} compact={!desktop} />
   )
   const questions = <Questions state={view} maker={maker} rec={rec} voiceFor={voiceFor} canUseAI={canUseAI} choices={choices} phone={!desktop} />
   const preview = (
@@ -292,7 +312,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
       ) : null}
       <SettingsSheet which={sheet} onClose={() => setSheet(null)} state={state} maker={maker} urlOf={urlOf} groups={groups} choices={choices} />
       <Sheet open={qSheet} onClose={() => setQSheet(false)} title="Make it better" placement="bottom" size="full" footer={<Button full onClick={() => setQSheet(false)}>Done</Button>}>
-        <p className={s.sheetLead}>All optional. Answers go into the write-up.</p>
+        <p className={s.sheetLead}>All optional. Answers go into the story.</p>
         {questions}
       </Sheet>
       <PublishDialogs state={view} maker={maker} go={go} />
@@ -302,7 +322,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
           <Button variant="danger" onClick={() => { const to = away.current; setLeaving(false); leave(to ? () => navigate(to) : onLeave) }} data-ui="leave-discard">Discard</Button>
         </>
       }>
-        <p>Nothing has been posted. Your photos stay on your device; the words and settings here will be lost.</p>
+        <p>Nothing has been posted, and no one can find these photos in the app. The words and settings here will be lost.</p>
       </Dialog>
     </div>
   )

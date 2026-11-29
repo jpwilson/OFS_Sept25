@@ -49,7 +49,8 @@ export function ago(iso, now = new Date()) {
 /** "December 1" from a naive or offset date string. */
 export const longDay = (iso) => wallMonthDay(iso)
 
-/** Flat comments (parent_id) -> roots with replies, in the API's order. */
+/** Flat comments (parent_id) -> roots with replies, in the API's order. A reply whose parent
+ *  is gone is gone too: the server deletes a comment's replies with it. */
 export function commentTree(flat) {
   const map = new Map()
   for (const c of flat || []) map.set(c.id, { ...c, replies: [] })
@@ -57,9 +58,25 @@ export function commentTree(flat) {
   for (const c of map.values()) {
     const p = c.parent_id != null ? map.get(c.parent_id) : null
     if (p) p.replies.push(c)
-    else roots.push(c)
+    else if (c.parent_id == null) roots.push(c)
   }
   return roots
+}
+
+/** The ids of a comment and of every reply under it, at any depth (what one delete removes). */
+export function threadIds(flat, id) {
+  const gone = new Set([id])
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const c of flat || []) {
+      if (c.parent_id != null && gone.has(c.parent_id) && !gone.has(c.id)) {
+        gone.add(c.id)
+        grew = true
+      }
+    }
+  }
+  return gone
 }
 
 /** "Day 3: Jenny Lake" -> {eyebrow: 'Day 3', title: 'Jenny Lake'}; anything else is all title. */

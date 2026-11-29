@@ -52,8 +52,8 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
         extract_video_filename_from_url,
         delete_image_files,
         delete_video_files,
-        is_media_referenced_elsewhere,
     )
+    from .upload import media_name_in_use
 
     media_urls = extract_media_urls(html_content)
 
@@ -71,26 +71,25 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
     for existing in existing_images:
         normalized_existing = normalize_url(existing.image_url)
         if normalized_existing not in html_urls_normalized:
-            # Delete from cloud storage first
+            # Drop the media row first, so the check below sees only the uses left
+            db.delete(existing)
+            db.flush()
             try:
-                # Only delete files nothing outside this event still uses:
-                # media URLs in event HTML are client-supplied.
+                # Only delete files nothing still uses, this story's own cover and
+                # map popups included: media URLs in event HTML are client-supplied.
                 if existing.media_type == 'video':
                     filename = extract_video_filename_from_url(existing.image_url)
-                    if filename and not is_media_referenced_elsewhere(db, filename, event_id):
+                    if filename and not media_name_in_use(db, filename):
                         result = delete_video_files(filename)
                         print(f"Deleted video {filename}: {result}")
                 else:
                     filename = extract_filename_from_url(existing.image_url)
-                    if filename and not is_media_referenced_elsewhere(db, filename, event_id):
+                    if filename and not media_name_in_use(db, filename):
                         result = delete_image_files(filename)
                         print(f"Deleted image {filename}: {result}")
             except Exception as e:
                 # Log but don't block database cleanup
                 print(f"Warning: Failed to delete cloud file for {existing.image_url}: {e}")
-
-            # Delete database record
-            db.delete(existing)
 
     # ADD new images that don't exist yet
     existing_urls = {normalize_url(img.image_url) for img in existing_images}
@@ -110,6 +109,12 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
     db.commit()
 
 router = APIRouter(prefix="/events", tags=["events"])
+
+# Pages match on "Free plan limit reached", so the message keeps those words.
+TRIAL_LIMIT_MESSAGE = (
+    "Free plan limit reached. The trial allows 5 published stories. "
+    "Upgrade to Pro to publish more."
+)
 
 
 def get_new_event_email_recipients(event: Event, db: Session) -> List[User]:
@@ -366,8 +371,9 @@ def create_event(
             detail="Your subscription has expired. Please subscribe to create new events."
         )
 
-    # Check event limit for free users (those still on trial)
-    if current_user.subscription_tier == 'free':
+    # Trial limit: only when the story is being published. A draft always saves;
+    # publishing it later is checked by publish_event / update_event.
+    if is_published and current_user.subscription_tier == 'free':
         published_events_count = db.query(Event).filter(
             Event.author_id == current_user.id,
             Event.is_published == True,
@@ -377,7 +383,7 @@ def create_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only create 5 events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     # Validate location count (max 20)
@@ -725,7 +731,7 @@ def update_event(
             if published_events_count >= 5:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                    detail=TRIAL_LIMIT_MESSAGE
                 )
 
     # Validate location count (max 20)
@@ -855,7 +861,7 @@ def restore_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     event.is_deleted = False
@@ -896,7 +902,7 @@ def publish_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     event.is_published = True

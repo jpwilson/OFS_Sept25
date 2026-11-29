@@ -102,11 +102,14 @@ export function onFrame(fn) {
 /**
  * 0..1 across a tall stage whose child is `position: sticky; top: 0; height: 100svh`.
  * 0 when the stage top meets the viewport top, 1 when the sticky child is about to unpin.
+ * stickyH: the sticky child's height, when it can differ from the window's (a phone with its
+ * toolbar hidden is taller than 100svh).
  * @param {HTMLElement} el
+ * @param {number} [stickyH]
  */
-export function stageProgress(el) {
+export function stageProgress(el, stickyH) {
   const rect = el.getBoundingClientRect()
-  const vh = window.innerHeight
+  const vh = stickyH || window.innerHeight
   return clamp(-rect.top / Math.max(1, rect.height - vh))
 }
 

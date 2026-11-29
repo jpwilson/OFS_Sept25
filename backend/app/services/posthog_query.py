@@ -5,17 +5,23 @@ Visitor numbers from PostHog's query API, for the admin analytics page
 - The personal API key is read from settings on the server and sent only to PostHog.
 - The PostHog project is shared with another app, so every query keeps to
   properties.app = 'ofs' and our own hosts.
+- The app sends page views too, so people who were members before the window began
+  are left out: a visitor is someone who was not a member yet.
 - Values (times, hosts, staff ids, event names) are HogQL placeholders passed in
   `values`; only the whitelisted bucket function and time zone are in the text.
 - Nothing here logs the key, a response body or an exception message.
 """
 from time import monotonic
+from urllib.parse import urlparse
 
 import requests
 
 from .analytics_time import Window, fill, bucket_key, safe_tz
 
 SITE_HOSTS = ["ourfamilysocials.com", "www.ourfamilysocials.com"]
+# pages a visitor passes through on the way back to the site, never where they came from:
+# Google sign-in, Stripe checkout and the customer portal (plus the Supabase host, added per call)
+HOP_DOMAINS = ["accounts.google.com", "checkout.stripe.com", "billing.stripe.com"]
 CTA_EVENT = "landing_cta"
 SIGNUP_EVENT = "signed_up"
 TIMEOUT_S = 10.0
@@ -83,27 +89,32 @@ def _bucket(interval: str, tz: str) -> str:
     return f"toString({fn}(toTimeZone(timestamp, '{zone}')))"
 
 
-def _where(events_clause: str, exclude_staff: bool) -> str:
+def _where(events_clause: str, exclude_staff: bool, exclude_members: bool = False) -> str:
     where = (f"{events_clause} AND properties.app = 'ofs' AND properties.$host IN {{hosts}}"
              " AND timestamp >= toDateTime({start}, 'UTC') AND timestamp <= toDateTime({end}, 'UTC')")
     if exclude_staff:
         where += " AND person_id NOT IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id IN {staff})"
+    if exclude_members:
+        where += " AND person_id NOT IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id IN {members})"
     return where
 
 
 PAGEVIEW = "event = '$pageview'"
 
 
-def build_queries(window: Window, exclude_staff: bool) -> dict:
-    pv = _where(PAGEVIEW, exclude_staff)
+def build_queries(window: Window, exclude_staff: bool, exclude_members: bool = False) -> dict:
+    """Every count leaves out people who were members before the window began (the app
+    sends page views too), so visitors are people who were not members yet."""
+    pv = _where(PAGEVIEW, exclude_staff, exclude_members)
     return {
         "series": (f"SELECT {_bucket(window.interval, window.tz)} AS b, count(DISTINCT person_id) AS visitors,"
                    f" count() AS pageviews FROM events WHERE {pv} GROUP BY b ORDER BY b"),
         "totals": f"SELECT count(DISTINCT person_id) AS visitors, count() AS pageviews FROM events WHERE {pv}",
         "actions": ("SELECT countIf(event = {cta}) AS landing_cta, countIf(event = {signup}) AS signed_up"
-                    f" FROM events WHERE {_where('event IN {actions}', exclude_staff)}"),
+                    f" FROM events WHERE {_where('event IN {actions}', exclude_staff, exclude_members)}"),
         "referrers": ("SELECT properties.$referring_domain AS domain, count(DISTINCT person_id) AS visitors"
                       f" FROM events WHERE {pv} AND properties.$referring_domain NOT IN {{hosts}}"
+                      f" AND properties.$referring_domain NOT IN {{hops}}"
                       f" GROUP BY domain ORDER BY visitors DESC LIMIT {TOP_N}"),
         "utm_sources": ("SELECT properties.utm_source AS source, count(DISTINCT person_id) AS visitors"
                         f" FROM events WHERE {pv} AND properties.utm_source != ''"
@@ -111,9 +122,16 @@ def build_queries(window: Window, exclude_staff: bool) -> dict:
     }
 
 
-def build_values(window: Window, staff_distinct_ids: list) -> dict:
+def hop_domains(supabase_url: str = "") -> list:
+    host = urlparse(supabase_url or "").hostname
+    return HOP_DOMAINS + ([host] if host and host not in HOP_DOMAINS else [])
+
+
+def build_values(window: Window, staff_distinct_ids: list, member_distinct_ids: list = (),
+                 supabase_url: str = "") -> dict:
     values = {
         "hosts": list(SITE_HOSTS),
+        "hops": hop_domains(supabase_url),
         "start": window.start.strftime("%Y-%m-%d %H:%M:%S"),
         "end": window.end.strftime("%Y-%m-%d %H:%M:%S"),
         "cta": CTA_EVENT,
@@ -122,15 +140,20 @@ def build_values(window: Window, staff_distinct_ids: list) -> dict:
     }
     if staff_distinct_ids:
         values["staff"] = list(staff_distinct_ids)
+    if member_distinct_ids:
+        values["members"] = list(member_distinct_ids)
     return values
 
 
-def visitor_report(window: Window, staff_user_ids: list, *, host: str, project_id: str, key: str) -> dict:
+def visitor_report(window: Window, staff_user_ids: list, *, host: str, project_id: str, key: str,
+                   member_user_ids: list = (), supabase_url: str = "") -> dict:
     """Series, totals, referrers and UTM sources. Raises PostHogError.
+    `member_user_ids` are profiles made before the window: their page views are not counted.
     The five queries share one 10 s budget."""
     staff = [f"user_{int(i)}" for i in staff_user_ids]
-    queries = build_queries(window, exclude_staff=bool(staff))
-    values = build_values(window, staff)
+    members = [f"user_{int(i)}" for i in member_user_ids]
+    queries = build_queries(window, exclude_staff=bool(staff), exclude_members=bool(members))
+    values = build_values(window, staff, members, supabase_url)
     deadline = monotonic() + TIMEOUT_S
 
     def ask(name):

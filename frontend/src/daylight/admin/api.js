@@ -7,7 +7,8 @@ import { apiFetch } from '../lib/http.js'
 const BASE = '/admin/analytics'
 
 export const getOverview = ({ range, interval }, signal) => apiFetch(`${BASE}/overview`, { query: { range, interval, include_staff: false }, signal })
-export const getVisitors = ({ range, interval }, signal) => apiFetch(`${BASE}/visitors`, { query: { range, interval, include_staff: false }, signal })
+// fresh: a Refresh tap; the server then skips a cached PostHog answer older than a minute
+export const getVisitors = ({ range, interval }, signal, fresh) => apiFetch(`${BASE}/visitors`, { query: { range, interval, include_staff: false, fresh: fresh || null }, signal })
 export const getUnfinished = ({ range }, signal) => apiFetch(`${BASE}/unfinished`, { query: { range }, signal })
 // POST, so search text stays out of URLs and logs
 export const postMembers = (body, signal) => apiFetch(`${BASE}/members`, { method: 'POST', body, signal })

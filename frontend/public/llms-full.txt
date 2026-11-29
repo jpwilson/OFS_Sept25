@@ -22,7 +22,7 @@ No ads. No data selling. No algorithms. A family-sized space instead of a public
 
 ## Who can see an event
 You choose an audience for every event you create: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
-Want a story nobody else even knows about? Make it Private, and it stays with you alone. Every other event shows its card (title, cover and place) in the feed of signed-in members, and opening the event itself always follows the audience you chose. Visitors who are not signed in can open Public events only.
+Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.
 
 ## What you can do
 - Follow family members - see what your family is up to in a chronological feed, with no algorithm hiding posts. Never miss a birthday party, graduation, vacation or Sunday dinner.
@@ -49,7 +49,7 @@ Q: Is it really free?
 A: Reading is free forever: the free plan lets you open the stories of the people you follow and every Public story, follow family members, like and comment. Every new account also gets a 30-day Pro trial with up to 5 published stories, and Pro or Lifetime make publishing unlimited.
 
 Q: Who can see my stories?
-A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
+A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you.
 
 Q: Can I share a story with someone who doesn't have an account?
 A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
@@ -127,7 +127,7 @@ You choose an audience for every event you create: Followers (the default), Clos
 - Private share links open one specific event for someone without an account, for 1 to 5 days
 - Follow requests are approved by you, and verified relationships are confirmed by both people
 - No advertising anywhere in the product, and no selling of your data
-Want a story nobody else even knows about? Make it Private, and it stays with you alone. Every other event shows its card (title, cover and place) in the feed of signed-in members, and opening the event itself always follows the audience you chose. Visitors who are not signed in can open Public events only.
+Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.
 
 ## On every phone, tablet and computer
 Our Family Socials runs in the browser on phones, tablets and computers. Add it to your phone's home screen today and it opens just like an app, and our iPhone app is on the way.
@@ -246,7 +246,7 @@ A: Yes. Add your photos or clips, then type or simply say what happened, and AI 
 
 ## Privacy & Sharing
 Q: Who can see my stories?
-A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. A Private story stays with you alone; every other story shows its card (title, cover and place) in the feed of signed-in members, and opening it always follows the audience you chose.
+A: You choose who can open every story: Private (only you), Close Family, Followers (the default), a Custom Group or Public (anyone with the link, with or without an account). Follow requests are yours to accept or decline. Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you.
 
 Q: Can I share a story with someone who doesn't have an account?
 A: Yes. Make a private share link for any story. Anyone you give it to can open that one story without an account, for 1 to 5 days, your choice.
@@ -351,7 +351,7 @@ Last updated: November 2026
 Join more than a million people sharing their private moments with the people who matter to them. Our Family Socials is a private, ad-free family social network built around the story: the long version of a trip, a birthday or an ordinary Tuesday, with your words, captioned photos, video and a journey map, opened by exactly the people you choose.
 
 ## A whole story for every moment
-A story is a page of its own for something that happened: what you did, in your words, with a gallery of captioned photos, video clips right where they belong, the dates and the places. Add a few headings and the page builds its own contents list. Short on time? Add the photos, say what happened, and AI Create writes the first draft. In the app, a story is called an event.
+A story is a page of its own for something that happened: what you did, in your words, with a gallery of captioned photos, video clips right where they belong, the dates and the places. Add a few headings and the page builds its own contents list. Short on time? Add the photos, say what happened, and AI Create writes the first draft.
 
 ## You decide who opens it
 Every story carries its own audience. Choose from five:
@@ -400,7 +400,7 @@ Last updated: November 2026
 Join more than a million people sharing their private moments with the people who matter to them. Bring your family group with you, and give every trip, birthday and Sunday dinner the room it deserves: a whole story, opened by exactly the people you pick.
 
 ## Every moment gets its own story
-On Our Family Socials, each moment gets a page of its own: your writing, a gallery of captioned photos, video clips, the dates, and a journey map of everywhere you went. Add a few headings and the page builds a contents list for you, and every story ends with a gallery of everything that opens full screen as a slideshow. In the app, a story is called an event.
+On Our Family Socials, each moment gets a page of its own: your writing, a gallery of captioned photos, video clips, the dates, and a journey map of everywhere you went. Add a few headings and the page builds a contents list for you, and every story ends with a gallery of everything that opens full screen as a slideshow.
 
 ## You decide who opens each story
 Every story carries its own audience, so the bath-time video and the big family reunion can go to different people. Choose from five:
@@ -439,7 +439,7 @@ Last updated: November 2026
 Join more than a million people sharing their private moments with the people who matter to them. Keep sharing every first step and first day of school, and give the rest of the family a place for their stories too, all on one timeline that grows up with your kids.
 
 ## Every milestone gets a whole story
-A story on Our Family Socials is the long version: what happened, in your words, with a gallery of captioned photos, video clips, the dates and the places. Give each story up to two categories from Birthdays, Anniversaries, Vacations, Family Gatherings, Holidays, Projects, Daily Life and Milestones, or make your own, and every first tooth and every birthday party is easy to find again. In the app, a story is called an event.
+A story on Our Family Socials is the long version: what happened, in your words, with a gallery of captioned photos, video clips, the dates and the places. Give each story up to two categories from Birthdays, Anniversaries, Vacations, Family Gatherings, Holidays, Projects, Daily Life and Milestones, or make your own, and every first tooth and every birthday party is easy to find again.
 
 ## Room for the whole family
 Grandparents, aunts, uncles and cousins follow each other and tell their own stories, so the family's year is all in one place: the kids' milestones, Grandpa's seventieth, the cousins' camping trip. Tag the children with a profile of their own that they can claim when they are older, and confirm how everyone is related to build your family tree.
@@ -484,7 +484,7 @@ Smart Import takes up to 300 photos at once and sorts them into albums by time a
 Add your photos or clips, then type or simply say what happened. AI Create comes back with a title, a story with section headings, a caption for every photo, a category and a place. AI Draft and AI Interview hand you the draft to polish before it goes out, and Quick Publish posts it straight away. AI Create is part of Pro and the free trial.
 
 ## Photos that look their best
-Every story ends with a gallery of everything in it, opening full screen with a slideshow and zoom. Each photo carries its own caption, iPhone HEIC photos are welcome, and video clips sit right in the story next to the photos. Family can answer with ten reactions on any photo or comment, and replies nest three levels deep. In the app, a story is called an event.
+Every story ends with a gallery of everything in it, opening full screen with a slideshow and zoom. Each photo carries its own caption, iPhone HEIC photos are welcome, and video clips sit right in the story next to the photos. Family can answer with ten reactions on any photo or comment, and replies nest three levels deep.
 
 ## Every photo knows where it was taken
 The places come from your photos. Our Family Socials reads where and when each photo was taken, right in your browser, and every located photo becomes a numbered stop on the story's journey map, joined in order by a dashed line. Then the whole family history opens four ways: a feed in date order, a calendar, a world map with a pin for every story, and a timeline by year.
@@ -517,7 +517,7 @@ Last updated: November 2026
 Join more than a million people sharing their private moments with the people who matter to them. Keep the people you trust, and give them the long version: a whole story for every trip and celebration, with your words, your photos, your clips and the map, opened by exactly the audience you pick.
 
 ## Tell the long version
-A story here has room for the whole day. Write it with headings, bold, italic, links and lists; drop photos and video clips in between the paragraphs, each with its own caption; and mark the places on the map as you go. The page builds a contents list from your headings and finishes with a gallery of everything. In the app, a story is called an event.
+A story here has room for the whole day. Write it with headings, bold, italic, links and lists; drop photos and video clips in between the paragraphs, each with its own caption; and mark the places on the map as you go. The page builds a contents list from your headings and finishes with a gallery of everything.
 
 ## An audience for every story
 Privacy here is set story by story. Share the vacation with all your followers, the new baby with close family, and the marathon with your running friends. Choose from five:

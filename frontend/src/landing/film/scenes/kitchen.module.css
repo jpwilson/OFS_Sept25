@@ -426,6 +426,11 @@
   .pchips {
     display: none;
   }
+  /* the ways in, set in px, are a little wider for their two rows: at 47u (361px at 1366x768) the
+     last chip wrapped onto a third row, under the voice note */
+  .waysSlot.waysSlot {
+    --w: 50;
+  }
 }
 @media (min-aspect-ratio: 9001/10000) and (max-height: 759.98px) {
   .waysSlot {

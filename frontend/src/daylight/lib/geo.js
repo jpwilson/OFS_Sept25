@@ -13,9 +13,27 @@ export function km(a, b) {
 
 export const isLatLng = (lat, lng) => Number.isFinite(+lat) && Number.isFinite(+lng) && Math.abs(+lat) <= 90 && Math.abs(+lng) <= 180 && !(+lat === 0 && +lng === 0)
 
-/** [minLng, minLat, maxLng, maxLat] of points [{lat, lng}], or null. */
+/** `lng` moved by whole turns to within 180 degrees of `ref`, so a line from ref to it goes the short way round. */
+export const unwrapLng = (lng, ref) => lng + 360 * Math.round((ref - lng) / 360)
+
+/**
+ * The narrowest run of longitudes [west, east] that holds every one of `lngs`. A run across
+ * the 180 degree meridian ends past 180 (Auckland and Tonga: [174.8, 184.8]), so its middle
+ * is between them and not on the far side of the planet. null for none.
+ */
+export function lngRange(lngs) {
+  const a = lngs.filter(Number.isFinite).map((l) => unwrapLng(l, 0)).sort((x, y) => x - y)
+  if (!a.length) return null
+  // the largest gap between neighbours is the part of the world left out; it starts out as
+  // the gap across 180
+  let gap = a[0] + 360 - a[a.length - 1], at = 0
+  for (let i = 1; i < a.length; i++) if (a[i] - a[i - 1] > gap) (gap = a[i] - a[i - 1]), (at = i)
+  return at === 0 ? [a[0], a[a.length - 1]] : [a[at], a[at - 1] + 360]
+}
+
+/** [minLng, minLat, maxLng, maxLat] of points [{lat, lng}], or null. Longitudes unwrapped past 180 (unwrapLng) are kept as they are. */
 export function bboxOf(points) {
-  const ps = points.filter((p) => p && isLatLng(p.lat, p.lng))
+  const ps = points.filter((p) => p && Number.isFinite(+p.lng) && isLatLng(p.lat, unwrapLng(+p.lng, 0)))
   if (!ps.length) return null
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity
   for (const p of ps) {

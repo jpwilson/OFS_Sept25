@@ -106,9 +106,14 @@
   letter-spacing: 0.05em;
   padding: 3px 6px;
 }
-/* a narrower landscape screen draws the prints closer than their coordinates are wide: each
-   tag breaks onto two lines (latitude, longitude) within its own print */
-@media (min-aspect-ratio: 9001/10000) and (max-width: 1300px) {
+/* a narrower or shorter landscape screen (a smaller stage unit: at 1536x730 the prints stand
+   110px apart) draws the prints closer than their coordinates are wide: each tag breaks onto two
+   lines (latitude, longitude) within its own print. The tag takes its own width (up to the
+   print's), not the half print left of its anchor, where it broke onto four. */
+@media (min-aspect-ratio: 9001/10000) and (max-width: 1300px), (min-aspect-ratio: 9001/10000) and (max-height: 779.98px) {
+  .stopSlot .coord {
+    width: max-content;
+  }
   .stopSlot .coord > span {
     max-width: calc(var(--w) * var(--u));
     white-space: normal;

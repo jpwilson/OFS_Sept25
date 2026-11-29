@@ -3,6 +3,7 @@
 // Each photo keeps what classic offers: its reactions and its own comments thread
 // (GET/POST /media/{id}/comments), plus where and when it was taken from the journey.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import Video from 'yet-another-react-lightbox/plugins/video'
@@ -10,7 +11,7 @@ import 'yet-another-react-lightbox/styles.css'
 import { apiFetch } from '../lib/http.js'
 import { imageSrc } from '../lib/data.js'
 import { stopOfPhoto } from '../lib/journey.js'
-import { overlayRoot } from '../ui/overlay.js'
+import { overlayRoot, useBackCloses } from '../ui/overlay.js'
 import { Icon } from '../ui/Icon.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
@@ -19,7 +20,7 @@ import { ReactionButton } from './Reactions.jsx'
 import Comments from './Comments.jsx'
 import { wallDayLabel, wallTime } from '../lib/format.js'
 import { prefersReducedMotion, useMedia } from '../lib/capability.js'
-import { placeHead } from './words.js'
+import { placeHead, threadIds } from './words.js'
 import s from './Lightbox.module.css'
 
 /** Where and when a photo was taken: "Stop 4 · Jenny Lake · Tuesday, June 16 · 9:30 AM". */
@@ -46,37 +47,25 @@ function SlideInfo({ m, journey }) {
 const LB_ENTRY = 'ofsaLightbox'
 
 /**
- * The phone's Back (the Android button, the iPhone edge swipe) closes the viewer and leaves
- * the reader on the story. Opening adds one history entry at the same address (carrying the
- * router's own state, so it is the same page to the router); Back pops it and closes. Closing any
- * other way (X, swipe down, Esc) takes that entry off again, so the next Back leaves the
- * story as it always did. A link followed from inside the viewer leaves the entry behind;
- * opening the viewer there again reuses it.
+ * A link followed from inside the viewer (a commenter's name or face) replaces the viewer's
+ * history entry (useBackCloses) instead of adding one on top of it, so Back from there lands
+ * on the story itself and the story's next Back leaves it.
  */
-function useBackCloses(open, onClose) {
-  const close = useRef(onClose)
-  close.current = onClose
-  const pending = useRef(0)
-  useEffect(() => {
-    if (!open || typeof window === 'undefined') return
-    clearTimeout(pending.current) // re-run straight after a cleanup (StrictMode): keep the entry
-    const h = window.history
-    if (!h.state?.[LB_ENTRY]) h.pushState({ ...(h.state || {}), [LB_ENTRY]: true }, '')
-    const onPop = () => {
-      if (!window.history.state?.[LB_ENTRY]) close.current?.()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => {
-      window.removeEventListener('popstate', onPop)
-      // closed by X or a swipe: our entry is still on top; step back over it
-      pending.current = setTimeout(() => {
-        if (window.history.state?.[LB_ENTRY]) window.history.back()
-      }, 0)
-    }
-  }, [open])
+function useLeaveByReplace() {
+  const navigate = useNavigate()
+  return useCallback(
+    (e) => {
+      const a = e.target.closest?.('a[href]')
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      if ((a.target && a.target !== '_self') || a.origin !== window.location.origin) return
+      e.preventDefault()
+      navigate(a.pathname + a.search + a.hash, { replace: !!window.history.state?.[LB_ENTRY] })
+    },
+    [navigate],
+  )
 }
 
-export default function StoryLightbox({ open, index, media, onClose, onIndex, stats, react, canReact, onSignIn, journey, me, canComment, shareToken }) {
+export default function StoryLightbox({ open, index, media, onClose, onIndex, stats, react, canReact, onSignIn, journey, me, canComment, shareToken, onCommentCount }) {
   const [talk, setTalk] = useState(null) // media item whose comments are open
   // Phone: the photo across the width with its words right under it, every photo of the story
   // in a strip and every control in a bar at the bottom (the thumb zone). Wider screens: the
@@ -88,7 +77,7 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
     document.documentElement.classList.add('ofsa-lb')
     return () => document.documentElement.classList.remove('ofsa-lb')
   }, [open])
-  useBackCloses(open, onClose)
+  useBackCloses(open, onClose, LB_ENTRY)
   // a photo's comments close with the viewer (Back closes both and leaves the reader on the story)
   useEffect(() => {
     if (!open) setTalk(null)
@@ -218,13 +207,13 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
             ),
         }}
       />
-      <PhotoComments item={talk} onClose={() => setTalk(null)} me={me} canComment={canComment} onSignIn={onSignIn} shareToken={shareToken} />
+      <PhotoComments item={talk} onClose={() => setTalk(null)} me={me} canComment={canComment} onSignIn={onSignIn} shareToken={shareToken} onCount={onCommentCount} />
     </>
   )
 }
 
 /** One photo's own comments, in a sheet over the lightbox. */
-function PhotoComments({ item, onClose, me, canComment, onSignIn, shareToken }) {
+function PhotoComments({ item, onClose, me, canComment, onSignIn, shareToken, onCount }) {
   const id = item?.imageId
   const [list, setList] = useState(null)
   const [error, setError] = useState(null)
@@ -239,6 +228,13 @@ function PhotoComments({ item, onClose, me, canComment, onSignIn, shareToken }) 
     setList(null)
     load()
   }, [load])
+  // the photo's comment count (in the viewer's bar and in the text) follows its thread
+  const count = useRef(onCount)
+  count.current = onCount
+  useEffect(() => {
+    if (id != null && list) count.current?.(id, list.length)
+  }, [id, list])
+  const leave = useLeaveByReplace()
   const actions = {
     async comment(content, parentId) {
       const c = await apiFetch(`/media/${id}/comments`, { method: 'POST', body: parentId ? { content, parent_id: parentId } : { content } })
@@ -246,7 +242,11 @@ function PhotoComments({ item, onClose, me, canComment, onSignIn, shareToken }) 
     },
     async deleteComment(cid) {
       await apiFetch(`/media/${id}/comments/${cid}`, { method: 'DELETE' })
-      setList((l) => (l || []).filter((c) => c.id !== cid))
+      // its replies are deleted with it (the server cascades)
+      setList((l) => {
+        const gone = threadIds(l || [], cid)
+        return (l || []).filter((c) => !gone.has(c.id))
+      })
     },
     async react(cid, type) {
       await apiFetch(`/media/${id}/comments/${cid}/reactions`, { method: 'POST', body: { reaction_type: type } })
@@ -272,7 +272,9 @@ function PhotoComments({ item, onClose, me, canComment, onSignIn, shareToken }) 
       ) : list == null ? (
         <div className={s.wait}><Spinner size={22} /> Loading comments</div>
       ) : (
-        <Comments compact comments={list} me={me} canWrite={canComment} onSignIn={onSignIn} actions={actions} placeholder="Say something about this photo" empty="No one has said anything about this photo yet." />
+        <div onClickCapture={leave}>
+          <Comments compact comments={list} me={me} canWrite={canComment} onSignIn={onSignIn} actions={actions} placeholder="Say something about this photo" empty="No one has said anything about this photo yet." />
+        </div>
       )}
     </Sheet>
   )
