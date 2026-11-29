@@ -419,11 +419,11 @@
   text-align: center;
 }
 @media (max-aspect-ratio: 9/10) and (max-width: 699.98px) {
-  /* readable on a phone: one line, centred under the phone and wider than it if need be */
+  /* readable on a phone: a word to a line, centred under the phone and wider than it if need be */
   .phone > figcaption {
     font-size: 11px;
     letter-spacing: 0.04em;
-    white-space: nowrap;
+    width: min-content;
     justify-self: center;
   }
   .phoneBody {
