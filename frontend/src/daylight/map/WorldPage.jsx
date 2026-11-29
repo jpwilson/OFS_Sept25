@@ -54,7 +54,7 @@ function usePageTop(ref, key) {
 
 export default function WorldPage() {
   useChrome({ footer: false })
-  const { events, loading, error, refresh, loadAll } = useFeed()
+  const { events, loading, error, refresh, loadAll, hasMore } = useFeed()
   const people = usePeople()
   const [sp, setSp] = useSearchParams()
   const navType = useNavigationType()
@@ -68,9 +68,11 @@ export default function WorldPage() {
     if (!authLoading && !user) navigate('/login', { state: { from: '/feed?view=map', message: 'Please sign in to see your map' } })
   }, [authLoading, user, navigate])
 
+  // (again after the list is reloaded from its first page, or a failed page is retried, while the map is open)
   useEffect(() => {
-    loadAll()
-  }, [loadAll])
+    if (hasMore && !error) loadAll()
+  }, [loadAll, hasMore, !!error])
+  const paging = hasMore && !error
 
   // "People I follow and me" needs the follow list; wait for it rather than flash everyone's pins
   const peopleReady = people.loaded
@@ -182,9 +184,9 @@ export default function WorldPage() {
     <EmptyState
       wash="azure"
       icon="map"
-      title={nActive ? 'No stories match these filters.' : 'No stories here yet.'}
-      body={nActive ? 'Try a wider choice.' : 'Stories appear on the map when they have a place.'}
-      action={nActive ? <Button variant="ghost" onClick={clearFilters}>Clear the filters</Button> : null}
+      title={paging ? 'Loading more stories.' : nActive ? 'No stories match these filters.' : 'No stories here yet.'}
+      body={paging ? null : nActive ? 'Try a wider choice.' : 'Stories appear on the map when they have a place.'}
+      action={nActive && !paging ? <Button variant="ghost" onClick={clearFilters}>Clear the filters</Button> : null}
     />
   )
   const map = (
@@ -202,6 +204,7 @@ export default function WorldPage() {
       onSpot={(ids) => setSpot({ ids })}
       onLevel={setLevel}
       fitKey={`${filters.who}|${filters.person}|${filters.cat}|${filters.year}`}
+      complete={!paging}
     />
   )
   const filtersUi = <WorldFilters filters={filters} facets={facets} onChange={setFilter} compact={desktop && level !== 'static'} />

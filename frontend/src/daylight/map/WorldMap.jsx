@@ -11,6 +11,9 @@
 //   controls               false hides the built-in zoom, north and Globe or Flat controls
 //   onLevel(level)         'full' | 'lite' | 'static'
 //   fitKey                 when it changes (a filter did), the map shows every story again
+//   complete               false while more stories are still loading; when it turns true the
+//                          map shows every story once more (and picks Globe or Flat again),
+//                          unless the reader has moved it
 //
 // events are production list items: latitude, longitude, cover_image_url, title, dates.
 // Levels: full (globe, flights), lite (flat, jump cuts, 60 pins), static (the Places list).
@@ -51,7 +54,7 @@ const WHY = {
   init: 'The map could not start. Here are the places as a list.',
 }
 
-export default function WorldMap({ events = [], selectedId = null, onSelect, hoverId = null, onHover, padding, card, faceFor, projection, onProjection, camera, onView, onSpot, controls = true, onLevel, fitKey, className }) {
+export default function WorldMap({ events = [], selectedId = null, onSelect, hoverId = null, onHover, padding, card, faceFor, projection, onProjection, camera, onView, onSpot, controls = true, onLevel, fitKey, complete = true, className }) {
   const desktop = useDesktop()
   const [level, setLevel] = useState(currentLevel)
   const [failed, setFailed] = useState(failedReason)
@@ -66,6 +69,7 @@ export default function WorldMap({ events = [], selectedId = null, onSelect, hov
   const node = useRef(null)
   const world = useRef(null)
   const live = useRef({})
+  const framed = useRef(null) // the stories the camera was framed for
   live.current = { onSelect, onHover, onSpot, onView, events, selectedId, padding, proj }
 
   const placed = useMemo(() => events.filter((e) => isLatLng(e.latitude, e.longitude)), [events])
@@ -91,6 +95,7 @@ export default function WorldMap({ events = [], selectedId = null, onSelect, hov
     setState('loading')
     setReady(false)
     const L = live.current
+    framed.current = L.events
     createWorld(host, {
       alive: () => !dead,
       events: L.events,
@@ -171,6 +176,19 @@ export default function WorldMap({ events = [], selectedId = null, onSelect, hov
     lastFit.current = fitKey
     world.current?.fitAll()
   }, [fitKey, ready, events])
+  // the map opened on the first page of stories: once the rest are in, it shows them all
+  const settled = useRef(complete)
+  useEffect(() => {
+    if (!ready || !complete || settled.current) return
+    settled.current = true
+    const w = world.current
+    if (!w || w.taken || framed.current === events) return
+    framed.current = events
+    const own = !projection && !readProj() ? autoProjection(events) : ownProj
+    if (own !== ownProj) setOwnProj(own)
+    // a new projection frames every story itself (setProjection)
+    if ((level === 'lite' ? 'flat' : projection || own) === proj) w.fitAll()
+  }, [complete, ready, events])
   useEffect(() => {
     if (ready) world.current?.setProjection(proj)
   }, [proj, ready])
