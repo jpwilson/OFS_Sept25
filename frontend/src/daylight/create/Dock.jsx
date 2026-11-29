@@ -26,6 +26,13 @@ const MIC_TROUBLE = {
   unsupported: 'This browser cannot record a voice note here. You can type instead.',
   error: 'The recording could not start. You can try again, or type instead.',
 }
+// the short note says why; its own Type instead button follows the sentence
+const MIC_TROUBLE_SHORT = {
+  denied: 'The microphone is blocked for this site. Allow it in your browser settings, or',
+  nodevice: 'No microphone was found. You can',
+  unsupported: 'This browser cannot record a voice note here. You can',
+  error: 'The recording could not start. Tap the mic to try again, or',
+}
 
 /** The recording strip: stop, waveform, timer, cancel. Used by the dock and by answer cards. */
 export function Recording({ rec, compact }) {
@@ -45,8 +52,29 @@ export function Recording({ rec, compact }) {
   )
 }
 
-export function MicTrouble({ state, onType, onRetry }) {
+/**
+ * Why the mic did not start, and the way on: Type instead (and Try again when it might work).
+ * compact (the phone bar, an answer card): one short row with a close button, so it leaves
+ * room for the story; the mic itself is the way to try again.
+ */
+export function MicTrouble({ state, onType, onRetry, onDismiss, compact }) {
   if (!MIC_TROUBLE[state]) return null
+  if (compact) {
+    return (
+      <div className={cx(s.trouble, s.troubleCompact)} role="alert" data-ui="mic-trouble">
+        <Icon name="warning" size={18} />
+        <p>
+          {MIC_TROUBLE_SHORT[state]}{' '}
+          <button type="button" className={s.troubleType} onClick={onType}>type instead</button>.
+        </p>
+        {onDismiss ? (
+          <button type="button" className={s.troubleClose} onClick={onDismiss} aria-label="Close this note">
+            <Icon name="close" size={16} />
+          </button>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <div className={s.trouble} role="alert" data-ui="mic-trouble">
       <Icon name="warning" size={18} />
@@ -125,7 +153,7 @@ export function Dock({ maker, state, rec, voiceFor, canUseAI, tray, trayCount, t
             </label>
             <Button variant="ghost" onClick={commit} disabled={!text.trim()}>Add</Button>
           </div>
-          <MicTrouble state={rec.state} onType={() => { rec.reset(); area.current?.focus() }} onRetry={() => rec.startFor(null)} />
+          {voiceFor === null ? <MicTrouble state={rec.state} onType={() => { rec.reset(); area.current?.focus() }} onRetry={() => rec.startFor(null)} /> : null}
         </>
       )}
     </div>
@@ -147,7 +175,7 @@ export function PhoneDock({ maker, state, rec, voiceFor, canUseAI, onPublish, pu
   const written = state.write.state === 'done'
   const said = state.words.length > 0
   const lead = !canUseAI ? 'Add a few words' : said || written ? 'Tell us more' : 'Tell us about it'
-  const sub = !canUseAI ? 'They open the story' : state.uploadsBusy && !written ? 'Talk while they upload' : 'Tap the mic, or type here'
+  const sub = !canUseAI ? 'They open the story' : state.uploadsBusy && !written ? 'Talk while they upload' : 'Talk, or type here'
   return (
     <div className={s.phone} data-ui="create-phone-bar">
       {settingsBar}
@@ -168,7 +196,7 @@ export function PhoneDock({ maker, state, rec, voiceFor, canUseAI, onPublish, pu
         </div>
       )}
       {!recording && rec.state !== 'idle' && rec.state !== 'asking' && voiceFor === null ? (
-        <MicTrouble state={rec.state} onType={() => { rec.reset(); setOpen(true) }} onRetry={() => rec.startFor(null)} />
+        <MicTrouble compact state={rec.state} onType={() => { rec.reset(); setOpen(true) }} onDismiss={rec.reset} />
       ) : null}
       <Sheet
         open={open}

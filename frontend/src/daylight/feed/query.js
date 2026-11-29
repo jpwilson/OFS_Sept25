@@ -30,11 +30,15 @@ export const CATEGORIES = [
 ]
 const CAT_INDEX = new Map(CATEGORIES.map((c, i) => [c.value, i]))
 
-/** {value, label, wash, custom} for any stored category, including people's own. */
+/**
+ * {value, label, wash, custom} for any stored category, including people's own. Every screen
+ * names and colours a category through this, so it reads the same everywhere; people's own
+ * (a "Wedding") take the Stories tide, rather than whatever wash the page around them wears.
+ */
 export function categoryInfo(value) {
   if (!value) return { value: '', label: 'No category', wash: null, custom: true }
   const known = CATEGORIES.find((c) => c.value === value)
-  return { value, label: known ? known.label : value, wash: CATEGORY_WASH[value] || null, custom: !known }
+  return { value, label: known ? known.label : value, wash: CATEGORY_WASH[value] || 'tide', custom: !known }
 }
 
 const list = (v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : [])

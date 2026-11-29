@@ -44,6 +44,8 @@ export function SearchSheet({ open, onClose }) {
           id="ofsa-people-q"
           ref={input}
           data-autofocus=""
+          // ready to type: focused in the same tap that opens the sheet, so a phone raises its keyboard
+          autoFocus
           className={`${fieldControl} ${s.input}`}
           type="search"
           autoComplete="off"
@@ -54,7 +56,7 @@ export function SearchSheet({ open, onClose }) {
         />
       </form>
       <div aria-live="polite" className={s.status}>
-        {res.status === 'loading' ? 'Searching' : res.status === 'error' ? 'Search did not work. Try again in a moment.' : res.status === 'done' && !res.list.length ? 'Nobody by that name yet.' : ''}
+        {res.status === 'loading' ? 'Searching' : res.status === 'error' ? 'Search did not work. Try again in a moment.' : res.status === 'done' && !res.list.length ? 'Nobody by that name yet.' : q.trim().length < 2 ? 'Find family and friends by their name or username.' : ''}
       </div>
       <ul className={s.list}>
         {res.list.map((p) => (

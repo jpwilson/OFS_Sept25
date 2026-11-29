@@ -210,7 +210,7 @@ export class StoryMaker {
     this.uploadsSettledAt = Date.now()
     this.maybeWrite()
     const pub = this.state.publish
-    if (pub.state === 'waiting') this.publish({ asDraft: pub.asDraft })
+    if (pub.state === 'waiting') this.publish({ asDraft: pub.asDraft, withoutFailed: pub.withoutFailed })
   }
   setUpload(id, patch) { this.set((s) => ({ uploads: { ...s.uploads, [id]: { ...s.uploads[id], ...patch } } })) }
   retryUploads() {
@@ -253,6 +253,9 @@ export class StoryMaker {
     }
     this.sub('places', { state: this.state.places.failed === stops.length && stops.length ? 'failed' : 'done' })
     this.maybeWrite()
+    // Publish or Save draft pressed while the stops were still being named: go on now
+    const pub = this.state.publish
+    if (pub.state === 'waiting') this.publish({ asDraft: pub.asDraft, withoutFailed: pub.withoutFailed })
   }
 
   // ------------------------------------------------------------ 2c. the write-up
@@ -264,6 +267,8 @@ export class StoryMaker {
   maybeWrite() {
     const s = this.state
     if (!this.canUseAI || s.phase !== 'ready' || s.write.state !== 'waiting') return
+    // Publish or Save draft already pressed: that save uses what is here, so a write-up started now would go unused
+    if (s.publish.state === 'waiting' || s.publish.state === 'running') return
     const u = this.uploadCounts()
     if (u.busy || !u.done) return
     if (s.hold.recording || s.hold.typing || s.words.some((w) => w.state === 'transcribing')) return
@@ -429,7 +434,9 @@ export class StoryMaker {
     const s = this.state
     if (s.publish.state === 'running') return
     const u = this.uploadCounts()
-    if (u.busy) { this.sub('publish', { state: 'waiting', step: 'uploads', asDraft, error: null }); return }
+    if (u.busy) { this.sub('publish', { state: 'waiting', step: 'uploads', asDraft, withoutFailed, error: null }); return }
+    // the stops' place names are part of the story: wait for them, as for the uploads (about a second a stop)
+    if (s.places.state === 'running') { this.sub('publish', { state: 'waiting', step: 'places', asDraft, withoutFailed, error: null }); return }
     if (u.failed && !withoutFailed) { this.sub('publish', { state: 'needs', step: 'failed-uploads', asDraft, error: null }); return }
     if (!u.done) { this.sub('publish', { state: 'failed', error: 'None of the photos have uploaded yet. Try them again.' }); return }
     const st = s.settings

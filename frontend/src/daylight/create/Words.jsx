@@ -1,12 +1,13 @@
 // "Make it better" (owner: CREATE): the write-up's honest state, the author's own words as
 // editable cards, and question cards. All optional. PLAN-DAYLIGHT 4.2 step 4.
+import { useLayoutEffect, useRef } from 'react'
 import { Button } from '../ui/Button.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
 import { Label } from '../../landing/ui/Label.jsx'
 import { cx } from '../ui/cx.js'
 import { AI_PER_DAY } from './maker.js'
-import { Recording } from './Dock.jsx'
+import { MicTrouble, Recording } from './Dock.jsx'
 import { PeoplePicker } from './Settings.jsx'
 import { clock } from './useRecorder.js'
 import s from './Words.module.css'
@@ -82,8 +83,26 @@ export function WriteNotice({ state, maker }) {
   return null
 }
 
+/** A text box as tall as its words: a transcript reads in full, however the lines wrap. */
+function fitHeight(el) {
+  if (!el?.offsetParent) return // not on screen yet: nothing to measure
+  el.style.height = 'auto'
+  const cs = getComputedStyle(el)
+  const edge = cs.boxSizing === 'border-box' ? el.offsetHeight - el.clientHeight : -(parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom))
+  el.style.height = `${el.scrollHeight + edge}px`
+}
+
 function WordCard({ w, maker }) {
   const title = w.kind === 'voice' ? 'What you said' : 'What you wrote'
+  const edit = useRef(null)
+  useLayoutEffect(() => {
+    const el = edit.current
+    if (!el) return
+    fitHeight(el)
+    const refit = () => fitHeight(el) // the lines wrap again when the phone turns
+    window.addEventListener('resize', refit)
+    return () => window.removeEventListener('resize', refit)
+  }, [w.text, w.state])
   return (
     <article className={cx(s.card, s.word)} data-ui={`word-${w.kind}`} data-state={w.state}>
       <header className={s.cardHead}>
@@ -101,7 +120,7 @@ function WordCard({ w, maker }) {
           <Button size="sm" variant="ghost" onClick={() => maker.retryVoice(w.id)}>Try again</Button>
         </div>
       ) : (
-        <textarea className={s.edit} value={w.text} onChange={(e) => maker.editWord(w.id, e.target.value)} rows={Math.min(5, Math.max(2, Math.ceil(w.text.length / 64)))} aria-label={title} data-ui="word-edit" />
+        <textarea ref={edit} className={s.edit} value={w.text} onChange={(e) => maker.editWord(w.id, e.target.value)} rows={2} aria-label={title} data-ui="word-edit" />
       )}
     </article>
   )
@@ -109,6 +128,11 @@ function WordCard({ w, maker }) {
 
 function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
   const recording = rec.state === 'recording' && voiceFor === a.id
+  const area = useRef(null)
+  // a blocked, missing or unsupported mic says so here, next to this answer, with Type instead
+  const trouble = voiceFor === a.id && !recording ? (
+    <MicTrouble compact state={rec.state} onType={() => { rec.reset(); area.current?.focus() }} onDismiss={rec.reset} />
+  ) : null
   return (
     <article className={cx(s.card, s.q)} data-ui="question-card">
       <p className={s.question}>{a.question}</p>
@@ -116,7 +140,7 @@ function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
         <Recording rec={rec} compact />
       ) : (
         <>
-          <textarea className={s.answer} value={a.answer} onChange={(e) => maker.answer(a.id, e.target.value)} rows={2} placeholder="Your answer, if you like" aria-label={a.question} />
+          <textarea ref={area} className={s.answer} value={a.answer} onChange={(e) => maker.answer(a.id, e.target.value)} rows={2} placeholder="Your answer, if you like" aria-label={a.question} />
           <div className={s.qFoot}>
             {a.transcribing ? <span className={s.working}><Spinner size={14} /> Turning it into text</span> : null}
             {a.error ? <span className={s.err}>{a.error}</span> : null}
@@ -127,6 +151,7 @@ function AnswerCard({ a, maker, rec, voiceFor, canUseAI }) {
             ) : null}
             {a.source === 'asked' ? <span className={s.by}>Asked by AI</span> : null}
           </div>
+          {trouble}
         </>
       )}
     </article>

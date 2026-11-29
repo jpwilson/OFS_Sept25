@@ -114,6 +114,8 @@
 }
 .composerReply {
   margin-top: 12px;
+  /* brought into view clear of the story's bottom bar (the tab bar's height) */
+  scroll-margin-bottom: calc(var(--a-bottom-clear, 0px) + 16px);
 }
 .box {
   flex: 1;
@@ -125,6 +127,15 @@
 }
 .box:focus-within {
   box-shadow: var(--a-shadow-sm);
+}
+/* The box is the field: one focus ring, round the box. The shared ring also drew round the
+   text area inside it, a second outline offset from the box's own. */
+.box .input:focus-visible {
+  outline: none;
+}
+.box:has(.input:focus-visible) {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
 }
 .input {
   display: block;

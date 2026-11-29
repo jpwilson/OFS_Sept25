@@ -46,6 +46,8 @@ export function buildStyle({ globe = false, terrain = false, hillshade = true, l
     omt: { type: 'vector', url: OPENFREEMAP.tilejson, attribution: OPENFREEMAP.attribution },
   }
   sources.cap = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, 84.2], [180, 84.2], [180, 85.06], [-180, 85.06], [-180, 84.2]]] } } }
+  // 180 degrees down the open Pacific to the map's southern edge (the Ross Sea is sea in these tiles), skipping Taveuni (Fiji), which it crosses
+  sources.seam = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: [-180, 180].flatMap((lng) => [[[lng, -85.06], [lng, -17.2]], [[lng, -16], [lng, 30]]]) } } }
   if (hillshade) sources[DEM_SOURCE] = demSource()
   if (terrain) sources[TERRAIN_SOURCE] = demSource()
 
@@ -99,6 +101,10 @@ export function buildStyle({ globe = false, terrain = false, hillshade = true, l
     // only once you are close, or Canada comes out in spots.
     line('coast', 'water', cls('ocean'), { 'line-color': COLOR.ink, 'line-opacity': z(3, 0.95, 6, 0.6, 10, 0.5), 'line-width': z(0, 1.1, 3, 1.3, 6, 0.9, 12, 1.1) }),
     line('shore', 'water', ['all', ['!', cls('ocean')], ['!=', ['get', 'brunnel'], 'tunnel']], { 'line-color': COLOR.ink, 'line-opacity': z(2, 0.5, 6, 0.5, 10, 0.5), 'line-width': z(2, 0.5, 6, 0.7, 12, 1.1) }, { minzoom: 2 }),
+    // In the two widest tile zooms the sea's polygons are cut at 180 degrees, and the coastline
+    // drew that cut as a line down the Pacific (the flat map's edge, the globe's far side).
+    // A line of sea over it; from zoom 2 the tiles have no cut.
+    { id: 'seam', type: 'line', source: 'seam', maxzoom: 2, paint: { 'line-color': SEA, 'line-width': 3 } },
     // The sea's polygon stops at 85 degrees north, which the globe would show as a ring
     // round the pole: a band of sea over it, which the globe then carries up to the pole.
     { id: 'pole-cap', type: 'fill', source: 'cap', maxzoom: 5, paint: { 'fill-color': SEA, 'fill-antialias': false } },

@@ -231,9 +231,9 @@
   .menuBar button {
     padding: 8px 10px;
     font-size: 12px;
-    min-width: 32px;
-    /* Larger touch targets */
-    min-height: 36px;
+    /* Touch targets: 44px each way on a phone */
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .imageButton,
