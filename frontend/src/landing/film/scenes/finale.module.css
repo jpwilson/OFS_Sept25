@@ -264,6 +264,11 @@
   .leader {
     display: none;
   }
+  /* a ticket is as wide as its words (the slot would cut them when the scene is drawn smaller) */
+  .tagSlot.tagSlot {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
   .storyTag {
     font-size: 10px;
     letter-spacing: 0.04em;
