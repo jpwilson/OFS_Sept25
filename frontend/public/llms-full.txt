@@ -12,33 +12,33 @@ URL: https://www.ourfamilysocials.com/
 Never miss your family's greatest adventures. Our Family Socials is a private, ad-free social network for families to share life events, photos and stories with each other instead of posting them publicly. See where they have been, relive the moments, and stay connected across any distance.
 
 ## Stay connected across any distance
-From weekend getaways to once-in-a-lifetime trips, keep up with what your family is doing. Follow the relatives you care about, see their events in the order they happened, and stop finding out about a graduation three weeks after the fact.
+From weekend getaways to once-in-a-lifetime trips, keep up with what your family is doing. Follow the relatives you care about, see their stories in the order they happened, and stop finding out about a graduation three weeks after the fact.
 
 ## Your memories are yours
 No ads. No data selling. No algorithms. A family-sized space instead of a public one.
-- Not public by default - a new event goes to the followers you have approved, not to the open internet, and you can narrow or widen that audience for every event.
+- Not public by default - a new story goes to the followers you have approved, not to the open internet, and you can narrow or widen that audience for every story.
 - No ads, ever - we will never sell your data or show ads. Your memories are not a product.
 - Built for families - made by a family, for families.
 
-## Who can see an event
-You choose an audience for every event you create: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
+## Who can see a story
+You choose an audience for every story you create: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
 Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.
 
 ## What you can do
 - Follow family members - see what your family is up to in a chronological feed, with no algorithm hiding posts. Never miss a birthday party, graduation, vacation or Sunday dinner.
-- Rich event pages - photo galleries with lightbox viewing, rich text for the full story, comments and likes from family, and every detail that makes a trip worth remembering.
+- Rich story pages - photo galleries with lightbox viewing, rich text for the full story, comments and likes from family, and every detail that makes a trip worth remembering.
 - Interactive maps and timeline - see every trip on an interactive world map, follow multi-location journey maps, and browse a timeline organized by year. Filter by person, category or date.
 - GPS extraction from photos - Our Family Socials reads the location data already stored in your photos and suggests the places you visited.
 - Video support - add video clips alongside photos, with a built-in trimmer.
 - AI Create - add your photos, type or say what happened, and AI Create drafts the story, the headings and a caption for every photo. Part of Pro and the free trial.
 - Family trees - a visual family tree built from relationships both people have confirmed.
 - Tag profiles - tag children, older relatives or pets who do not have an account yet; they can claim the profile later.
-- Audience controls - choose who opens each event, from Public down to a Custom Group such as "close family only" or Private, just for you.
+- Audience controls - choose who opens each story, from Public down to a Custom Group such as "close family only" or Private, just for you.
 
 ## How it works
-1. Create an account at ourfamilysocials.com. Every new account starts with a 30-day Pro trial, no credit card required, and you can publish up to 5 events during it.
-2. Follow your family. Send follow requests or email invitations. Once someone accepts, you see each other's events.
-3. Share life events. Build an event page with photos, a story, dates and locations, then choose its audience.
+1. Create an account at ourfamilysocials.com. Every new account starts with a 30-day Pro trial, no credit card required, and you can publish up to 5 stories during it.
+2. Follow your family. Send follow requests or email invitations. Once someone accepts, you see each other's stories.
+3. Share life events. Write a story with photos, dates and places, then choose its audience.
 4. Stay connected. Browse the feed, the map or the timeline, and comment and like just like a normal social network - only among family rather than in public.
 
 ## Common questions
@@ -57,17 +57,17 @@ Read all the answers on the FAQ page.
 
 ## Simple, transparent pricing
 Start for free. Upgrade when you need more.
-Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
-- Free to View - $0/forever. View the events you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published events.
+Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published stories (drafts and deleted stories do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new stories is part of Pro and Lifetime.
+- Free to View - $0/forever. View the stories you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published stories.
 - Pro - $9/month billed annually ($108/year), or $12/month billed monthly. Create unlimited stories, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.
 - Lifetime - $294 once. Everything in Pro, no recurring fees, all future updates, priority support and early access to features.
 30-day free trial on all accounts. Subscribe within 5 days for an extra month free.
-Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription.
+Your free account keeps the feed, your own stories, every story set to Public and the stories of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new stories, comes with an active trial or subscription.
 
 ## Learn more
 - Features - everything Our Family Socials does, in one list.
 - Pricing - the free plan, Pro and Lifetime.
-- FAQ - answers about privacy, events, billing and sharing.
+- FAQ - answers about privacy, stories, billing and sharing.
 - About - why this exists and who it is for.
 - Why Our Family Socials - why families are moving here.
 - Coming from a private Facebook group
@@ -87,25 +87,25 @@ URL: https://www.ourfamilysocials.com/features
 Our Family Socials is a private family social network built around the story: the long version of a trip, a birthday or a Sunday dinner, with your words, your photos, your clips and a map, opened by exactly the people you choose. Here is everything that comes with it, live today.
 
 ## A private, chronological family feed
-Follow the family members and close friends you care about. Their events appear in a feed in date order, never ranked, so a quiet post about a grandparent's birthday sits right next to a three-week vacation. Following is request-based: every follow request is yours to accept or decline.
+Follow the family members and close friends you care about. Their stories appear in a feed in date order, never ranked, so a quiet post about a grandparent's birthday sits right next to a three-week vacation. Following is request-based: every follow request is yours to accept or decline.
 - A feed in date order, with nothing ranked
 - Follow requests you accept or decline
 - Likes, ten reactions and nested replies from the people you have approved
 - Email when someone asks to follow you, comments on your story or posts a new one
 - Email invitations so you can bring relatives in directly
 
-## Rich event pages instead of single posts
-The heart of Our Family Socials is the event, which we also call a story. An event is a trip, a birthday, a graduation or a Sunday dinner, with everything that belongs to it in one place.
+## Whole stories instead of single posts
+The heart of Our Family Socials is the story. A story is a trip, a birthday, a graduation or a Sunday dinner, with everything that belongs to it in one place.
 - Photo galleries that open full screen, with a slideshow and zoom
 - A rich text editor for the story behind the photos, with headings that build a contents list
 - Video clips right in the story, with a built-in trimmer to pick the best moment
-- Multiple locations per event, for road trips and multi-stop vacations
+- Multiple locations per story, for road trips and multi-stop vacations
 - Dates, categories and tagged family members
-- Drafts that only you can see, and a trash you can restore events from
+- Drafts that only you can see, and a trash you can restore stories from
 
 ## Maps, journeys and timeline
-Because every event can carry locations, your family history becomes something you can browse by place as well as by date.
-- An interactive world map with a pin for every event you can open
+Because every story can carry locations, your family history becomes something you can browse by place as well as by date.
+- An interactive world map with a pin for every story you can open
 - Journey maps that connect the stops of a single multi-location trip, in order
 - A timeline view grouped by year, and a calendar view
 - Filters by person, category and date range
@@ -118,13 +118,13 @@ Add your photos or clips, then type or simply say what happened. AI Create comes
 Smart Import takes up to 300 photos at once and sorts them into albums by time and place. The time and place of each photo are read on your device, and only those details, never the pictures, are sent to group them. Your photos upload when you pick an album to turn into a story. Smart Import is part of Pro and the free trial.
 
 ## Family trees and relationships
-You can record how people are actually related - sister, dad, cousin - and both people confirm the relationship. Confirmed relationships build an interactive family tree. For relatives who are not on Our Family Socials yet (young children, older relatives, even pets) you can create a tag profile, tag them in events, and let them claim the profile when they join.
+You can record how people are actually related - sister, dad, cousin - and both people confirm the relationship. Confirmed relationships build an interactive family tree. For relatives who are not on Our Family Socials yet (young children, older relatives, even pets) you can create a tag profile, tag them in stories, and let them claim the profile when they join.
 
 ## Audience and privacy controls
-You choose an audience for every event you create: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
-- Five audience settings per event: Followers (the default), Close Family, a Custom Group, Private, or Public
-- Public events open for anyone with the link, signed in or not, for the stories you want to share widely
-- Private share links open one specific event for someone without an account, for 1 to 5 days
+You choose an audience for every story you create: Followers (the default), Close Family, a Custom Group, Private (only you) or Public (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.
+- Five audience settings per story: Followers (the default), Close Family, a Custom Group, Private, or Public
+- Public stories open for anyone with the link, signed in or not, for the ones you want to share widely
+- Private share links open one specific story for someone without an account, for 1 to 5 days
 - Follow requests are approved by you, and verified relationships are confirmed by both people
 - No advertising anywhere in the product, and no selling of your data
 Only the people in a story's audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.
@@ -134,7 +134,7 @@ Our Family Socials runs in the browser on phones, tablets and computers. Add it 
 
 ## What it costs
 Free plan $0/forever, Pro $9/month billed annually ($108/year) or $12/month billed monthly, and a one-time Lifetime plan at $294. Every new account gets a 30-day free trial of Pro, no credit card required.
-Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
+Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published stories (drafts and deleted stories do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new stories is part of Pro and Lifetime.
 -> Start your free trial: https://www.ourfamilysocials.com/login
 -> See pricing: https://www.ourfamilysocials.com/pricing
 See also: FAQ, about Our Family Socials and why families are moving to Our Family Socials.
@@ -146,16 +146,16 @@ See also: FAQ, about Our Family Socials and why families are moving to Our Famil
 URL: https://www.ourfamilysocials.com/pricing
 
 Readers are free, forever. Storytellers start with a 30-day Pro trial, no card needed, and pick Pro or Lifetime to keep publishing. Join more than a million people sharing their private moments with the people who matter to them.
-Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
+Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published stories (drafts and deleted stories do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new stories is part of Pro and Lifetime.
 
 ## Free to View - $0/forever
 For the whole family of readers.
 - Read, like and comment, free forever
-- Open the events of the people you follow, and every Public event
+- Open the stories of the people you follow, and every Public story
 - Like and comment
 - Follow family members
 - Interactive maps & timeline
-- 30-day Pro trial included, with up to 5 published events
+- 30-day Pro trial included, with up to 5 published stories
 
 ## Pro - $9/month billed annually, or $12/month billed monthly
 For storytellers. Billed annually at $108/year, or monthly at $12/month.
@@ -179,13 +179,13 @@ Pay once, use forever.
 
 ## Pricing questions
 Q: How does the free trial work?
-A: Sign up and get Pro for 30 days, with no credit card required, and publish up to 5 events. Subscribe to Pro during the trial and the days you have left are added on before your first renewal. Subscribe within your first 5 days and we add an extra 30 days free on top.
+A: Sign up and get Pro for 30 days, with no credit card required, and publish up to 5 stories. Subscribe to Pro during the trial and the days you have left are added on before your first renewal. Subscribe within your first 5 days and we add an extra 30 days free on top.
 
 Q: What happens when my trial ends?
-A: Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription. Pick Pro or Lifetime whenever you are ready, and you are publishing again straight away.
+A: Your free account keeps the feed, your own stories, every story set to Public and the stories of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new stories, comes with an active trial or subscription. Pick Pro or Lifetime whenever you are ready, and you are publishing again straight away.
 
 Q: Can I cancel anytime?
-A: Yes. Cancel your subscription anytime, with no questions asked. Every event you have published stays right where it is, and you can pick up again whenever you like.
+A: Yes. Cancel your subscription anytime, with no questions asked. Every story you have published stays right where it is, and you can pick up again whenever you like.
 
 Q: What payment methods do you accept?
 A: We accept all major credit cards through Stripe, our secure payment partner. Your payment information is never stored on our servers.
@@ -214,7 +214,7 @@ Q: How much does Pro cost?
 A: Pro is $9 per month when billed annually ($108 per year) or $12 per month billed monthly. There is also a one-time Lifetime plan at $294. Every new account starts with a 30-day free trial of Pro, and no credit card is required to start the trial.
 
 Q: How do I invite my family members?
-A: Go to your Profile and you'll find an invite option. You can send email invitations to family members. When they sign up using your invite link, you'll automatically be connected.
+A: Open the Family menu and choose Sharing and groups, where you can send email invitations to family members. When they sign up using your invite link, you'll automatically be connected.
 
 Q: Can I use it on my phone?
 A: Absolutely. Our Family Socials works beautifully on phones, tablets and computers. Just visit ourfamilysocials.com in your phone's browser.
@@ -288,7 +288,7 @@ Q: What's included in the free trial?
 A: Every new account gets a 30-day free trial of Pro, including photo and video uploads, journey mapping, GPS extraction, AI Create and Smart Import, with up to 5 published stories. When the trial ends you keep a free account for reading, liking and commenting, and Pro or Lifetime picks your storytelling up right where you left off.
 
 Q: How do I upgrade to Pro?
-A: Go to Settings > Membership from your profile page. You can choose monthly ($12/mo) or annual ($9/mo billed yearly) billing. We also offer a one-time Lifetime option.
+A: Open the You menu (your picture at the top, on a computer) and choose Plan and billing. You can choose monthly ($12/mo) or annual ($9/mo billed yearly) billing. We also offer a one-time Lifetime option.
 
 Q: What payment methods do you accept?
 A: We accept all major credit cards through Stripe, our secure payment partner. Your payment information is never stored on our servers.
@@ -308,24 +308,24 @@ See also: features, pricing and about Our Family Socials.
 # About Our Family Socials
 URL: https://www.ourfamilysocials.com/about
 
-Our Family Socials is a private, ad-free social network made for families to share life events, photos and memories together. A new event goes to the family you have approved, you choose the audience for every one, and the feed is in date order with nothing ranked. Join more than a million people sharing their private moments with the people who matter to them.
+Our Family Socials is a private, ad-free social network made for families to share life events, photos and memories together. A new story goes to the family you have approved, you choose the audience for every one, and the feed is in date order with nothing ranked. Join more than a million people sharing their private moments with the people who matter to them.
 
 ## Why it exists
 We built Our Family Socials for our own family: one place where the long version of our lives could live, from the road trip to the school play, shared with the people who already know the kids' names. It gives every family a space of its own to keep their memories the way they deserve, and to come back to them for years.
 
 ## What makes it ours
-- You choose the audience - a new event goes to the followers you have approved, and you can set any event to Close Family, a Custom Group such as "close family only", Private (just you) or Public (anyone with the link).
+- You choose the audience - a new story goes to the followers you have approved, and you can set any story to Close Family, a Custom Group such as "close family only", Private (just you) or Public (anyone with the link).
 - No ads, ever - we will never sell your data or show you ads. Your family memories are not a product to be monetized.
-- Rich event pages - photo galleries, detailed stories, multiple locations and GPS-tagged journey maps.
+- Rich story pages - your own words, photo galleries, multiple locations and GPS-tagged journey maps.
 - Interactive maps and timeline - see your family's adventures on an interactive world map, and watch years of memories unfold in order.
 - AI Create - add your photos, type or say what happened, and AI drafts the story for you to make your own.
 - Built for families - made by a family, for families. We use Our Family Socials ourselves to stay close to our own loved ones.
 
 ## How it works
-1. Create an account - sign up for free at ourfamilysocials.com. You get a 30-day Pro trial automatically, with up to 5 published events during it.
-2. Follow your family - send follow requests to family members. Once they accept, you see each other's events.
-3. Share life events - create event pages with photos, stories, locations and dates. Choose the audience for each event.
-4. Stay connected - view your family's events in the feed, on the map or in the timeline. Comment, like and cheer each other on.
+1. Create an account - sign up for free at ourfamilysocials.com. You get a 30-day Pro trial automatically, with up to 5 published stories during it.
+2. Follow your family - send follow requests to family members. Once they accept, you see each other's stories.
+3. Share life events - write a story with photos, places and dates, and choose the audience for each one.
+4. Stay connected - view your family's stories in the feed, on the map or in the timeline. Comment, like and cheer each other on.
 
 ## Who it is for
 - Parents sharing kids' milestones with grandparents
@@ -336,7 +336,7 @@ We built Our Family Socials for our own family: one place where the long version
 
 ## Pricing
 Free plan $0/forever, Pro $9/month billed annually ($108/year) or $12/month billed monthly, and a one-time Lifetime plan at $294. Every new account gets a 30-day free trial of Pro, no credit card required.
-Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.
+Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published stories (drafts and deleted stories do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new stories is part of Pro and Lifetime.
 -> Sign up free: https://www.ourfamilysocials.com/login
 -> View pricing details: https://www.ourfamilysocials.com/pricing
 See also: features, the FAQ and why families are moving to Our Family Socials.
