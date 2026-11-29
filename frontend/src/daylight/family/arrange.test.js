@@ -374,6 +374,15 @@ test('siblings and children: by first name, the known ages re-ordered oldest fir
   assert.deepEqual(names([kid('Ava', '2019-01-01'), kid('Ben')]), ['Ava', 'Ben'])
   // people before pets, each by age
   assert.deepEqual(names([kid('Rex', '2020-01-01', { info: { pet: true } }), kid('Ava', '2019-01-01'), kid('Zoe', '2012-05-05')]), ['Zoe', 'Ava', 'Rex'])
+  // a year or a month is not a day: compared only as far as both dates go, then by name
+  assert.deepEqual(names([kid('Zoe', '1990-01-01', { birthPrecision: 'year' }), kid('Leo', '1990-03-01', { birthPrecision: 'month' })]), ['Leo', 'Zoe'])
+  assert.deepEqual(names([kid('Zoe', '1990-01-01', { birthPrecision: 'year' }), kid('Leo', '1990-03-14')]), ['Leo', 'Zoe'])
+  assert.deepEqual(names([kid('Zoe', '1989-01-01', { birthPrecision: 'year' }), kid('Leo', '1990-03-01', { birthPrecision: 'month' })]), ['Zoe', 'Leo'], 'a known earlier year is older')
+  // in the same year: the ones whose month is known order by it among their own places
+  assert.deepEqual(
+    names([kid('Ann', '1990-05-01'), kid('Ivy', '1990-01-01', { birthPrecision: 'year' }), kid('Kit', '1990-02-01', { birthPrecision: 'month' }), kid('Max', '1988-07-07')]),
+    ['Max', 'Kit', 'Ivy', 'Ann'],
+  )
   // a user's birth date slots in once the API sends one
   assert.equal(birthOf({ other_user_birth_date: '1980-02-03T00:00:00' }), '1980-02-03')
   assert.equal(birthOf({ birth_date: null }), null)
@@ -416,6 +425,11 @@ test('you stand by age among your siblings when every age is known and no in-law
   assert.deepEqual(order(arrange({ me: ME, relationships: sibs })), ['Zed', 'Amy', 'you'], 'your age unknown: you stay at the end, siblings by age')
   const withInLaws = [...sibs, rel(5, 'Sam Kane', 'wife'), rel(6, 'Ida Kane', 'mother-in-law')]
   assert.deepEqual(order(arrange({ me: meDated, relationships: withInLaws })), ['Zed', 'Amy', 'you'], 'beside your partner when their family stands to your right')
+  // a sister tag known only to your birth year is not drawn older than you
+  const sisTag = tag(30, 'Bea Morgan', 'sister', [], { birth: '1982-01-01' })
+  const withTag = (precision) => arrange({ me: meDated, relationships: sibs, tags: [{ ...sisTag, birth_date_precision: precision }] })
+  assert.deepEqual(order(withTag('year')), ['Zed', 'you', 'Bea', 'Amy'])
+  assert.deepEqual(order(withTag(null)), ['Zed', 'Bea', 'you', 'Amy'], 'a full day before yours is older')
 })
 
 test('members with other_user_birth_date stand by age; a sibling who keeps it to themself (only_me) falls back to name order', () => {
