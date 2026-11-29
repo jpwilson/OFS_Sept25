@@ -897,11 +897,12 @@
     gap: 2px;
     padding: 5px;
   }
+  /* as large as six chips allow on a 360px phone */
   .chip {
-    min-width: 56px;
+    min-width: 54px;
     padding: 3px 5px 4px;
-    font-size: 8.5px;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    letter-spacing: 0.04em;
     white-space: nowrap;
   }
   .chipDot {
