@@ -26,3 +26,5 @@ from .feedback import Feedback
 from .app_setting import AppSetting
 from .family_note import FamilyNote
 from .member_details import MemberDetails
+from .follow_ask import FollowAsk
+from .user_block import UserBlock

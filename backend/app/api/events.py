@@ -651,6 +651,11 @@ def get_event(
                 Follow.status == "pending"
             ).first()
             follow_request_pending = pending_request is not None
+            if not follow_request_pending:
+                # a request to an author who blocked this member still looks pending
+                from ..utils import follow_guard
+                follow_request_pending = follow_guard.shown_request(
+                    db, event.author_id, current_user.id) == follow_guard.SHOWN_PENDING
 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

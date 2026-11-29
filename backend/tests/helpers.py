@@ -6,7 +6,7 @@ SQLAlchemy models, so no Postgres or network is needed.
 """
 from datetime import datetime
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
@@ -26,18 +26,35 @@ from app.models.event import Event  # noqa: E402
 from app.models.follow import Follow  # noqa: E402
 
 
-def make_engine():
+def make_engine(savepoints=False):
+    """savepoints=True makes Session.begin_nested() work as on Postgres. It is off by
+    default because it lets only one session use the shared connection at a time."""
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    if savepoints:
+        _real_sqlite_transactions(engine)
     Base.metadata.create_all(engine)
     return engine
 
 
-def make_session():
-    return sessionmaker(bind=make_engine())()
+def _real_sqlite_transactions(engine):
+    """pysqlite starts transactions late, so a SAVEPOINT (Session.begin_nested) can run
+    outside one and its RELEASE commits. Let SQLAlchemy emit BEGIN itself instead (the
+    recipe in SQLAlchemy's SQLite dialect notes)."""
+    @event.listens_for(engine, "connect")
+    def _no_pysqlite_begin(dbapi_connection, connection_record):
+        dbapi_connection.isolation_level = None
+
+    @event.listens_for(engine, "begin")
+    def _begin(conn):
+        conn.exec_driver_sql("BEGIN")
+
+
+def make_session(savepoints=False):
+    return sessionmaker(bind=make_engine(savepoints))()
 
 
 def add_user(db, username, **kw):
