@@ -322,7 +322,7 @@ export default function CreateFlow({ maker, onLeave, leaveLabel = 'Leave', canUs
           <Button variant="danger" onClick={() => { const to = away.current; setLeaving(false); leave(to ? () => navigate(to) : onLeave) }} data-ui="leave-discard">Discard</Button>
         </>
       }>
-        <p>Nothing has been posted. Your photos stay on your device; the words and settings here will be lost.</p>
+        <p>Nothing has been posted, and no one can find these photos in the app. The words and settings here will be lost.</p>
       </Dialog>
     </div>
   )
