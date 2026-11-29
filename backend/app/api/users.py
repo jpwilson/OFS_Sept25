@@ -684,7 +684,6 @@ def get_notification_counts(
     Returns counts for follow requests, tag requests, and profile claims.
     Used for showing notification badges in the UI.
     """
-    from ..models.event_tag import EventTag
     from ..models.tag_profile import TagProfile
 
     # Count pending incoming follow requests
@@ -693,11 +692,10 @@ def get_notification_counts(
         Follow.status == "pending"
     ).count()
 
-    # Count pending tag requests (where I am tagged and need to accept)
-    tag_request_count = db.query(EventTag).filter(
-        EventTag.tagged_user_id == current_user.id,
-        EventTag.status == "pending"
-    ).count()
+    # Count pending tag requests (where I am tagged and need to accept), only on
+    # stories I may open, as GET /me/tag-requests lists them
+    from .event_tags import visible_tag_requests
+    tag_request_count = len(visible_tag_requests(current_user, db))
 
     # Count pending claims on tag profiles I created
     try:
