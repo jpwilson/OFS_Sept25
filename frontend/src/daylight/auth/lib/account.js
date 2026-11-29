@@ -58,6 +58,9 @@ export async function createProfile({ handle, name, invite }) {
   if (before.state === 'unreachable') throw new ProfileError('network')
   const s = await currentSession()
   if (!s) throw new ProfileError('signed_out')
+  // An email sign-up from an invitation keeps its token on the account, so a sign-up finished
+  // somewhere else (logging in on the phone that opened the email) still follows the inviter.
+  invite = invite || s.user?.user_metadata?.invite_token || null
   let user
   try {
     user = await apiFetch('/auth/supabase/create-profile', {
