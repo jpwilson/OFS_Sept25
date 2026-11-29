@@ -99,6 +99,11 @@ def add_event_tags(
             detail="Only the event owner can add tags"
         )
 
+    # People who blocked the owner are left out quietly
+    from ..utils import follow_guard
+    blockers = follow_guard.blockers_among(
+        db, current_user.id, [t.user_id for t in tags.tags if t.user_id and t.user_id != current_user.id])
+
     created_tags = []
     for tag_data in tags.tags:
         # Validate exactly one of user_id or profile_id is provided
@@ -117,6 +122,9 @@ def add_event_tags(
 
         if existing:
             # Tag already exists, skip
+            continue
+
+        if tag_data.user_id in blockers:
             continue
 
         # Determine status

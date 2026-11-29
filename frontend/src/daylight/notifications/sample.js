@@ -25,6 +25,14 @@
 // contract's 60 days before the sample's clock (26 November 2026, noon in Chicago). Anyone
 // else has none.
 // Everything lives in state.notifications, so GET /__fx/reset puts it back.
+//
+// Asking again, muting and blocking (the follow contract, 29 November 2026): Rory's request
+// (8103) is muted and Jordan's is his third ask (ask_number 3). Who is muted and blocked, and
+// the routes for them, are account/sample/blocking.js's; the counts and the follow-request
+// list here leave muted people out of follow_requests (follow_requests_muted) and list them
+// last with muted: true.
+import { mutedIds, withMute } from '../account/sample/blocking.js'
+
 const AV = (k) => `__ORIGIN__/__fx/avatar/${k}.webp`
 const COVER_MARATHON = '__ORIGIN__/landing/img/cover-marathon.81ac08a4.webp'
 const COVER_WEDDING = '__ORIGIN__/landing/img/cover-wedding.28409989.webp'
@@ -92,8 +100,9 @@ function seed(set) {
   const n = { set, follow: [], followSent: [], tags: [], tagsSent: [], claims: [], claimsSent: [], activity: activityItems() }
   if (set !== 'requests') return n
   n.follow = [
-    { request_id: 8101, user_id: 130, username: 'jordan', full_name: 'Jordan Lee', avatar_url: null, created_at: '2026-11-25T21:40:00' },
-    { request_id: 8102, user_id: 103, username: 'nico', full_name: 'Nico Russo', avatar_url: null, created_at: '2026-11-25T18:25:00' },
+    { request_id: 8101, user_id: 130, username: 'jordan', full_name: 'Jordan Lee', avatar_url: null, created_at: '2026-11-25T21:40:00', ask_number: 3 },
+    { request_id: 8102, user_id: 103, username: 'nico', full_name: 'Nico Russo', avatar_url: null, created_at: '2026-11-25T18:25:00', ask_number: 1 },
+    { request_id: 8103, user_id: 143, username: 'rory', full_name: 'Rory Quinn', avatar_url: null, created_at: '2026-11-24T16:05:00', ask_number: 1 },
   ]
   n.followSent = [
     { request_id: 8201, user_id: 101, username: 'ann', full_name: 'Ann Russo', avatar_url: null, created_at: '2026-11-23T20:00:00' },
@@ -144,8 +153,11 @@ export function answer(req, state, { ok, err, clone }) {
   if (m === 'GET' && p === '/users/me/notification-counts') {
     // the family tree's requests waiting for me (family/sample.js keeps them)
     const rel = (state.family?.pairs || []).filter((x) => x.status === 'pending' && x.by !== viewer && (x.a === viewer || x.b === viewer)).length
-    const counts = { follow_requests: n.follow.length, tag_requests: n.tags.length, profile_claims: n.claims.length, relationship_requests: rel }
-    const out = { total: counts.follow_requests + counts.tag_requests + counts.profile_claims + rel, ...counts }
+    const ids = mutedIds(state)
+    const quietOnes = n.follow.filter((x) => ids.has(x.user_id)).length
+    const counts = { follow_requests: n.follow.length - quietOnes, tag_requests: n.tags.length, profile_claims: n.claims.length, relationship_requests: rel }
+    // muted people's requests: counted apart, never in the total
+    const out = { total: counts.follow_requests + counts.tag_requests + counts.profile_claims + rel, ...counts, follow_requests_muted: quietOnes }
     if (q.activity_since !== undefined) {
       const since = isoTime(q.activity_since)
       if (since == null) return unprocessable('activity_since')
@@ -162,9 +174,15 @@ export function answer(req, state, { ok, err, clone }) {
     const all = n.activity.filter((x) => Date.parse(x.at) > now - 60 * 86400000 && (before === undefined || Date.parse(x.at) < before))
     return ok({ items: clone(all.slice(0, limit)), has_more: all.length > limit })
   }
-  if (m === 'GET' && p === '/users/me/follow-requests') return ok(clone(n.follow))
+  if (m === 'GET' && p === '/users/me/follow-requests') {
+    const rows = withMute(n.follow, mutedIds(state))
+    return ok(clone([...rows.filter((x) => !x.muted), ...rows.filter((x) => x.muted)]))
+  }
   if (m === 'GET' && p === '/users/me/follow-requests/sent') return ok(clone(n.followSent))
-  if (m === 'GET' && p === '/users/me/follow-requests/count') return ok({ count: n.follow.length })
+  if (m === 'GET' && p === '/users/me/follow-requests/count') {
+    const ids = mutedIds(state)
+    return ok({ count: n.follow.filter((x) => !ids.has(x.user_id)).length })
+  }
   if (m === 'POST' && (r = p.match(/^\/users\/me\/follow-requests\/(\d+)\/(accept|reject)$/))) {
     const i = n.follow.findIndex((x) => x.request_id === Number(r[1]))
     if (i < 0) return err(404, 'Follow request not found')

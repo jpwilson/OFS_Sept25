@@ -18,13 +18,19 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { AccountPage, Section, LoadError } from '../account/index.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Button } from '../ui/Button.jsx'
+import { Chip } from '../ui/Chip.jsx'
 import { Dialog } from '../ui/Dialog.jsx'
 import { EmptyState } from '../ui/EmptyState.jsx'
 import { Icon } from '../ui/Icon.jsx'
+import { IconButton } from '../ui/IconButton.jsx'
+import { Menu } from '../ui/Menu.jsx'
 import { Loading, Skeleton } from '../ui/Skeleton.jsx'
 import { cx } from '../ui/cx.js'
 import { imageSrc, useFeed, usePeople } from '../lib/data.js'
 import { FIRST_LOOK_DAYS, markSeen, noteStories, postedAt, readSeen } from '../lib/bell.js'
+import { BlockDialog } from '../account/BlockDialog.jsx'
+import { block, mute, unmute } from '../account/blocking.js'
+import { W, failLine, requestLine } from '../account/blockWords.js'
 import { useRequests, useSent } from './requests.js'
 import { groupActivity, useActivity } from './activity.js'
 import s from './NotificationsPage.module.css'
@@ -58,7 +64,6 @@ const WORDS = {
     line: 'Wants to follow you',
     yes: 'Accept',
     yesDone: `You accepted. ${firstOf(r.full_name || r.username)} now follows you.`,
-    noDone: 'You said not now.',
   }),
   tag: (r) => ({
     name: r.tagged_by_display_name || r.tagged_by_username,
@@ -104,6 +109,33 @@ const WORDS = {
   }),
 }
 
+/** The face (or the story's cover), the name and the line: the top of every request card. */
+function CardHead({ w, row, chip, line }) {
+  return (
+    <>
+      {w.cover ? (
+        <Link to={`/event/${row.event_id}`} className={s.cover} tabIndex={-1} aria-hidden="true">
+          <img src={imageSrc(w.cover, 'small')} alt="" loading="lazy" decoding="async" />
+        </Link>
+      ) : (
+        <Avatar name={w.name} src={w.face} size={48} className={s.face} />
+      )}
+      <div className={s.words}>
+        <p className={s.name}>
+          <Link to={`/profile/${w.who}`} className={s.nameLink}>{w.name}</Link>
+          {chip ? (
+            <Chip size="sm" className={s.chip} data-ui="muted-chip">
+              {chip}
+            </Chip>
+          ) : null}
+        </p>
+        <p className={s.line}>{line || w.line}</p>
+        {w.message ? <p className={s.message}>“{w.message}”</p> : null}
+      </div>
+    </>
+  )
+}
+
 function RequestCard({ kind, row, act }) {
   const w = WORDS[kind](row)
   const [busy, setBusy] = useState(null)
@@ -116,27 +148,14 @@ function RequestCard({ kind, row, act }) {
       await act(kind, row, yes)
       setDone(yes ? w.yesDone : w.noDone)
     } catch (e) {
-      setError(e?.message && !/^Request failed/.test(e.message) ? e.message : 'That did not go through. Try again in a moment.')
+      setError(failLine(e))
     } finally {
       setBusy(null)
     }
   }
   return (
     <article className={s.card} data-ui="request-card" data-kind={kind}>
-      {w.cover ? (
-        <Link to={`/event/${row.event_id}`} className={s.cover} tabIndex={-1} aria-hidden="true">
-          <img src={imageSrc(w.cover, 'small')} alt="" loading="lazy" decoding="async" />
-        </Link>
-      ) : (
-        <Avatar name={w.name} src={w.face} size={48} className={s.face} />
-      )}
-      <div className={s.words}>
-        <p className={s.name}>
-          <Link to={`/profile/${w.who}`} className={s.nameLink}>{w.name}</Link>
-        </p>
-        <p className={s.line}>{w.line}</p>
-        {w.message ? <p className={s.message}>“{w.message}”</p> : null}
-      </div>
+      <CardHead w={w} row={row} />
       {done ? (
         <p className={s.done} role="status">
           <Icon name="check" size={18} /> {done}
@@ -153,6 +172,136 @@ function RequestCard({ kind, row, act }) {
       )}
       {error ? <p className={s.err} role="alert">{error}</p> : null}
     </article>
+  )
+}
+
+/**
+ * A follow request (the follow contract, "Request card" 1-7): Accept, Not now and a More menu
+ * to mute or block the person asking. What happened stays on the card (data-after): accepted,
+ * declined (with Mute and Block), muted (with Undo, back to where it was) or blocked.
+ */
+function FollowCard({ row, act }) {
+  const w = WORDS.follow(row)
+  const first = firstOf(row.full_name || row.username)
+  const [muted, setMuted] = useState(!!row.muted)
+  const [after, setAfter] = useState(null) // {kind: 'accepted'|'declined'|'muted'|'blocked', back}
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState('')
+  const [asking, setAsking] = useState(false)
+  const run = async (key, fn) => {
+    setBusy(key)
+    setError('')
+    try {
+      await fn()
+    } catch (e) {
+      setError(failLine(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+  const answer = (yes) => run(yes ? 'yes' : 'no', async () => {
+    await act('follow', row, yes)
+    setAfter({ kind: yes ? 'accepted' : 'declined' })
+  })
+  const doMute = () => run('mute', async () => {
+    await mute(row.user_id)
+    setMuted(true)
+    setAfter((a) => ({ kind: 'muted', back: a }))
+  })
+  const doUnmute = () => run('mute', async () => {
+    await unmute(row.user_id)
+    setMuted(false)
+  })
+  const undo = () => run('undo', async () => {
+    await unmute(row.user_id)
+    setMuted(false)
+    setAfter((a) => a?.back || null)
+  })
+  const doBlock = async () => {
+    await run('block', async () => {
+      await block(row.user_id)
+      setMuted(true)
+      setAfter({ kind: 'blocked' })
+    })
+    setAsking(false)
+  }
+  const items = [
+    muted ? { label: W.unmute(first), icon: 'eye', onClick: doUnmute } : { label: W.mute(first), note: W.muteNote, icon: 'eye-off', onClick: doMute },
+    { label: W.block(first), note: W.blockNote, icon: 'close', danger: true, onClick: () => setAsking(true) },
+  ]
+  const blocked = W.blocked(first)
+  let foot
+  if (!after) {
+    foot = (
+      <div className={s.buttons}>
+        <Button size="sm" onClick={() => answer(true)} busy={busy === 'yes'} disabled={!!busy}>
+          {w.yes}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => answer(false)} busy={busy === 'no'} disabled={!!busy}>
+          Not now
+        </Button>
+        <Menu
+          align="end"
+          width={300}
+          label={W.moreFor(first)}
+          items={items}
+          trigger={(props) => <IconButton {...props} icon="more" label={W.moreFor(first)} variant="keyline" className={s.moreBtn} disabled={!!busy} data-ui="request-more" />}
+        />
+      </div>
+    )
+  } else if (after.kind === 'accepted') {
+    foot = <Done>{w.yesDone}</Done>
+  } else if (after.kind === 'declined') {
+    foot = (
+      <>
+        <Done>{W.declined(first)}</Done>
+        <div className={s.after}>
+          {muted ? null : (
+            <Button size="sm" variant="ghost" onClick={doMute} busy={busy === 'mute'} disabled={!!busy}>
+              {W.mute(first)}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setAsking(true)} disabled={!!busy}>
+            {W.block(first)}
+          </Button>
+        </div>
+      </>
+    )
+  } else if (after.kind === 'muted') {
+    foot = (
+      <>
+        <Done>{W.muted(first)}</Done>
+        <div className={s.after}>
+          <Button size="sm" variant="ghost" onClick={undo} busy={busy === 'undo'} disabled={!!busy}>
+            {W.undo}
+          </Button>
+        </div>
+      </>
+    )
+  } else {
+    foot = (
+      <Done>
+        {blocked.before}
+        <Link to={W.settingsLink} className={s.inline}>{blocked.link}</Link>
+        {blocked.after}
+      </Done>
+    )
+  }
+  return (
+    <article className={s.card} data-ui="request-card" data-kind="follow" data-after={after?.kind}>
+      <CardHead w={w} row={row} chip={muted && !after ? W.mutedChip : null} line={requestLine(row)} />
+      {foot}
+      {error ? <p className={s.err} role="alert">{error}</p> : null}
+      <BlockDialog open={asking} first={first} busy={busy === 'block'} onCancel={() => setAsking(false)} onConfirm={doBlock} />
+    </article>
+  )
+}
+
+function Done({ children }) {
+  return (
+    <p className={s.done} role="status">
+      <Icon name="check" size={18} /> <span>{children}</span>
+    </p>
   )
 }
 
@@ -225,9 +374,9 @@ function Waiting({ req, wantTags }) {
       <LoadError as="h4" title="Your follow requests did not load." onRetry={req.reload} />
     </Group>
   ) : follow.list.length ? (
-    <Group key="follows" id="follows" title="Follow requests" count={follow.list.length}>
+    <Group key="follows" id="follows" title="Follow requests" count={follow.list.filter((r) => !r.muted).length}>
       <div className={s.list}>
-        {follow.list.map((r) => <RequestCard key={`f${r.request_id}`} kind="follow" row={r} act={req.act} />)}
+        {follow.list.map((r) => <FollowCard key={`f${r.request_id}`} row={r} act={req.act} />)}
       </div>
     </Group>
   ) : null

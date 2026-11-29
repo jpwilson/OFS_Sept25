@@ -69,7 +69,9 @@ def committed_sql(direction: str):
 class RevisionTest(unittest.TestCase):
     def test_single_head_on_top_of_app_settings(self):
         script = ScriptDirectory.from_config(alembic_config())
-        self.assertEqual(script.get_heads(), [REV])
+        self.assertEqual(len(script.get_heads()), 1)
+        # a later revision may sit on top; this one stays in the single chain
+        self.assertIn(REV, {r.revision for r in script.walk_revisions()})
         self.assertEqual(script.get_revision(REV).down_revision, BASE)
 
 

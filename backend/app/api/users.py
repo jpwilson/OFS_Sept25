@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
-from sqlalchemy.orm import Session
+from sqlalchemy import case, exists, func
+from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
 from datetime import datetime, timedelta
 from pydantic import BaseModel
@@ -9,10 +10,17 @@ from ..models.user import User
 from ..models.follow import Follow
 from ..models.user_mute import UserMute
 from ..models.member_details import MemberDetails
+from ..utils import follow_guard
 from ..utils.family import birthday_fields
 from ..services.email_service import send_follow_request_email, send_new_follower_email
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+# Requests one member may make to follow another, counting withdrawn ones; the count is
+# cleared when a request is accepted and when the person asked unblocks the asker.
+MAX_FOLLOW_ASKS = 5
+
+BLOCKING_NOT_READY = "Blocking isn't ready yet. Try again later."
 
 # A follow request the requester withdrew. The row is kept so that requesting
 # again within FOLLOW_REQUEST_EMAIL_INTERVAL does not email the person again.
@@ -194,6 +202,30 @@ def get_user_profile(
         "is_active_member": is_active_member
     }
 
+def _name(user: User) -> str:
+    return user.display_name or user.full_name or user.username
+
+
+def _has_muted(db: Session, muter_id: int, muted_id: int) -> bool:
+    # user_mutes may hold a pair more than once: EXISTS, never a join
+    return db.query(exists().where(
+        UserMute.muter_id == muter_id, UserMute.muted_user_id == muted_id)).scalar()
+
+
+def _muted_requester():
+    """True when the person asked has muted the asker, for a query over Follow rows."""
+    return exists().where(
+        UserMute.muter_id == Follow.following_id, UserMute.muted_user_id == Follow.follower_id)
+
+
+def _asks_left(used: Optional[int]) -> Optional[int]:
+    return None if used is None else max(MAX_FOLLOW_ASKS - used, 0)
+
+
+def _asked_out(user: User) -> HTTPException:
+    return HTTPException(status_code=409, detail=f"You can't ask to follow {_name(user)} again.")
+
+
 @router.post("/{username}/follow")
 def follow_user(
     username: str,
@@ -201,14 +233,10 @@ def follow_user(
     current_user: User = Depends(require_not_demo),
     db: Session = Depends(get_db)
 ):
-    """Follow a user"""
-    # Check if user has an active subscription (trial or paid)
-    # Expired users cannot follow new people
-    if not current_user.can_access_content():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your subscription has expired. Please subscribe to follow new people."
-        )
+    """Ask to follow a user. After a decline or a withdrawal the member may ask again,
+    MAX_FOLLOW_ASKS requests in all for the pair."""
+    # Any member may ask to follow, whatever their plan: readers are free, and a reader whose
+    # trial has ended must still be able to follow a new relative (decided 29 November 2026).
 
     # Get the user to follow
     user_to_follow = db.query(User).filter(User.username == username).first()
@@ -219,38 +247,68 @@ def follow_user(
     if user_to_follow.id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot follow yourself")
 
+    state = follow_guard.pair_state(db, current_user.id, user_to_follow.id)
+    if state.i_blocked:
+        raise HTTPException(status_code=409, detail=f"Unblock {_name(user_to_follow)} first.")
+
+    sent = {"message": f"Follow request sent to {username}", "status": "pending"}
+
+    block = state.their_block
+    if block is not None:
+        # They blocked this member: the request only looks pending to the asker. No follow
+        # row, no email, and the answers match an ordinary request.
+        if block.request_shown == follow_guard.SHOWN_PENDING:
+            return {"message": "Already following this user"}
+        used = follow_guard.asks_used(state, None)
+        if used >= MAX_FOLLOW_ASKS:
+            raise _asked_out(user_to_follow)
+        follow_guard.show_request(db, block, follow_guard.SHOWN_PENDING)
+        follow_guard.record_ask(db, current_user.id, user_to_follow.id, used + 1)
+        db.commit()
+        return {**sent, "asks_left": _asks_left(used + 1)}
+
     # Check if already following
     existing_follow = db.query(Follow).filter(
         Follow.follower_id == current_user.id,
         Follow.following_id == user_to_follow.id
     ).first()
 
+    used = follow_guard.asks_used(state, existing_follow)
     send_email = True
-    if existing_follow and existing_follow.status == CANCELLED_FOLLOW_STATUS:
-        # Re-sending a request that was cancelled: email at most once a day
-        # per pair, so request/cancel/request cannot be used to spam someone.
-        # created_at holds when the last emailed request was made.
+    if existing_follow and existing_follow.status in ("pending", "accepted"):
+        return {"message": "Already following this user"}
+    elif existing_follow and (existing_follow.status == CANCELLED_FOLLOW_STATUS or used is not None):
+        # Asking again after a withdrawal or a decline (a decline only once the asks can
+        # be counted). Email at most once a day per pair, so asking again and again
+        # cannot be used to spam someone; created_at holds when the last emailed
+        # request was made.
+        if used is not None and used >= MAX_FOLLOW_ASKS:
+            raise _asked_out(user_to_follow)
         now = datetime.utcnow()
         send_email = existing_follow.created_at is None or existing_follow.created_at <= now - FOLLOW_REQUEST_EMAIL_INTERVAL
         existing_follow.status = "pending"
         if send_email:
             existing_follow.created_at = now
-        db.commit()
     elif existing_follow:
+        # A decline while the asks cannot be counted
         return {"message": "Already following this user"}
     else:
+        if used is not None and used >= MAX_FOLLOW_ASKS:
+            raise _asked_out(user_to_follow)
         # Create follow request (pending by default)
         follow = Follow(
             follower_id=current_user.id,
             following_id=user_to_follow.id,
             status="pending"
         )
-
         db.add(follow)
-        db.commit()
 
-    # Send email notification to user being followed
-    if send_email and user_to_follow.email:
+    if used is not None and not follow_guard.record_ask(db, current_user.id, user_to_follow.id, used + 1):
+        used = None
+    db.commit()
+
+    # Send email notification to user being followed, never when they muted the asker
+    if send_email and user_to_follow.email and not _has_muted(db, user_to_follow.id, current_user.id):
         # Check notification preferences
         should_notify = (
             (user_to_follow.email_notifications_enabled is None or user_to_follow.email_notifications_enabled) and
@@ -265,7 +323,7 @@ def follow_user(
                 requester_name=requester_name
             )
 
-    return {"message": f"Follow request sent to {username}", "status": "pending"}
+    return {**sent, "asks_left": _asks_left(None if used is None else used + 1)}
 
 @router.delete("/{username}/follow")
 def unfollow_user(
@@ -287,6 +345,11 @@ def unfollow_user(
     ).first()
 
     if not follow or follow.status == CANCELLED_FOLLOW_STATUS:
+        # A request that only looks pending because the other person blocked this member
+        # is withdrawn the same way
+        if follow_guard.clear_shown_request(db, user_to_unfollow.id, current_user.id):
+            db.commit()
+            return {"message": f"Unfollowed {username}"}
         return {"message": "Not following this user"}
 
     if follow.status == "pending":
@@ -294,6 +357,9 @@ def unfollow_user(
         # at pending/accepted) so a new request soon after sends no new email
         follow.status = CANCELLED_FOLLOW_STATUS
     else:
+        if follow.status != "accepted":
+            # A declined request still counts towards MAX_FOLLOW_ASKS once its row is gone
+            follow_guard.keep_asks(db, current_user.id, user_to_unfollow.id, 1)
         db.delete(follow)
     db.commit()
 
@@ -407,17 +473,29 @@ def check_if_following(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    state = follow_guard.pair_state(db, current_user.id, user.id)
+    extra = {"blocked": state.i_blocked}
+
+    if state.their_block is not None:
+        # Blocked by them: show this member's request as it looked, and nothing else
+        used = follow_guard.asks_used(state, None)
+        return {"is_following": False, "status": state.their_block.request_shown,
+                "asks_left": _asks_left(used), **extra}
+
     follow = db.query(Follow).filter(
         Follow.follower_id == current_user.id,
         Follow.following_id == user.id
     ).first()
 
+    used = follow_guard.asks_used(state, follow)
     if not follow or follow.status == CANCELLED_FOLLOW_STATUS:
-        return {"is_following": False, "status": None}
+        return {"is_following": False, "status": None, "asks_left": _asks_left(used), **extra}
 
     return {
         "is_following": follow.status == "accepted",
-        "status": follow.status  # 'pending', 'accepted', or 'rejected'
+        "status": follow.status,  # 'pending', 'accepted', or 'rejected'
+        "asks_left": None if follow.status == "accepted" else _asks_left(used),
+        **extra,
     }
 
 @router.get("/{username}/is-following-me")
@@ -550,14 +628,18 @@ def get_follow_requests(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Get incoming follow requests for the current user"""
-    requests = db.query(Follow).filter(
+    """Get incoming follow requests for the current user: people they muted last, then
+    newest first. ask_number is how many times the person has asked (None if unknown)."""
+    muted = _muted_requester()
+    rows = db.query(Follow, muted).options(joinedload(Follow.follower)).filter(
         Follow.following_id == current_user.id,
         Follow.status == "pending"
-    ).all()
+    ).order_by(muted, Follow.created_at.desc(), Follow.id.desc()).all()
+
+    numbers = follow_guard.ask_numbers(db, current_user.id, [request.follower_id for request, _ in rows])
 
     request_list = []
-    for request in requests:
+    for request, is_muted in rows:
         requester = request.follower
         request_list.append({
             "request_id": request.id,
@@ -565,7 +647,10 @@ def get_follow_requests(
             "username": requester.username,
             "full_name": requester.full_name,
             "avatar_url": requester.avatar_url,
-            "created_at": request.created_at
+            "created_at": request.created_at,
+            "muted": bool(is_muted),
+            # a pending row with no count yet is the first ask
+            "ask_number": None if numbers is None else numbers.get(requester.id, 1),
         })
 
     return request_list
@@ -588,6 +673,7 @@ def accept_follow_request(
         raise HTTPException(status_code=404, detail="Follow request not found")
 
     follow.status = "accepted"
+    follow_guard.forget_asks(db, follow.follower_id, current_user.id)
     db.commit()
 
     # Send email notification to the follower that their request was accepted
@@ -658,6 +744,17 @@ def get_sent_follow_requests(
             "created_at": request.created_at
         })
 
+    # Requests to people who blocked this member, which still look pending to them
+    for block, blocker, asked_at in follow_guard.shown_pending_requests(db, current_user.id):
+        request_list.append({
+            "request_id": -block.id,  # no follow row; negative so it never equals one
+            "user_id": blocker.id,
+            "username": blocker.username,
+            "full_name": blocker.full_name,
+            "avatar_url": blocker.avatar_url,
+            "created_at": asked_at or block.created_at
+        })
+
     return request_list
 
 @router.get("/me/follow-requests/count")
@@ -665,10 +762,11 @@ def get_follow_request_count(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Get count of pending incoming follow requests"""
+    """Get count of pending incoming follow requests, leaving out people the member muted"""
     count = db.query(Follow).filter(
         Follow.following_id == current_user.id,
-        Follow.status == "pending"
+        Follow.status == "pending",
+        ~_muted_requester()
     ).count()
 
     return {"count": count}
@@ -684,6 +782,8 @@ def get_notification_counts(
     Get all notification counts for the current user.
     Returns counts for follow requests, tag requests, profile claims and family-tree
     requests (all four make up `total`). Used for showing notification badges in the UI.
+    Follow requests from people the member muted are counted apart, in
+    `follow_requests_muted`, and are not in `total`.
 
     With activity_since, also `activity`: the items GET /users/me/activity would list
     that are newer than it, at most 99. It is not part of `total`, which older pages
@@ -691,11 +791,16 @@ def get_notification_counts(
     """
     from ..models.tag_profile import TagProfile
 
-    # Count pending incoming follow requests
-    follow_request_count = db.query(Follow).filter(
+    # Pending incoming follow requests, those from muted people apart (one query)
+    muted = _muted_requester()
+    follow_request_count, muted_request_count = db.query(
+        func.coalesce(func.sum(case((muted, 0), else_=1)), 0),
+        func.coalesce(func.sum(case((muted, 1), else_=0)), 0),
+    ).filter(
         Follow.following_id == current_user.id,
         Follow.status == "pending"
-    ).count()
+    ).one()
+    follow_request_count, muted_request_count = int(follow_request_count), int(muted_request_count)
 
     # Count pending tag requests (where I am tagged and need to accept), only on
     # stories I may open, as GET /me/tag-requests lists them
@@ -733,6 +838,7 @@ def get_notification_counts(
     counts = {
         "total": total,
         "follow_requests": follow_request_count,
+        "follow_requests_muted": muted_request_count,
         "tag_requests": tag_request_count,
         "profile_claims": profile_claim_count,
         "relationship_requests": relationship_request_count,
@@ -1044,3 +1150,107 @@ def unmute_user(
     db.commit()
 
     return {"message": "User unmuted", "muted": False}
+
+
+# ============== BLOCK ENDPOINTS ==============
+# Blocking someone stops them following you or asking to. They are never told: their own
+# request keeps looking as it did (user_blocks.request_shown).
+
+def _block_user(db: Session, blocker: User, blocked: User) -> None:
+    """Everything a block does, in the caller's transaction. Raises TablesMissing."""
+    from sqlalchemy import and_, or_
+    from ..models.custom_group import CustomGroup, CustomGroupMember
+    from ..models.event_tag import EventTag
+    from ..models.user_relationship import UserRelationship
+
+    if follow_guard.find_block(db, blocker.id, blocked.id) is not None:
+        return
+
+    their_follow = db.query(Follow).filter(
+        Follow.follower_id == blocked.id, Follow.following_id == blocker.id).first()
+    shown = their_follow.status if their_follow and their_follow.status in (
+        follow_guard.SHOWN_PENDING, follow_guard.SHOWN_REJECTED) else None
+    follow_guard.add_block(db, blocker.id, blocked.id, shown)
+    if their_follow is not None and their_follow.status != "accepted":
+        # their asks so far still count once the follow row is gone
+        follow_guard.keep_asks(db, blocked.id, blocker.id, 1)
+
+    def pair(a, b):
+        return or_(and_(a == blocker.id, b == blocked.id), and_(a == blocked.id, b == blocker.id))
+
+    db.query(Follow).filter(pair(Follow.follower_id, Follow.following_id)).delete(synchronize_session=False)
+
+    if not _has_muted(db, blocker.id, blocked.id):
+        db.add(UserMute(muter_id=blocker.id, muted_user_id=blocked.id))
+
+    # each leaves the custom groups the other owns
+    for owner, member in ((blocker, blocked), (blocked, blocker)):
+        owned = db.query(CustomGroup.id).filter(CustomGroup.owner_id == owner.id)
+        db.query(CustomGroupMember).filter(
+            CustomGroupMember.user_id == member.id, CustomGroupMember.group_id.in_(owned),
+        ).delete(synchronize_session=False)
+
+    # pending tags and family-tree requests between them; accepted ones stay
+    db.query(EventTag).filter(
+        EventTag.status == "pending", pair(EventTag.tagged_by_id, EventTag.tagged_user_id),
+    ).delete(synchronize_session=False)
+    db.query(UserRelationship).filter(
+        UserRelationship.status == "pending",
+        pair(UserRelationship.user_a_id, UserRelationship.user_b_id),
+    ).delete(synchronize_session=False)
+
+
+@router.get("/me/blocked")
+def get_blocked_users(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """People the current user has blocked, newest first"""
+    return [{
+        "id": user.id,
+        "username": user.username,
+        "full_name": user.full_name,
+        "avatar_url": user.avatar_url,
+        "blocked_at": block.created_at,
+    } for block, user in follow_guard.blocked_people(db, current_user.id)]
+
+
+@router.post("/{user_id}/block")
+def block_user(
+    user_id: int,
+    current_user: User = Depends(require_not_demo),
+    db: Session = Depends(get_db)
+):
+    """Block a user: they can't follow you or ask to, you stop following each other, and
+    they are muted. Blocking again changes nothing."""
+    user_to_block = db.query(User).filter(User.id == user_id).first()
+    if not user_to_block:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user_to_block.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Cannot block yourself")
+
+    try:
+        _block_user(db, current_user, user_to_block)
+        db.commit()
+    except follow_guard.TablesMissing:
+        db.rollback()
+        raise HTTPException(status_code=503, detail=BLOCKING_NOT_READY)
+
+    return {"blocked": True, "muted": True, "message": f"Blocked {user_to_block.username}"}
+
+
+@router.delete("/{user_id}/block")
+def unblock_user(
+    user_id: int,
+    current_user: User = Depends(require_not_demo),
+    db: Session = Depends(get_db)
+):
+    """Unblock a user: they may ask to follow again. Nothing else comes back; the mute stays."""
+    try:
+        follow_guard.remove_block(db, current_user.id, user_id)
+        db.commit()
+    except follow_guard.TablesMissing:
+        db.rollback()
+        raise HTTPException(status_code=503, detail=BLOCKING_NOT_READY)
+
+    return {"blocked": False, "message": "User unblocked"}

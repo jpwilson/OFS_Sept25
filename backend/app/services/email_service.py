@@ -877,7 +877,6 @@ def send_trial_ending_invited_viewer_email(
                     </p>
                     <ul style="color: #555; font-size: 14px; line-height: 1.6; margin: 0; padding-left: 20px;">
                         <li>Create your own events</li>
-                        <li>Follow new people</li>
                         <li>See events from others (except {inviters_text})</li>
                     </ul>
                 </div>

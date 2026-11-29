@@ -44,3 +44,25 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Muted and blocked: /settings#muted lands here clear of the top bar */
+.anchor {
+  scroll-margin-top: calc(var(--a-bar-h) + var(--a-safe-top) + 16px);
+}
+.quiet {
+  margin: 0;
+  color: var(--a-mute);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.personWords {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.personNote {
+  color: var(--a-mute);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}

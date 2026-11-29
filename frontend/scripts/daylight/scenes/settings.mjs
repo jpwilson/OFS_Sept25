@@ -37,4 +37,20 @@ export default [
       await h.idle(400)
     },
   },
+  // Muted and blocked, opened from a request card's "Settings" (/settings#muted): Rex blocked,
+  // Rory muted (account/sample/blocking.js), the section scrolled clear of the top bar
+  {
+    name: 'settings-muted-blocked',
+    path: '/settings#muted',
+    prep: async (p, h) => {
+      await p.waitForSelector('[data-ui="muted-blocked"][data-state="ready"]', { timeout: 20000 })
+      await h.idle(600)
+      const ok = await p.evaluate(() => {
+        const top = document.getElementById('muted').getBoundingClientRect().top
+        const bar = document.querySelector('header, [data-ui="topbar"]')?.getBoundingClientRect().bottom || 0
+        return top >= bar && top < window.innerHeight / 2
+      })
+      if (!ok) throw new Error('scene check failed: /settings#muted lands on Muted and blocked, clear of the top bar')
+    },
+  },
 ]

@@ -174,6 +174,7 @@ export const PLANS = {
     per: PRICES.free.period,
     line: 'For everyone you share with.',
     list: [
+      'Follow family and friends',
       'Open stories by people you follow, and any Public story',
       `Like, comment and react, with ${fact('reactions')} reactions`,
       'Free for as long as you like',
@@ -189,7 +190,7 @@ export const PLANS = {
       'As many stories as you like',
       `Up to ${fact('photosPro')} photos and ${fact('videosPerStory')} video clips per story`,
       `AI Create, ${fact('aiPerDay')} uses a day, and Smart Import`,
-      'Follow new people',
+      'A journey map for every trip',
     ],
     cta: 'Start the free trial',
   },
@@ -227,7 +228,7 @@ export const PLANS = {
     note: `Billed annually, ${PRICES.pro.perYear} a year. Try it free first.`,
   },
   rules: [
-    'Reading stays free forever: with or without a plan, open stories by people you follow and any Public story, and like and comment. A plan is what lets you publish and follow new people.',
+    'Reading stays free forever: with or without a plan, open stories by people you follow and any Public story, and like and comment. Following people is free too. A plan is what lets you publish.',
     'Your plan keeps your stories open to the people you share them with, and every share link you make works until it ends.',
   ],
   math: {
@@ -255,7 +256,7 @@ export const QUESTIONS = {
     },
     {
       q: 'Is it really free to read?',
-      a: `Yes, forever. Open stories by people you follow and any Public story, and like and comment, without paying a thing. Publishing your own stories and following new people come with a plan, and the free trial gives you ${fact('trialDays')} days of publishing with no card.`,
+      a: `Yes, forever. Follow your family, open their stories and any Public story, and like and comment, without paying a thing. Publishing your own stories comes with a plan, and the free trial gives you ${fact('trialDays')} days of publishing with no card.`,
     },
     {
       q: 'Who can open a story I post?',
@@ -279,7 +280,7 @@ export const QUESTIONS = {
     },
     {
       q: 'What happens to my stories if I stop paying?',
-      a: 'Your stories stay yours, and so does reading: open stories by people you follow and any Public story, and like and comment, free. Your family can open your stories again as soon as your plan is active, and you can publish and follow new people again. Share links you already made keep working until they end.',
+      a: 'Your stories stay yours, and so does reading: open stories by people you follow and any Public story, and like and comment, free. Your family can open your stories again as soon as your plan is active, and you can publish again. Share links you already made keep working until they end.',
     },
     {
       q: 'How does the map know where we went?',

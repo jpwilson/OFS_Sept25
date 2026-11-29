@@ -334,8 +334,8 @@ class CountsTest(Base):
     def test_without_activity_since_the_fields_are_as_before_plus_relationship_requests(self):
         self.like(self.ruth, self.story, self.ago(1))
         body = self.counts()
-        self.assertEqual(body, {"total": 0, "follow_requests": 0, "tag_requests": 0,
-                                "profile_claims": 0, "relationship_requests": 0})
+        self.assertEqual(body, {"total": 0, "follow_requests": 0, "follow_requests_muted": 0,
+                                "tag_requests": 0, "profile_claims": 0, "relationship_requests": 0})
 
     def test_relationship_requests_waiting_for_me_join_total(self):
         def rel(other, proposer, status="pending"):

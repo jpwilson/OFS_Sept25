@@ -41,6 +41,29 @@ const openSent = async (page, h) => {
   await h.idle(500)
 }
 
+// Asking again, muting and blocking (the follow contract, 29 November 2026), on Jordan's
+// request (his third ask). The write each scene makes is answered here, for this page only,
+// so the sample keeps Jordan's request for the other viewports run beside it.
+const JORDAN = '[data-ui="request-card"][data-kind="follow"]:has(a[href="/profile/jordan"])'
+const held = async (page, glob, body, fn) => {
+  const fake = (r) => (r.request().method() === 'GET' ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }))
+  await page.route(glob, fake)
+  try {
+    await fn()
+  } finally {
+    await page.unroute(glob, fake)
+  }
+}
+const jordanMore = async (page, h) => {
+  await ready(page)
+  await page.waitForSelector(JORDAN, { timeout: 15000 })
+  await h.idle(400)
+  await h.tap(`${JORDAN} [data-ui="request-more"]`)
+  await page.waitForSelector('[data-ui="menu"]', { timeout: 10000 })
+  await h.idle(400)
+}
+const after = (page, kind) => page.waitForSelector(`${JORDAN}[data-after="${kind}"]`, { timeout: 10000 })
+
 export default [
   // nobody to follow and nothing waiting: "All quiet for now" and Invite your family
   { name: 'notifications-empty', path: PAGE, fail: ['/users/me/following'], prep: withActivity(200, { items: [], has_more: false }) },
@@ -147,6 +170,61 @@ export default [
       await openSent(page, h)
       await h.tap('[data-ui="sent-row"] button:has-text("Withdraw")')
       await page.waitForSelector('[data-ui="withdraw-confirm"]', { timeout: 10000 })
+      await h.idle(400)
+    },
+  },
+
+  // the More menu on a follow request: Mute and Block, each with its note. Looked at where it
+  // opens: the menu follows its button, so a sweep that scrolls the page carries it off the top
+  { name: 'notifications-request-menu', path: PAGE, family: 'requests', noSweep: true, prep: jordanMore },
+  // Not now: the line, then Mute and Block
+  {
+    name: 'notifications-request-declined', path: PAGE, family: 'requests',
+    prep: async (page, h) => {
+      await ready(page)
+      await page.waitForSelector(JORDAN, { timeout: 15000 })
+      await held(page, '**/api/v1/users/me/follow-requests/8101/reject', { message: 'Follow request rejected', status: 'rejected' }, async () => {
+        await h.tap(`${JORDAN} button:has-text("Not now")`)
+        await after(page, 'declined')
+      })
+      await h.idle(400)
+    },
+  },
+  // Block asks first
+  {
+    name: 'notifications-block-confirm', path: PAGE, family: 'requests',
+    prep: async (page, h) => {
+      await jordanMore(page, h)
+      await h.tap('[data-ui="menu"] [role="menuitem"]:has-text("Block Jordan")')
+      await page.waitForSelector('[data-ui="block-confirm"]', { timeout: 10000 })
+      await h.idle(400)
+    },
+  },
+  // blocked: the line, with Settings to undo it
+  {
+    name: 'notifications-request-blocked', path: PAGE, family: 'requests',
+    prep: async (page, h) => {
+      await jordanMore(page, h)
+      await h.tap('[data-ui="menu"] [role="menuitem"]:has-text("Block Jordan")')
+      await page.waitForSelector('[data-ui="block-confirm"]', { timeout: 10000 })
+      await held(page, '**/api/v1/users/130/block', { blocked: true, muted: true, message: 'Blocked jordan' }, async () => {
+        await h.tap('[data-ui="block-confirm"]')
+        await after(page, 'blocked')
+      })
+      await page.waitForSelector('[data-ui="block-confirm"]', { state: 'detached', timeout: 10000 })
+      await h.idle(400)
+    },
+  },
+  // muted from the menu: the line and Undo (Rory's request, muted before, carries its chip)
+  {
+    name: 'notifications-request-muted', path: PAGE, family: 'requests',
+    prep: async (page, h) => {
+      await jordanMore(page, h)
+      await held(page, '**/api/v1/users/130/mute', { message: 'Muted jordan' }, async () => {
+        await h.tap('[data-ui="menu"] [role="menuitem"]:has-text("Mute Jordan")')
+        await after(page, 'muted')
+      })
+      await must(page, () => !!document.querySelector('[data-ui="request-card"]:has(a[href="/profile/rory"]) [data-ui="muted-chip"]'), "Rory's muted request carries the Muted chip")
       await h.idle(400)
     },
   },
