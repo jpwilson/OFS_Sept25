@@ -81,3 +81,45 @@ test('before_send passes null through and keeps events without URL properties', 
   const plain = { event: 'checkout_started', properties: { plan: 'annual' } }
   assert.deepEqual(posthogBeforeSend(plain), { event: 'checkout_started', properties: { plan: 'annual' } })
 })
+
+test('before_send cleans the URLs nested in a $web_vitals event', () => {
+  const shareUrl = `${SITE}/share/shr_secret456?utm=x#frag`
+  const metric = (name) => ({
+    name,
+    value: 812,
+    $current_url: shareUrl,
+    navigationURL: shareUrl,
+    attribution: { url: `${SITE}/event/mums-last-christmas-78`, element: 'img' },
+  })
+  const event = {
+    event: '$web_vitals',
+    properties: {
+      $current_url: shareUrl,
+      $web_vitals_FCP_event: metric('FCP'),
+      $web_vitals_FCP_value: 812,
+      $web_vitals_LCP_event: metric('LCP'),
+      $web_vitals_LCP_value: 1240,
+    },
+  }
+  const out = posthogBeforeSend(event)
+  const sent = JSON.stringify(out)
+  for (const secret of ['shr_secret456', 'mums-last-christmas', 'utm=', 'frag']) {
+    assert.ok(!sent.includes(secret), `${secret} reached PostHog: ${sent}`)
+  }
+  assert.equal(out.properties.$web_vitals_LCP_event.$current_url, `${SITE}/share/:token`)
+  assert.equal(out.properties.$web_vitals_LCP_event.navigationURL, `${SITE}/share/:token`)
+  assert.equal(out.properties.$web_vitals_FCP_event.attribution.url, `${SITE}/event/:id`)
+  // Numbers and other fields are kept
+  assert.equal(out.properties.$web_vitals_LCP_value, 1240)
+  assert.equal(out.properties.$web_vitals_LCP_event.value, 812)
+  assert.equal(out.properties.$web_vitals_LCP_event.attribution.element, 'img')
+})
+
+test('before_send drops the page title, which can be a story title', () => {
+  const out = posthogBeforeSend({
+    event: '$pageview',
+    properties: { $current_url: `${SITE}/event/78`, title: "Mum's last Christmas at the farm · Our Family Socials" },
+  })
+  assert.ok(!('title' in out.properties))
+  assert.equal(out.properties.$current_url, `${SITE}/event/:id`)
+})
