@@ -4,8 +4,9 @@
 // so a classic build never sees it. It:
 //   1. redirects twenty-three imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
 //      the build if any of them did not happen (no existing file under src/ is edited);
-//   2. in 'daylight' builds, rewrites index.html for a light page (theme colour, status bar,
-//      a Bricolage preload);
+//   2. in 'daylight' builds, rewrites index.html for the new look (theme colour, status bar,
+//      a Bricolage preload) and adds the scheme boot script right after LANDING:BOOT (the
+//      dark core: html[data-ofsa-scheme] set before the first paint; see bootScheme below);
 //   3. copies frontend/daylight-public/ into the build output (and serves it in dev);
 //   4. keeps a copy of the Vite manifest for scripts/daylight/check-bundle.mjs, because
 //      scripts/prerender.mjs deletes dist/.vite;
@@ -26,6 +27,31 @@ const SRC = path.join(FRONTEND, 'src')
 const SEAM_DIR = path.join(SRC, 'daylight/seam')
 const PUBLIC_DIR = path.join(FRONTEND, 'daylight-public')
 export const MANIFEST_COPY = path.join(FRONTEND, 'node_modules/.daylight/vite-manifest.json')
+
+// ---------------------------------------------------------------- the scheme at first paint
+// src/daylight/lib/scheme.js decides light or dark once React runs; this does the same before
+// anything paints, so a dark page never flashes light (or the black of styles/index.css's
+// :root). Only for the app (data-boot="app", never the landing) in the new look (not when the
+// classic look was chosen). It reads SCHEME_ON from scheme.js, so the two always agree, and
+// stores ?scheme= like scheme.js does. The style rule paints the page dark before the app's
+// stylesheet loads; light is left exactly as it was.
+const SCHEME_FILE = path.join(SRC, 'daylight/lib/scheme.js')
+function bootScheme() {
+  const m = /export const SCHEME_ON = (true|false)/.exec(fs.readFileSync(SCHEME_FILE, 'utf8'))
+  if (!m) throw new Error('daylight seam: SCHEME_ON not found in src/daylight/lib/scheme.js')
+  const js = `(function(){var d=document.documentElement,on=${m[1]};try{if(d.getAttribute('data-boot')!=='app')return;` +
+    `var q=location.search,ls=window.localStorage;` +
+    `if(/[?&]look=classic(&|$)/.test(q)||(ls.getItem('ofs.look')==='classic'&&!/[?&]look=daylight(&|$)/.test(q)))return;` +
+    `var x=/[?&]scheme=(dark|light|system|reset)(&|$)/.exec(q);if(x){if(x[1]==='reset')ls.removeItem('ofs.theme');else ls.setItem('ofs.theme',x[1]);}` +
+    `var p=ls.getItem('ofs.theme');if(p!=='dark'&&p!=='light'&&p!=='system')p=on?'system':'light';` +
+    `var s=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;` +
+    `d.setAttribute('data-ofsa-scheme',s);if(s==='dark')d.style.colorScheme='dark';}catch(e){}})();`
+  return `\n    <!-- SCHEME:BOOT (owner: the dark core). Light or dark for the new look before the first paint: src/daylight/lib/scheme.js. -->\n` +
+    `    <script>${js}</script>\n` +
+    `    <style>html[data-boot=app][data-ofsa-scheme=dark],html[data-boot=app][data-ofsa-scheme=dark] body{background:#0D1430}</style>`
+}
+// after the theme-colour meta: paint the browser's bar dark too when the page is
+const THEME_COLOR_DARK = `<script>(function(){var m=document.querySelector('meta[name="theme-color"]');if(m&&document.documentElement.getAttribute('data-ofsa-scheme')==='dark')m.setAttribute('content','#0D1430')})();</script>`
 
 /** import specifier in src/App.jsx -> seam file */
 export const SEAMS = {
@@ -149,9 +175,14 @@ export function daylightSeam({ look }) {
         if (look !== 'daylight') return html
         const before = html
         html = html
-          .replace(/<meta name="theme-color" content="#[0-9A-Fa-f]{3,8}" \/>/, '<meta name="theme-color" content="#F4F7FB" />')
+          .replace(/<meta name="theme-color" content="#[0-9A-Fa-f]{3,8}" \/>/, `<meta name="theme-color" content="#F4F7FB" />${THEME_COLOR_DARK}`)
           .replace('content="black-translucent"', 'content="default"')
         if (html === before) throw new Error('daylight seam: index.html theme-color or status-bar meta not found')
+        // the scheme boot goes right after the LANDING:BOOT script, before every stylesheet
+        const boot = html.indexOf('LANDING:BOOT')
+        const end = boot < 0 ? -1 : html.indexOf('</script>', boot)
+        if (end < 0) throw new Error('daylight seam: the LANDING:BOOT script was not found in index.html')
+        html = html.slice(0, end + 9) + bootScheme() + html.slice(end + 9)
         return {
           html,
           tags: [
