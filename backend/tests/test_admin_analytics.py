@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import unittest
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
@@ -17,7 +18,7 @@ import requests
 from fastapi.testclient import TestClient
 from sqlalchemy import event as sa_event
 
-from analytics_fixture import NOW, UTC, add_member, build_dataset, make_session, utc
+from analytics_fixture import NOW, UTC, add_audit, add_member, add_session, build_dataset, link, make_session, utc
 from helpers import make_session as plain_session, add_user
 
 from app.api import admin_analytics as api
@@ -93,7 +94,9 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(resolve_window("30d", None, NOW).start_label, "2026-10-29T00:00:00-05:00")
         self.assertEqual(len(resolve_window("7d", "hour", NOW).buckets), 7 * 24 - 9)  # midnight 21 Nov .. 2 pm 27 Nov
         months = resolve_window("90d", "month", NOW)
-        self.assertEqual([b.t[:10] for b in months.buckets], ["2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01"])
+        # the window starts on 30 Aug, so the August bar says so (and is partial, below)
+        self.assertEqual([b.t[:10] for b in months.buckets], ["2026-08-30", "2026-09-01", "2026-10-01", "2026-11-01"])
+        self.assertEqual(months.buckets[0].t, months.start_label)
         first = datetime(2026, 6, 1, 12)
         self.assertEqual(len(resolve_window("all", None, NOW, first=first).buckets), 6)
         self.assertEqual(resolve_window("all", None, NOW, first=first).start_label, "2026-06-01T00:00:00-05:00")
@@ -135,6 +138,20 @@ class WindowTest(unittest.TestCase):
         self.assertEqual([p["n"] for p in series], [0, 0, 4, 0, 0, 0, 0])
         self.assertEqual([p["partial"] for p in series], [False] * 6 + [True])
         self.assertIsNone(fill(w, {}, ("x",), nulls=("x",))[0]["x"])
+
+    def test_a_month_the_window_starts_inside_is_partial(self):
+        # 90d by month on 28 Nov: the window starts on 31 Aug, so August holds one day
+        now = datetime(2026, 11, 28, 18, tzinfo=UTC)
+        w = resolve_window("90d", "month", now)
+        self.assertEqual(w.start_label, "2026-08-31T00:00:00-05:00")
+        aug = w.buckets[0]
+        series = fill(w, {aug.key: {"n": 1}}, ("n",))
+        self.assertEqual(series[0], {"t": "2026-08-31T00:00:00-05:00", "partial": True, "n": 1})
+        self.assertEqual([p["partial"] for p in series], [True, False, False, True])
+        # windows that start on a bucket boundary keep a whole first bucket
+        for rng, interval in (("all", "month"), ("all", "day"), ("90d", "day"), ("7d", "hour"), ("24h", "hour")):
+            w = resolve_window(rng, interval, now, first=datetime(2026, 6, 10, 12))
+            self.assertFalse(fill(w, {}, ("n",))[0]["partial"], (rng, interval))
 
     def test_output_times_carry_an_offset(self):
         self.assertEqual(utc_z(datetime(2026, 11, 27, 20, 5, 12)), "2026-11-27T20:05:12Z")
@@ -245,6 +262,21 @@ class OverviewTest(_ApiCase):
         staff = self.get("/overview", include_staff="true")["signins"]["totals"]
         self.assertEqual(staff, {"signins": 4, "members": 3, "active": 4})
 
+    def test_accounts_without_a_profile_are_not_members(self):
+        # pending confirmed nothing past the profile step, but holds a session that refreshes
+        add_audit(self.db, self.a["pending"], "login", utc(2026, 11, 26, 10, 10))
+        add_audit(self.db, self.a["pending"], "token_refreshed", utc(2026, 11, 27, 11))
+        add_audit(self.db, self.a["gunf"], "token_refreshed", utc(2026, 11, 27, 12), "google")
+        self.db.commit()
+        o = self.get("/overview")
+        self.assertEqual(o["signins"]["totals"], {"signins": 3, "members": 2, "active": 3})
+        self.assertLessEqual(o["signins"]["totals"]["active"], o["activity"]["members"])
+        by_day = {p["t"][:10]: p for p in o["signins"]["series"]}
+        self.assertEqual((by_day["2026-11-26"]["signins"], by_day["2026-11-26"]["active"]), (1, 1))  # ann only
+        api.reset_caches()
+        staff = self.get("/overview", include_staff="true")["signins"]["totals"]
+        self.assertEqual(staff, {"signins": 4, "members": 3, "active": 4})
+
     def test_all_range_caps_the_audit_log(self):
         o = self.get("/overview", range="all")
         self.assertEqual((o["interval"], o["start"]), ("month", "2026-06-01T00:00:00-05:00"))
@@ -285,6 +317,12 @@ class SessionsFallbackTest(_ApiCase):
                                                 "members": 1, "google": 0, "email": 1, "active": None})
         self.assertEqual(by_day["2026-11-27"]["google"], 1)
 
+    def test_sessions_without_a_profile_are_not_counted(self):
+        add_session(self.db, self.a["gunf"], utc(2026, 11, 27, 12))
+        add_session(self.db, self.a["pending"], utc(2026, 11, 26, 10, 10))
+        self.db.commit()
+        self.assertEqual(self.get("/overview")["signins"]["totals"], {"signins": 3, "members": 2, "active": None})
+
 
 class NoAuthSchemaTest(_ApiCase):
     with_auth = False
@@ -306,6 +344,16 @@ class NoAuthSchemaTest(_ApiCase):
         self.assertIsNone(o["signins"]["series"][0]["signins"])
         self.assertTrue(o["signins"]["note"])
         self.assertEqual((o["activity"]["signed_in_24h"], o["activity"]["active_24h"]), (None, 1))
+
+    def test_by_method_adds_up_when_profiles_are_linked(self):
+        # Supabase profiles too: without auth their method is unknown, so they count as other
+        link(self.db, self.m["ann"], str(uuid.uuid4()))
+        link(self.db, self.m["ruth"], str(uuid.uuid4()))
+        self.db.commit()
+        s = self.get("/overview")["signups"]
+        self.assertEqual((s["totals"]["profiles"], s["totals"]["other"]), (2, 2))
+        for p in s["series"]:
+            self.assertEqual(p["other"], p["profiles"], p["t"])
 
     def test_members_and_unfinished(self):
         page = self.members()
@@ -538,6 +586,47 @@ class VisitorsTest(_ApiCase):
                 self.assertNotIn(value, q)
         series_body = self.post.call_args_list[0][1]["json"]["query"]
         self.assertIn("toTimeZone(timestamp, 'America/Chicago')", series_body["query"])
+
+    def test_members_before_the_window_are_not_visitors(self):
+        # the app sends page views too: people who were members when the window began are left out
+        before = sorted(f"user_{self.m[n].id}" for n in ("tom", "paula", "carl", "vera"))  # joined before 21 Nov
+        self.get("/visitors")
+        self.assertEqual(self.post.call_count, 5)
+        for call in self.post.call_args_list:
+            body = call[1]["json"]["query"]
+            self.assertIn("distinct_id IN {members}", body["query"])
+            self.assertEqual(sorted(body["values"]["members"]), before)
+            for value in before:
+                self.assertNotIn(value, body["query"])
+        # All starts at the first sign-up: everyone joined inside it, so nobody is left out
+        self.post.reset_mock()
+        self.get("/visitors", range="all")
+        for call in self.post.call_args_list:
+            body = call[1]["json"]["query"]
+            self.assertNotIn("{members}", body["query"])
+            self.assertNotIn("members", body["values"])
+
+    def test_referrers_leave_out_sign_in_and_checkout_hops(self):
+        with mock.patch.object(settings, "SUPABASE_URL", "https://abcdefgh.supabase.co"):
+            self.get("/visitors")
+        ref = next(c[1]["json"]["query"] for c in self.post.call_args_list
+                   if "$referring_domain AS domain" in c[1]["json"]["query"]["query"])
+        self.assertIn("properties.$referring_domain NOT IN {hops}", ref["query"])
+        self.assertEqual(ref["values"]["hops"], ["accounts.google.com", "checkout.stripe.com", "billing.stripe.com",
+                                                 "abcdefgh.supabase.co"])
+        self.assertNotIn("stripe", ref["query"])
+
+    def test_refresh_skips_a_cache_older_than_a_minute(self):
+        self.get("/visitors")
+        self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:05:12Z")
+        self.assertEqual(self.post.call_count, 5)  # a minute has not passed: still the cache
+        with mock.patch.object(api, "_now", return_value=NOW + timedelta(seconds=90)):
+            self.assertEqual(self.get("/visitors")["cached_at"], "2026-11-27T20:05:12Z")  # no Refresh: cache
+            self.assertEqual(self.post.call_count, 5)
+            self.assertEqual(self.get("/visitors", fresh="true")["cached_at"], "2026-11-27T20:06:42Z")
+            self.assertEqual(self.post.call_count, 10)
+            self.get("/visitors", fresh="true")
+            self.assertEqual(self.post.call_count, 10)  # at most once a minute
 
     def test_include_staff_drops_the_staff_filter(self):
         self.get("/visitors", include_staff="true")

@@ -49,7 +49,8 @@ export default function AdminPage() {
   const onOverview = q.tab === 'overview'
   const key = `${q.range}|${q.interval}|${nonce}`
   const overview = useResource(onOverview ? key : null, (signal) => getOverview(q, signal))
-  const visitors = useResource(onOverview ? key : null, (signal) => getVisitors(q, signal))
+  // after a refresh (or a return to the tab) the visitors are asked for fresh too
+  const visitors = useResource(onOverview ? key : null, (signal) => getVisitors(q, signal, nonce > 0))
   const loadedAt = useRef(0)
   if (overview.at) loadedAt.current = overview.at
   useEffect(() => {

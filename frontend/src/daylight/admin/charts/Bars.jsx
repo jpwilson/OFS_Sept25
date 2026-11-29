@@ -1,7 +1,8 @@
 // A bar chart in hand-written SVG (owner: ADMIN). docs/app/ADMIN-ANALYTICS.md "Charts".
 // The bars stretch (viewBox, preserveAspectRatio="none"); every word is HTML outside the
 // SVG. The y-axis shows its top and its baseline, the x-axis the first, middle and last
-// buckets. A partial bucket is drawn at half strength and labelled "so far". Selecting a bar
+// buckets. A partial bucket is drawn at half strength: the last is labelled "so far", a first
+// one the window starts inside (90 days by month) "from Aug 30", its t. Selecting a bar
 // (tap, hover, or arrow keys on the focused chart) writes a line ABOVE the chart, never a
 // floating tooltip. A "Show as table" holds every number.
 //
@@ -39,6 +40,9 @@ export function Bars({ title, action, series, keys, extra = [], interval, summar
   // over a week of hours, the ticks name days
   const tickInterval = interval === 'hour' && n > 30 ? 'day' : interval
   const ticks = n ? [...new Set([0, Math.floor((n - 1) / 2), n - 1])] : []
+  // a partial first bucket starts at its t, inside its month: "from Aug 30"
+  const startsInside = (i) => i === 0 && n > 1 && series[0].partial
+  const cut = (i) => (!series[i].partial ? '' : startsInside(i) ? ` (from ${tickLabel(series[i].t, 'day')})` : ' (so far)')
 
   const indexAt = (clientX) => {
     const r = areaRef.current?.getBoundingClientRect()
@@ -64,10 +68,11 @@ export function Bars({ title, action, series, keys, extra = [], interval, summar
     setSel(j)
   }
 
-  const line = (b) => {
+  const line = (i) => {
+    const b = series[i]
     const parts = [...keys, ...extra].map((k) => `${num(b[k.key])} ${k.label}`)
     if (keys.length > 1) parts.unshift(`${num(total(b, keys))} in all`)
-    return `${bucketLabel(b.t, interval)}${b.partial ? ' (so far)' : ''} · ${parts.join(' · ')}`
+    return `${bucketLabel(b.t, interval)}${cut(i)} · ${parts.join(' · ')}`
   }
 
   return (
@@ -87,7 +92,7 @@ export function Bars({ title, action, series, keys, extra = [], interval, summar
         </ul>
       ) : null}
       <p className={cx(s.readout, at != null && s.readoutOn)} aria-live="polite" id={`${id}-ro`} data-ui="chart-readout">
-        {at != null ? line(series[at]) : summary}
+        {at != null ? line(at) : summary}
       </p>
       <div className={s.plot}>
         <div className={s.yaxis} aria-hidden="true">
@@ -133,8 +138,8 @@ export function Bars({ title, action, series, keys, extra = [], interval, summar
             const edge = i === 0 ? 'first' : i === n - 1 ? 'last' : 'mid'
             return (
               <span key={i} className={cx(s.tick, s[edge])} style={edge === 'mid' ? { left: `${((i + 0.5) / n) * 100}%` } : undefined}>
-                {tickLabel(series[i].t, tickInterval)}
-                {series[i].partial ? <span className={s.soFar}> · so far</span> : null}
+                {tickLabel(series[i].t, startsInside(i) ? 'day' : tickInterval)}
+                {series[i].partial && !startsInside(i) ? <span className={s.soFar}> · so far</span> : null}
               </span>
             )
           })}
@@ -153,9 +158,9 @@ export function Bars({ title, action, series, keys, extra = [], interval, summar
                 </tr>
               </thead>
               <tbody>
-                {series.map((b) => (
+                {series.map((b, i) => (
                   <tr key={b.t}>
-                    <th scope="row">{bucketLabel(b.t, interval)}{b.partial ? ' (so far)' : ''}</th>
+                    <th scope="row">{bucketLabel(b.t, interval)}{cut(i)}</th>
                     {[...keys, ...extra].map((k) => <td key={k.key}>{num(b[k.key])}</td>)}
                   </tr>
                 ))}

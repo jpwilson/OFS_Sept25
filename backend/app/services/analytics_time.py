@@ -152,6 +152,9 @@ def _buckets(interval: str, start: datetime, now: datetime, tz: str) -> tuple:
                 break
             out.append(Bucket(datetime(d.year, d.month, d.day), begin, label(begin, tz)))
             d = _next_month(d) if interval == "month" else d + timedelta(days=1)
+        if out and out[0].start < start:
+            # a month the window starts inside (90d): its label says where the counting begins
+            out[0] = Bucket(out[0].key, out[0].start, label(start, tz))
     return tuple(out)
 
 
@@ -181,7 +184,8 @@ def resolve_window(range_: Optional[str], interval: Optional[str], now: datetime
 
 
 def fill(window: Window, rows: Mapping, fields: Iterable[str], nulls: Iterable[str] = ()) -> list:
-    """One point per bucket, zero-filled; the last bucket is partial.
+    """One point per bucket, zero-filled; the last bucket is partial, and so is a first
+    bucket that starts before the window (its t is then the window start).
     rows maps Bucket.key -> {field: value}. Fields in `nulls` are always None."""
     fields = list(fields)
     nulls = set(nulls)
@@ -189,7 +193,7 @@ def fill(window: Window, rows: Mapping, fields: Iterable[str], nulls: Iterable[s
     series = []
     for i, b in enumerate(window.buckets):
         row = rows.get(b.key) or {}
-        point = {"t": b.t, "partial": i == last}
+        point = {"t": b.t, "partial": i == last or b.start < window.start}
         for f in fields:
             point[f] = None if f in nulls else int(row.get(f) or 0)
         series.append(point)

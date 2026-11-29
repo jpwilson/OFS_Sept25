@@ -13,7 +13,7 @@ import { Loading, Skeleton } from '../ui/Skeleton.jsx'
 import { cx } from '../ui/cx.js'
 import { getUnfinished, num, pct, postMembers, useResource, useSeen } from './api.js'
 import { EMPTY_FILTERS, membersBody, rangeOf } from './query.js'
-import { ago } from './time.js'
+import { ago, asOf } from './time.js'
 import { Bars } from './charts/Bars.jsx'
 import { Funnel } from './charts/Funnel.jsx'
 import { Ranked } from './charts/Ranked.jsx'
@@ -196,16 +196,22 @@ function VisitorsCard({ vis, v, q, long, onRetry }) {
       </>
     )
   }
+  const at = asOf(v.cached_at)
   return (
-    <Bars
-      ui="chart-visitors"
-      title="Visitors"
-      series={v.series}
-      interval={v.interval || q.interval}
-      keys={[{ key: 'visitors', label: 'visitors', color: C1 }]}
-      extra={[{ key: 'pageviews', label: 'page views' }]}
-      summary={v.totals.visitors ? `${num(v.totals.visitors)} visitors, ${num(v.totals.pageviews)} page views.` : `No visitors in ${long}.`}
-    />
+    <div className={s.stack}>
+      <Bars
+        ui="chart-visitors"
+        title="Visitors"
+        series={v.series}
+        interval={v.interval || q.interval}
+        keys={[{ key: 'visitors', label: 'visitors', color: C1 }]}
+        extra={[{ key: 'pageviews', label: 'page views' }]}
+        summary={v.totals.visitors ? `${num(v.totals.visitors)} visitors, ${num(v.totals.pageviews)} page views.` : `No visitors in ${long}.`}
+      />
+      <p className={s.foot} data-ui="admin-visitors-note">
+        Only people who were not members yet; members coming back are not counted.{at ? ` From PostHog, as of ${at}.` : ''}
+      </p>
+    </div>
   )
 }
 

@@ -58,6 +58,13 @@ def _no_staff_auth(id_expr: str, as_text: bool = False) -> str:
     return f" AND NOT EXISTS (SELECT 1 FROM users st WHERE {left} = {id_expr} AND {staff('st')})"
 
 
+def _has_profile(id_expr: str, as_text: bool = False) -> str:
+    """Keeps only auth ids that belong to a profile: an account that stopped before its
+    profile is not a member, even while its session refreshes."""
+    left = "CAST(pm.auth_user_id AS TEXT)" if as_text else "pm.auth_user_id"
+    return f" AND EXISTS (SELECT 1 FROM users pm WHERE {left} = {id_expr})"
+
+
 def _has_story(alias: str, published: bool = False) -> str:
     extra = " AND coalesce(e.is_published, false)" if published else ""
     return (f"EXISTS (SELECT 1 FROM events e WHERE e.author_id = {alias}.id"
@@ -111,7 +118,8 @@ def signups_profiles(interval: str, tz: str, include_staff: bool, with_auth: boo
         methods = f"{_count(is_email)} AS email, {_count(is_google)} AS google, {_count(is_other)} AS other"
         joins = " LEFT JOIN auth.users au ON au.id = u.auth_user_id"
     else:
-        methods = f"NULL AS email, NULL AS google, {_count('u.auth_user_id IS NULL')} AS other"
+        # the method cannot be read for anyone, so every profile is other: the stack adds up to profiles
+        methods = "NULL AS email, NULL AS google, count(*) AS other"
         joins = ""
     where = f"{created} >= :start AND {created} <= :end"
     if not include_staff:
@@ -141,6 +149,7 @@ def funnel(include_staff: bool, with_auth: bool) -> str:
 def signins_audit(interval: str, tz: str, include_staff: bool) -> str:
     """Per bucket and actor; the caller adds up series and distinct totals in one scan."""
     where = f"{ACTION} IN ('login', 'token_refreshed') AND e.created_at >= :start AND e.created_at <= :end"
+    where += _has_profile(ACTOR, as_text=True)
     if not include_staff:
         where += _no_staff_auth(ACTOR, as_text=True)
     login = f"{ACTION} = 'login'"
@@ -153,7 +162,7 @@ def signins_audit(interval: str, tz: str, include_staff: bool) -> str:
 
 def signins_sessions(interval: str, tz: str, include_staff: bool) -> str:
     """Fallback: a session row per sign-in. Sessions that were signed out are gone."""
-    where = "s.created_at >= :start AND s.created_at <= :end"
+    where = "s.created_at >= :start AND s.created_at <= :end" + _has_profile("s.user_id")
     if not include_staff:
         where += _no_staff_auth("s.user_id")
     google = f"{PROVIDER} = 'google'"
@@ -314,3 +323,8 @@ def unfinished() -> str:
 
 def staff_ids() -> str:
     return f"SELECT u.id AS id FROM users u WHERE {staff('u')}"
+
+
+def member_ids_before() -> str:
+    """Profiles made before :start: people who were already members when the window began."""
+    return f"SELECT u.id AS id FROM users u WHERE {aware('u.created_at')} < :start"
