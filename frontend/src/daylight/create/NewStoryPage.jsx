@@ -33,7 +33,7 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
 
   const begin = (files) => {
     setError(null)
-    const m = new StoryMaker({ author: auth.user, canUseAI })
+    const m = new StoryMaker({ author: auth.user, canUseAI, unlimited: !!auth.isSuperuser })
     setMaker(m)
     m.start(files, { metaOf })
   }
