@@ -23,7 +23,7 @@ import { stopName } from './labels.js'
 import { wallTime } from '../lib/format.js'
 import { Button } from '../ui/Button.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
-import { overlayRoot, useModal } from '../ui/overlay.js'
+import { overlayRoot, useBackCloses, useModal } from '../ui/overlay.js'
 import { cx } from '../ui/cx.js'
 import s from './JourneyMap.module.css'
 
@@ -171,7 +171,7 @@ export default function JourneyMap({ journey, activeStopId = null, onStopSelect,
 
 /**
  * The phone's journey map: a true full-screen takeover with its own close button, focus
- * trap and Esc.
+ * trap and Esc. The phone's Back closes it and leaves the reader on the story.
  *   <JourneySheet open onClose journey activeStopId onStopSelect playing onPlayingChange onRead title />
  * "Open map" opens it; "Play the journey" opens it with playing = true.
  */
@@ -186,6 +186,7 @@ export function JourneySheet({ open, onClose, journey, activeStopId, onStopSelec
     }
   }, [open])
   useModal(open, ref, onClose)
+  useBackCloses(open, onClose, 'ofsaMap')
   if (!mounted || !journey || typeof document === 'undefined') return null
   return createPortal(
     <div ref={ref} className={cx(s.full, open ? s.fullOpen : s.fullClosing)} role="dialog" aria-modal="true" aria-label={title ? `The journey: ${title}` : 'The journey'} tabIndex={-1} data-ui="journey-sheet" data-wash="azure">
