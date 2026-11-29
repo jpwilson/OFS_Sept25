@@ -126,3 +126,28 @@
     max-width: none;
   }
 }
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The toasts portal outside the page, so they
+   take the classic bridge's status colours (src/daylight/styles/compat.css), which read on navy. */
+:global(html[data-ofsa-scheme='dark']) .toast {
+  border-color: var(--border-light);
+  box-shadow: 0 4px 20px var(--shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .toast.success {
+  border-left-color: var(--ok-text);
+}
+:global(html[data-ofsa-scheme='dark']) .toast.error {
+  border-left-color: var(--danger-text);
+}
+:global(html[data-ofsa-scheme='dark']) .toast.info {
+  border-left-color: var(--info-text);
+}
+:global(html[data-ofsa-scheme='dark']) .success .icon {
+  color: var(--ok-text);
+}
+:global(html[data-ofsa-scheme='dark']) .error .icon {
+  color: var(--danger-text);
+}
+:global(html[data-ofsa-scheme='dark']) .info .icon {
+  color: var(--info-text);
+}

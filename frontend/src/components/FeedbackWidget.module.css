@@ -392,7 +392,7 @@
 :global(.ofsa) .typeButton.active {
   background: var(--a-ink);
   border-color: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 :global(.ofsa) .textarea {
   border: var(--a-keyline);
@@ -433,7 +433,7 @@
   padding: 0 22px;
   background: var(--a-ink);
   border-radius: var(--a-r-button);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font-family: inherit;
   font-size: 16px;
   font-weight: 650;
