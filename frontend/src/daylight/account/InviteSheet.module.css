@@ -1,0 +1,59 @@
+/* Invite by email (the Sharing and groups batch, round 2). Tokens only. */
+.sheet {
+  /* as tall as its content; the footer (Send invitation) stays pinned */
+  min-height: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--a-mute);
+}
+.note {
+  min-height: 88px;
+}
+.find {
+  align-self: flex-start;
+  margin-top: -6px;
+}
+.problem {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--a-danger);
+  overflow-wrap: anywhere;
+}
+
+/* sent */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding-top: 4px;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.doneMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: var(--a-keyline);
+  background: var(--a-tide-tint);
+}
