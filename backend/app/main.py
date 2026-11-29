@@ -9,7 +9,7 @@ import uuid
 
 from .core.config import settings
 from .core.database import engine, Base
-from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes
+from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes, contact
 
 # Configure logging for Vercel (stdout capture)
 logging.basicConfig(
@@ -43,6 +43,7 @@ app.add_middleware(
 # Demo account write-blocking middleware (safety net)
 DEMO_WRITE_ALLOWLIST = {
     "/api/v1/auth/demo-login",
+    "/api/v1/contact",  # public: anyone may write to support
 }
 
 @app.middleware("http")
@@ -139,6 +140,7 @@ app.include_router(admin.router, prefix=settings.API_V1_STR, tags=["admin"])
 app.include_router(admin_analytics.router, prefix=settings.API_V1_STR, tags=["admin-analytics"])
 app.include_router(ai_creator.router, prefix=settings.API_V1_STR, tags=["ai-creator"])
 app.include_router(ai_public.router, prefix=settings.API_V1_STR, tags=["ai-public"])
+app.include_router(contact.router, prefix=settings.API_V1_STR, tags=["contact"])
 
 # Mount static files for serving uploaded images (only if directory exists)
 # In production (Vercel), files will be served from Supabase Storage instead

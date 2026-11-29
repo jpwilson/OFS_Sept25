@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional
 from datetime import datetime, timedelta
@@ -10,6 +11,7 @@ from ..core.database import get_db
 from ..core.deps import get_current_user
 from ..models.user import User
 from ..models.invited_viewer import InvitedViewer
+from ..models.app_setting import AppSetting
 from ..services.email_service import send_viewer_invitation_email
 from ..core.config import settings
 
@@ -45,11 +47,48 @@ def invitation_emails_sent_today(user_id: int, db: Session) -> int:
 
 
 def check_invitation_email_quota(user_id: int, db: Session):
-    if invitation_emails_sent_today(user_id, db) >= MAX_INVITATION_EMAILS_PER_DAY:
+    """Count one invitation email against the user's daily allowance (429 when used up).
+
+    Invitation rows can be cancelled (deleted), so each send is also counted in
+    app_settings ("<date>:<count>" per user), where cancelling cannot erase it.
+    """
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    key = f"invitation_emails:{user_id}"
+    query = db.query(AppSetting).filter(AppSetting.key == key)
+    try:
+        query = query.with_for_update()
+    except Exception:
+        pass
+    row = query.first()
+    day, _, count = (row.value if row else "").partition(":")
+    sent_today = int(count) if day == today and count.isdigit() else 0
+    if max(sent_today, invitation_emails_sent_today(user_id, db)) >= MAX_INVITATION_EMAILS_PER_DAY:
+        db.rollback()
         raise HTTPException(
             status_code=429,
             detail=f"You can send up to {MAX_INVITATION_EMAILS_PER_DAY} invitation emails a day. Please try again tomorrow."
         )
+    value = f"{today}:{sent_today + 1}"
+    if row:
+        row.value = value
+        row.updated_by = user_id
+    else:
+        db.add(AppSetting(key=key, value=value, updated_by=user_id))
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two first invitations of the day at once: the other request made the row.
+        db.rollback()
+        check_invitation_email_quota(user_id, db)
+
+
+def inviter_name_for_email(user: User) -> str:
+    """The inviter's name as the email shows it: the display name when it is short
+    plain text, otherwise the username, so the email cannot carry a link."""
+    name = (user.display_name or "").strip()
+    if name and len(name) <= MAX_INVITED_NAME_LENGTH and not contains_link(name):
+        return name
+    return user.username
 
 
 # ===== Schemas =====
@@ -231,7 +270,7 @@ def create_invitation(
     db.refresh(new_invitation)
 
     # Send invitation email
-    inviter_name = current_user.display_name or current_user.username
+    inviter_name = inviter_name_for_email(current_user)
     invited_name = invitation.name or "Friend"
 
     background_tasks.add_task(
@@ -397,7 +436,7 @@ def resend_invitation(
     check_invitation_email_quota(current_user.id, db)
 
     # Resend email
-    inviter_name = current_user.display_name or current_user.username
+    inviter_name = inviter_name_for_email(current_user)
     invited_name = invitation.invited_name or "Friend"
 
     background_tasks.add_task(
