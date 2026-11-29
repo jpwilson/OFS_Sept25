@@ -149,3 +149,42 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The dialog was drawn charcoal already; in
+   the app's dark it takes the navy surface, keyline and light button of the classic bridge
+   (src/daylight/styles/compat.css). */
+:global(html[data-ofsa-scheme='dark']) .modal {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+}
+:global(html[data-ofsa-scheme='dark']) .title,
+:global(html[data-ofsa-scheme='dark']) .subtitle strong,
+:global(html[data-ofsa-scheme='dark']) .closeButton:hover {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .closeButton,
+:global(html[data-ofsa-scheme='dark']) .subtitle,
+:global(html[data-ofsa-scheme='dark']) .label,
+:global(html[data-ofsa-scheme='dark']) .hint,
+:global(html[data-ofsa-scheme='dark']) .cancelButton {
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .select {
+  border-color: var(--border-light);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .select:focus {
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .cancelButton {
+  border-color: var(--border-light);
+}
+:global(html[data-ofsa-scheme='dark']) .cancelButton:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .submitButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
