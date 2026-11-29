@@ -1,8 +1,9 @@
 // Profile, /profile/:username (owner: FEED). PLAN-DAYLIGHT 2.9, ALT 2.7.
 // A band in the You wash with the face, name, @username, bio and three readouts, clear
 // follow states, then Stories (and, on your own profile, Drafts and Trash) as the same
-// cards the feed uses. Endpoints are today's (Profile.jsx); the story list comes from the
-// shared paged feed cache, paged to the cap, instead of the newest 100 only.
+// cards the feed uses. Endpoints are today's (Profile.jsx). Your own stories come from the
+// shared paged feed cache, paged to the cap; someone else's from GET /users/{username}/events,
+// which applies only the audience rule (so a muted person's stories still show here).
 // ?tab=drafts|trash keeps the tab for Back.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -12,7 +13,7 @@ import RelationshipProposalModal from '../../components/RelationshipProposalModa
 import UpgradeRibbon from '../../components/UpgradeRibbon.jsx'
 import { apiFetch } from '../lib/http.js'
 import { useDesktop } from '../lib/capability.js'
-import { useFeed, useNotificationCounts, usePeople } from '../lib/data.js'
+import { refreshPeople, useFeed, useNotificationCounts, usePeople } from '../lib/data.js'
 import { parseBackendDate, plural } from '../lib/format.js'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -31,44 +32,83 @@ import StoryCard from '../feed/StoryCard.jsx'
 import s from './ProfilePage.module.css'
 
 const firstName = (p) => (p?.full_name || p?.username || '').split(' ')[0]
+const PAGE = 100
 
+// Each answer is kept with the username it is for, so moving from one profile to another
+// never shows the last person's name, face or follow state while the new one loads.
 function useProfile(username) {
-  const [st, set] = useState({ profile: null, error: null, loading: true })
+  const [st, set] = useState({ profile: null, error: null, loading: true, for: username })
   const [nonce, setNonce] = useState(0)
   useEffect(() => {
     let live = true
     set((x) => ({ ...x, loading: true, error: null }))
     apiFetch(`/users/${encodeURIComponent(username)}`, { auth: true })
-      .then((profile) => live && set({ profile, error: null, loading: false }))
-      .catch((error) => live && set({ profile: null, error, loading: false }))
+      .then((profile) => live && set({ profile, error: null, loading: false, for: username }))
+      .catch((error) => live && set({ profile: null, error, loading: false, for: username }))
     return () => {
       live = false
     }
   }, [username, nonce])
-  return { ...st, reload: useCallback(() => setNonce((n) => n + 1), []) }
+  const reload = useCallback(() => setNonce((n) => n + 1), [])
+  return st.for === username ? { ...st, reload } : { profile: null, error: null, loading: true, reload }
 }
 
-/** Follow state of the signed-in person towards `username`, and theirs towards us. */
+/**
+ * Follow state of the signed-in person towards `username`, and theirs towards us.
+ * status: 'accepted' | 'pending' | 'declined' (they turned the request down) | null
+ */
 function useFollow(username, profileId, enabled) {
-  const [st, set] = useState({ status: null, theyFollow: false, relationship: null, loading: true })
+  const [st, set] = useState({ status: null, theyFollow: false, relationship: null, loading: true, for: null })
   const [nonce, setNonce] = useState(0)
   useEffect(() => {
     if (!enabled) return
     let live = true
+    set((x) => ({ ...x, loading: true }))
     Promise.all([
       apiFetch(`/users/${encodeURIComponent(username)}/is-following`).catch(() => ({ is_following: false, status: null })),
       apiFetch(`/users/${encodeURIComponent(username)}/is-following-me`).catch(() => ({ is_following: false })),
     ]).then(async ([mine, theirs]) => {
-      const status = mine.is_following ? 'accepted' : mine.status === 'pending' ? 'pending' : null
+      const status = mine.is_following ? 'accepted' : mine.status === 'pending' ? 'pending' : mine.status === 'rejected' ? 'declined' : null
       let relationship = null
       if (status === 'accepted' && theirs.is_following && profileId) relationship = await apiFetch(`/relationships/with/${profileId}`).catch(() => null)
-      if (live) set({ status, theyFollow: !!theirs.is_following, relationship, loading: false })
+      if (live) set({ status, theyFollow: !!theirs.is_following, relationship, loading: false, for: username })
     })
     return () => {
       live = false
     }
   }, [username, profileId, enabled, nonce])
-  return { ...st, setStatus: (status) => set((x) => ({ ...x, status })), reload: () => setNonce((n) => n + 1) }
+  const now = st.for === username ? st : { status: null, theyFollow: false, relationship: null, loading: true }
+  return { ...now, setStatus: (status) => set((x) => ({ ...x, status })), reload: () => setNonce((n) => n + 1) }
+}
+
+/** Someone else's stories that the viewer may open (GET /users/{username}/events), every page. */
+function useAuthorStories(username, enabled) {
+  const [st, set] = useState({ events: [], loading: true, error: null, for: null })
+  const [nonce, setNonce] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    set({ events: [], loading: true, error: null, for: username })
+    ;(async () => {
+      const seen = new Set()
+      let events = []
+      for (let skip = 0; skip < 50 * PAGE; skip += PAGE) {
+        const page = await apiFetch(`/users/${encodeURIComponent(username)}/events`, { query: { skip, limit: PAGE } })
+        if (!live) return
+        const list = Array.isArray(page) ? page : []
+        events = [...events, ...list.filter((e) => !seen.has(e.id) && seen.add(e.id))]
+        const more = list.length === PAGE
+        set({ events, loading: more, error: null, for: username })
+        if (!more) return
+      }
+      set((x) => ({ ...x, loading: false }))
+    })().catch((error) => live && set((x) => ({ ...x, loading: false, error })))
+    return () => {
+      live = false
+    }
+  }, [username, enabled, nonce])
+  const reload = useCallback(() => setNonce((n) => n + 1), [])
+  return st.for === username ? { ...st, reload } : { events: [], loading: true, error: null, reload }
 }
 
 function useOwnLists(enabled) {
@@ -108,6 +148,7 @@ function PeopleSheet({ open, onClose, username, kind, me, title }) {
     try {
       await apiFetch(`/users/${encodeURIComponent(u.username)}/follow`, { method: u.is_following ? 'DELETE' : 'POST' })
       setRows((rs) => rs.map((x) => (x.username === u.username ? { ...x, is_following: false, requested: !u.is_following } : x)))
+      refreshPeople() // the Following filter and the faces on Stories
     } catch (e) {
       setError(e)
     } finally {
@@ -195,6 +236,7 @@ export default function ProfilePage() {
   const counts = useNotificationCounts()
   const { faceFor } = usePeople()
   const { events, loading: feedLoading, error: feedError, hasMore, loadAll, refresh } = useFeed({ orderBy: 'event_date' })
+  const author = useAuthorStories(username, !!user && !own && follow.status === 'accepted')
   const [sheet, setSheet] = useState(null) // 'followers' | 'following'
   const [confirm, setConfirm] = useState(null) // {kind, event?}
   const [busy, setBusy] = useState(false)
@@ -213,15 +255,20 @@ export default function ProfilePage() {
     if (!authLoading && !user) navigate('/login', { state: { from: `/profile/${username}`, message: 'Please sign in to view profiles' } })
   }, [authLoading, user, navigate, username])
 
-  // Page the shared list to the cap so a profile is not limited to the newest 100 overall.
+  // Your own profile pages the shared list to the cap, so it is not limited to the newest 100 overall.
   useEffect(() => {
-    if (events.length && hasMore) loadAll()
-  }, [events.length > 0, hasMore, loadAll])
+    if (own && events.length && hasMore) loadAll()
+  }, [own, events.length > 0, hasMore, loadAll])
 
-  const stories = useMemo(
-    () => events.filter((e) => e.author_username === username).sort((a, b) => (parseBackendDate(b.start_date) || 0) - (parseBackendDate(a.start_date) || 0)),
-    [events, username],
-  )
+  // Someone else's stories come from their own list; a story also in the feed cache uses the
+  // feed's copy, which carries the category and the link name.
+  const stories = useMemo(() => {
+    const byId = new Map(events.map((e) => [e.id, e]))
+    const list = own ? events.filter((e) => e.author_username === username) : author.events.map((e) => byId.get(e.id) || e)
+    return list.sort((a, b) => (parseBackendDate(b.start_date) || 0) - (parseBackendDate(a.start_date) || 0))
+  }, [own, events, author.events, username])
+  const storiesError = own ? feedError && !events.length : author.error
+  const storiesLoading = own ? feedLoading : author.loading
 
   const name = profile?.full_name || username
   const first = firstName(profile) || username
@@ -230,10 +277,16 @@ export default function ProfilePage() {
   const doFollow = async () => {
     setBusy(true)
     try {
-      await apiFetch(`/users/${encodeURIComponent(username)}/follow`, { method: 'POST' })
-      follow.setStatus('pending')
-      showToast(`Follow request sent to ${name}`, 'success')
-      reload()
+      const res = await apiFetch(`/users/${encodeURIComponent(username)}/follow`, { method: 'POST' })
+      if (res?.status === 'pending') {
+        follow.setStatus('pending')
+        showToast(`Follow request sent to ${name}`, 'success')
+        reload()
+      } else {
+        // No new request was made (asked before, or already following): show where it stands
+        follow.reload()
+      }
+      refreshPeople()
     } catch (e) {
       showToast(e.message || 'The request did not go through. Try again.', 'error')
     }
@@ -247,6 +300,7 @@ export default function ProfilePage() {
       follow.setStatus(null)
       showToast(was === 'pending' ? 'Request cancelled' : `Unfollowed ${name}`, 'success')
       reload()
+      refreshPeople()
     } catch (e) {
       showToast(e.message || 'That did not work. Try again.', 'error')
     }
@@ -261,7 +315,7 @@ export default function ProfilePage() {
       if (kind === 'delete') await apiFetch(`/events/${e.id}/permanent`, { method: 'DELETE' })
       showToast({ publish: `Published "${e.title}"`, restore: `Restored "${e.title}"`, delete: `Deleted "${e.title}" for good` }[kind], 'success')
       lists.reload()
-      if (kind === 'publish' || kind === 'restore') refresh()
+      window.dispatchEvent(new Event('ofs:stories-changed')) // every cached story list reloads
       reload()
     } catch (err) {
       showToast(err.message || 'That did not work. Try again.', 'error')
@@ -298,6 +352,10 @@ export default function ProfilePage() {
     </Button>
   ) : follow.status === 'pending' ? (
     <Button variant="ghost" icon="clock" onClick={() => setConfirm({ kind: 'cancel' })} data-ui="follow-state" data-state="pending">
+      Requested
+    </Button>
+  ) : follow.status === 'declined' ? (
+    <Button variant="ghost" icon="clock" disabled data-ui="follow-state" data-state="declined">
       Requested
     </Button>
   ) : (
@@ -434,19 +492,31 @@ export default function ProfilePage() {
           </div>
 
           {tab === 'stories' ? (
-            !canSee ? (
+            !canSee && follow.loading ? (
+              <Loading label="Loading stories" className={s.grid}>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} h={300} r={20} />
+                ))}
+              </Loading>
+            ) : !canSee ? (
               <EmptyState
                 wash="zest"
                 icon="lock"
                 before={`${first}'s stories show here once you`}
                 mark="follow"
                 after="them."
-                body={follow.status === 'pending' ? `Your request is with ${first}. When they accept, their stories for followers open for you.` : `Ask to follow and ${first} decides. Each story still opens only for the audience ${first} picks.`}
-                action={follow.status === 'pending' ? null : <Button icon="plus" busy={busy} onClick={doFollow}>Request to follow</Button>}
+                body={
+                  follow.status === 'pending'
+                    ? `Your request is with ${first}. When they accept, their stories for followers open for you.`
+                    : follow.status === 'declined'
+                      ? `You have already asked to follow ${first}.`
+                      : `Ask to follow and ${first} decides. Each story still opens only for the audience ${first} picks.`
+                }
+                action={follow.status === 'pending' || follow.status === 'declined' ? null : <Button icon="plus" busy={busy} onClick={doFollow}>Request to follow</Button>}
               />
-            ) : feedError && !events.length ? (
-              <EmptyState tone="error" icon="warning" title="The stories did not load." body="Something went wrong on our side. Try again." action={<Button onClick={refresh}>Retry</Button>} />
-            ) : feedLoading && !stories.length ? (
+            ) : storiesError ? (
+              <EmptyState tone="error" icon="warning" title="The stories did not load." body="Something went wrong on our side. Try again." action={<Button onClick={own ? refresh : author.reload}>Retry</Button>} />
+            ) : storiesLoading && !stories.length ? (
               <Loading label="Loading stories" className={s.grid}>
                 {[0, 1, 2].map((i) => (
                   <Skeleton key={i} h={300} r={20} />
