@@ -265,7 +265,7 @@ export default function WorldPage() {
         onHeight={onSheetHeight}
         dragBody
         title={cards !== placed ? `${cards.length} stories at one place` : countLine}
-        sub={cards !== placed ? null : unplaced.length ? `${span} · ${unplaced.length} with no place yet` : span}
+        sub={cards !== placed ? null : [span, unplaced.length ? `${unplaced.length} with no place yet` : null].filter(Boolean).join(' · ')}
         action={
           cards !== placed ? (
             <button type="button" className={s.sheetLink} onClick={() => setSpot(null)}>
