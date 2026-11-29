@@ -224,6 +224,11 @@
   color: var(--a-on-wash);
   opacity: 0.72;
 }
+/* in dark the floor note keeps its full navy (0.72 of it reads 3.4 to 4.1:1 on the azure and
+   tide floors); light keeps the softer note it shipped with */
+:global(html[data-ofsa-scheme='dark']) .small {
+  opacity: 1;
+}
 
 /* ------------------------------------------------------------------ keyboard open on a phone */
 .stage[data-kb] .cast,

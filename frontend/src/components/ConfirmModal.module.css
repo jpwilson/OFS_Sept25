@@ -104,3 +104,26 @@
   background: #d62839;
   box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The classic variables follow the scheme
+   (src/daylight/styles/compat.css): --accent is the light ink of a solid control in dark. */
+:global(html[data-ofsa-scheme='dark']) .modal {
+  border: 1px solid var(--border-light);
+  box-shadow: 0 8px 32px var(--shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .confirmButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .confirmButton:hover {
+  background: var(--accent-hover);
+  box-shadow: none;
+}
+:global(html[data-ofsa-scheme='dark']) .confirmButton.danger,
+:global(html[data-ofsa-scheme='dark']) .confirmButton.danger:hover {
+  background: transparent;
+  border: 2px solid var(--danger-text);
+  color: var(--danger-text);
+  box-shadow: none;
+}

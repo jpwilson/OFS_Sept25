@@ -291,3 +291,72 @@
     color: var(--text-secondary, #aaa);
   }
 }
+
+/* ---- Dark in the new look: html[data-ofsa-scheme='dark'] (the app's own choice, which may differ
+   from the phone's setting above). Never set in light or in the classic look, so both keep the
+   colours above. The classic variables follow the scheme (src/daylight/styles/compat.css). */
+:global(html[data-ofsa-scheme='dark']) .modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+}
+:global(html[data-ofsa-scheme='dark']) .header {
+  border-color: var(--border-color);
+}
+:global(html[data-ofsa-scheme='dark']) .header h2,
+:global(html[data-ofsa-scheme='dark']) .field label,
+:global(html[data-ofsa-scheme='dark']) .closeButton:hover {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .closeButton,
+:global(html[data-ofsa-scheme='dark']) .description,
+:global(html[data-ofsa-scheme='dark']) .hint,
+:global(html[data-ofsa-scheme='dark']) .dropZoneText {
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .error {
+  background: var(--bg-tertiary);
+  color: var(--danger-text);
+}
+:global(html[data-ofsa-scheme='dark']) .field input,
+:global(html[data-ofsa-scheme='dark']) .field select {
+  background: var(--input-bg);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .field input:focus,
+:global(html[data-ofsa-scheme='dark']) .field select:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+:global(html[data-ofsa-scheme='dark']) .cancelButton,
+:global(html[data-ofsa-scheme='dark']) .removePhotoButton {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .cancelButton:hover,
+:global(html[data-ofsa-scheme='dark']) .removePhotoButton:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .submitButton,
+:global(html[data-ofsa-scheme='dark']) .changePhotoButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .submitButton:hover:not(:disabled),
+:global(html[data-ofsa-scheme='dark']) .changePhotoButton:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+:global(html[data-ofsa-scheme='dark']) .dropZone {
+  border-color: var(--border-light);
+}
+:global(html[data-ofsa-scheme='dark']) .dropZone:hover,
+:global(html[data-ofsa-scheme='dark']) .dropZoneDragging {
+  border-color: var(--accent);
+  background: var(--glass-bg-active);
+}
+:global(html[data-ofsa-scheme='dark']) .uploading {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .photoPreview {
+  border-color: var(--border-light);
+}

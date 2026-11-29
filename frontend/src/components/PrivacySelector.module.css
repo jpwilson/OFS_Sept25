@@ -123,3 +123,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The classic variables follow the scheme
+   (src/daylight/styles/compat.css): --accent is the light ink of a solid control in dark. The
+   choices themselves are drawn by the editor's frame (src/daylight/write/editor.module.css). */
+:global(html[data-ofsa-scheme='dark']) .createLink {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .createLink:hover {
+  background: var(--accent-hover);
+}
+:global(html[data-ofsa-scheme='dark']) .groupSelect:focus {
+  border-color: var(--accent);
+}

@@ -195,3 +195,46 @@
 .createButton:hover {
   background: #1e3d1a;
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). Tokens and the classic variables both
+   follow the scheme here; the picker always sits inside the new look's page (.ofsa). */
+:global(html[data-ofsa-scheme='dark']) .tag {
+  background: var(--a-lime-tint);
+}
+:global(html[data-ofsa-scheme='dark']) .tagName {
+  color: var(--a-ink);
+}
+:global(html[data-ofsa-scheme='dark']) .tagRemove {
+  color: var(--a-mute);
+}
+:global(html[data-ofsa-scheme='dark']) .tagRemove:hover {
+  color: var(--a-danger);
+}
+:global(html[data-ofsa-scheme='dark']) .dropdown {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  box-shadow: 0 4px 12px var(--a-shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .resultItem {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .resultItem:hover {
+  background: var(--hover-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .resultAvatarPlaceholder,
+:global(html[data-ofsa-scheme='dark']) .resultType {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .resultName {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .loading,
+:global(html[data-ofsa-scheme='dark']) .resultUsername,
+:global(html[data-ofsa-scheme='dark']) .noResults p {
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .resultContext {
+  color: var(--text-tertiary);
+}

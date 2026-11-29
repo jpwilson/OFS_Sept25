@@ -313,7 +313,7 @@
   border: var(--a-keyline);
   border-radius: var(--a-r-button);
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font-family: var(--a-font-ui);
   font-size: 16px;
   font-weight: 650;
@@ -344,7 +344,7 @@
 
 :global(.ofsa) .typeBadge {
   padding: 3px 8px;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
   font-family: var(--a-font-mono);
   font-size: var(--a-size-label);

@@ -163,3 +163,23 @@
     height: 60vh;
   }
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The classic variables follow the scheme
+   (src/daylight/styles/compat.css): --accent is the light ink of a solid control in dark. */
+:global(html[data-ofsa-scheme='dark']) .modal {
+  box-shadow: 0 8px 32px var(--shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .slider::-webkit-slider-thumb {
+  background: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .slider::-moz-range-thumb {
+  background: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .saveButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .saveButton:hover {
+  box-shadow: none;
+}

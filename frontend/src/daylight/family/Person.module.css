@@ -36,7 +36,7 @@
   font-size: calc(var(--fd) * 0.36);
   line-height: 1;
   letter-spacing: -0.02em;
-  color: var(--a-ink);
+  color: var(--a-on-wash); /* always on the face's wash: navy in both schemes */
 }
 .you {
   border-width: calc(var(--fk) + 1px);
