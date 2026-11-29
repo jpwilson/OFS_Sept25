@@ -24,10 +24,6 @@
     {
       "glob": "*/dev/**",
       "reason": "screenshot tools for the builders; never in a production build"
-    },
-    {
-      "glob": "shell/classicLight.module.css",
-      "reason": "the classic billing page's light skin (temporary; removed by the round-2 dark sweep, plan A batch 10)"
     }
   ],
   "lines": [
