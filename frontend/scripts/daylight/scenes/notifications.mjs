@@ -14,6 +14,26 @@ const fresh = async (page, h) => {
   await ready(page)
   await h.idle(700)
 }
+// Activity (round 3, plan B "B13"): the sample's answer, swapped for this page only. The
+// route is set before the reload and taken away after it, so no other scene meets it.
+const ACTIVITY = '**/api/v1/users/me/activity*'
+const answerActivity = (status, body) => (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+const withActivity = (status, body) => async (page, h) => {
+  const fake = answerActivity(status, body)
+  await page.route(ACTIVITY, fake)
+  try {
+    await fresh(page, h)
+  } finally {
+    await page.unroute(ACTIVITY, fake)
+  }
+}
+// seen two days before the sample's clock: the newest activity carries New, the older does not
+const seenOn = (iso) => (page) => page.evaluate((v) => localStorage.setItem('ofs.seen.1', v), iso)
+const SEEN = '2026-11-24T12:00:00.000Z'
+const activityReady = (page) => page.waitForSelector('[data-ui="activity-list"], [data-ui="activity-none"], [data-ui="notifications"] [data-ui="load-error"]', { timeout: 20000 })
+const must = async (page, fn, what) => {
+  if (!(await page.evaluate(fn))) throw new Error(`scene check failed: ${what}`)
+}
 const openSent = async (page, h) => {
   await ready(page)
   await h.tap('[data-ui="sent"] button[aria-expanded]')
@@ -23,9 +43,9 @@ const openSent = async (page, h) => {
 
 export default [
   // nobody to follow and nothing waiting: "All quiet for now" and Invite your family
-  { name: 'notifications-empty', path: PAGE, fail: ['/users/me/following'], prep: fresh },
+  { name: 'notifications-empty', path: PAGE, fail: ['/users/me/following'], prep: withActivity(200, { items: [], has_more: false }) },
   // every group failed: each says so with Try again
-  { name: 'notifications-error', path: PAGE, fail: ['/users/me/notification-counts', '/relationships/pending', '/me/tag-profile-relationship-requests', '/events'], prep: fresh },
+  { name: 'notifications-error', path: PAGE, fail: ['/users/me/notification-counts', '/relationships/pending', '/me/tag-profile-relationship-requests', '/events', '/users/me/activity'], prep: fresh },
   // last opened in June: the stories since then carry New
   {
     name: 'notifications-new', path: PAGE,
@@ -34,11 +54,88 @@ export default [
       await fresh(page, h)
     },
   },
+  // Activity: comments, a reply, likes on one story on one day as one row, photo items,
+  // followers; the newest carry New
+  {
+    name: 'notifications-activity', path: PAGE,
+    prep: async (page, h) => {
+      await seenOn(SEEN)(page)
+      await fresh(page, h)
+      await activityReady(page)
+    },
+  },
+  // the grouped like, "Ruth and 3 others liked Ivy turns nine", at the top of the screen
+  {
+    name: 'notifications-activity-grouped', path: PAGE, noSweep: true,
+    prep: async (page, h) => {
+      await seenOn(SEEN)(page)
+      await fresh(page, h)
+      await activityReady(page)
+      await must(page, () => [...document.querySelectorAll('[data-ui="activity-row"][data-kind="like"]')].some((a) => a.dataset.count === '4' && /and 3 others liked/.test(a.textContent)), 'four likes on one story on one day are one row')
+      await page.evaluate(() => {
+        const row = [...document.querySelectorAll('[data-ui="activity-row"][data-kind="like"]')].find((a) => a.dataset.count === '4')
+        window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - 120)
+      })
+      await h.idle(400)
+    },
+  },
+  // Show more: every row the sample has
+  {
+    name: 'notifications-activity-more', path: PAGE,
+    prep: async (page, h) => {
+      await seenOn(SEEN)(page)
+      await fresh(page, h)
+      await activityReady(page)
+      await h.tap('[data-ui="activity-more"]')
+      await page.waitForFunction(() => document.querySelectorAll('[data-ui="activity-row"]').length > 5, null, { timeout: 10000 })
+      await h.idle(400)
+    },
+  },
+  // nothing yet: one quiet line, and the rest of the page as it is
+  {
+    name: 'notifications-activity-empty', path: PAGE,
+    prep: async (page, h) => {
+      await withActivity(200, { items: [], has_more: false })(page, h)
+      await activityReady(page)
+    },
+  },
+  // the route failing: the section's own error with Try again
+  {
+    name: 'notifications-activity-error', path: PAGE, fail: ['/users/me/activity'],
+    prep: async (page, h) => {
+      await fresh(page, h)
+      await activityReady(page)
+      await must(page, () => [...document.querySelectorAll('[data-ui="account-section"]')].some((x) => /Activity/.test(x.querySelector('h2')?.textContent) && x.querySelector('[data-ui="load-error"]')), 'the Activity section shows its error')
+    },
+  },
+  // an older server (404): no section and no error
+  {
+    name: 'notifications-activity-missing', path: PAGE,
+    prep: async (page, h) => {
+      await withActivity(404, { detail: 'Not Found' })(page, h)
+      await must(page, () => ![...document.querySelectorAll('[data-ui="account-section"] h2')].some((x) => /Activity/.test(x.textContent)) && !document.querySelector('[data-ui="notifications"] [data-ui="load-error"]'), 'no Activity section and no error on a 404')
+    },
+  },
+
   // the sample as it is (check-overlap's own "notifications" scene opens it too), loaded afresh
   { name: 'notifications-latest', path: PAGE, prep: fresh },
 
   // the requests set: follow requests, a tag, a claim, the tree's request
   { name: 'notifications-requests', path: PAGE, family: 'requests', prep: async (page, h) => { await ready(page); await h.idle(500) } },
+  // requests and activity together: Waiting for you stays first, on the first screen
+  {
+    name: 'notifications-activity-requests', path: PAGE, family: 'requests', noSweep: true,
+    prep: async (page, h) => {
+      await ready(page)
+      await activityReady(page)
+      await h.idle(500)
+      await must(page, () => {
+        const heads = [...document.querySelectorAll('[data-ui="account-section"] h2')].map((x) => x.textContent)
+        const card = document.querySelector('[data-ui="request-card"]')
+        return heads.indexOf('Waiting for you') === 0 && heads.indexOf('Activity') === 1 && card && card.getBoundingClientRect().top < window.innerHeight
+      }, 'Waiting for you comes first and its first request is on the first screen')
+    },
+  },
   // from the family tree's "Requests about your tags": scrolled to the tags group, with the way back
   { name: 'notifications-tags', path: `${PAGE}?tab=tags&from=tree`, family: 'requests', noSweep: true, prep: async (page, h) => { await ready(page); await h.idle(600) } },
   // Requests you sent, opened
