@@ -225,7 +225,18 @@ function InviteBlock({ link, user, onEmail, onFind }) {
 
   let top
   if (link.status === 'error') {
-    top = <LoadError as="h3" title="Your invite link did not load." onRetry={link.reload} retrying={false} />
+    // compact, inside the box (a full LoadError card would sit in a box in a box)
+    top = (
+      <div className={s.linkBlock} data-ui="load-error">
+        <p className={s.linkLabel}>Your invite link</p>
+        <p className={s.problem} role="alert">
+          Your invite link did not load. Check your connection and try again.
+        </p>
+        <Button variant="ghost" onClick={link.reload} className={s.retry}>
+          Try again
+        </Button>
+      </div>
+    )
   } else if (link.status === 'loading') {
     top = (
       <div className={s.linkBlock} aria-busy="true" data-ui="invite-loading">
