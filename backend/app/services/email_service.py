@@ -20,7 +20,8 @@ def send_email(
     to: str,
     subject: str,
     html: str,
-    from_email: str = FROM_EMAIL
+    from_email: str = FROM_EMAIL,
+    reply_to: Optional[str] = None
 ) -> dict:
     """Send an email using Resend.
 
@@ -38,6 +39,8 @@ def send_email(
             "subject": subject,
             "html": html
         }
+        if reply_to:
+            params["reply_to"] = reply_to
         response = resend.Emails.send(params)
         message_id = response.get("id") if isinstance(response, dict) else getattr(response, "id", None)
         print(f"Email sent (resend id={message_id})")
