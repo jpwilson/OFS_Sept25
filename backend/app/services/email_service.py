@@ -55,14 +55,38 @@ def send_event_share_email(
     from_name: str,
     event_title: str,
     share_url: str,
-    personal_message: Optional[str] = None
+    personal_message: Optional[str] = None,
+    link_expires_at=None
 ) -> dict:
-    """Send an event share invitation email"""
+    """Send an event share invitation email.
+
+    link_expires_at (a naive UTC datetime) is when the share link stops working;
+    the email says roughly how long that is. Without it the email says nothing
+    about expiry.
+    """
+    from datetime import datetime
 
     # Escape user-supplied text for the HTML body (subject stays plain text)
     from_name = _esc(from_name)
     event_title = _esc(event_title)
     personal_message = _esc(personal_message)
+    share_url = _esc(share_url)
+
+    expiry_html = ""
+    if link_expires_at:
+        # Rounded to the nearest hour, so a link made just now for 5 days reads "5 days"
+        hours_left = int((link_expires_at - datetime.utcnow()).total_seconds() / 3600 + 0.5)
+        days_left = hours_left // 24
+        if days_left >= 2:
+            time_left = f"about {days_left} more days"
+        elif days_left == 1:
+            time_left = "about one more day"
+        else:
+            time_left = "less than a day"
+        expiry_html = f"""
+                <p style="color: #888; font-size: 14px; text-align: center; margin: 0;">
+                    This link works for {time_left}.
+                </p>"""
 
     message_html = ""
     if personal_message:
@@ -104,10 +128,7 @@ def send_event_share_email(
                         View Event
                     </a>
                 </div>
-
-                <p style="color: #888; font-size: 14px; text-align: center; margin: 0;">
-                    This link will expire in 7 days
-                </p>
+{expiry_html}
             </div>
 
             <!-- Footer -->
