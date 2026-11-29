@@ -23,7 +23,7 @@ export const faqCategories = [
       },
       {
         q: 'How do I invite my family members?',
-        a: 'Go to your Profile and you\'ll find an invite option. You can send email invitations to family members. When they sign up using your invite link, you\'ll automatically be connected.'
+        a: 'Open the Family menu and choose Sharing and groups, where you can send email invitations to family members. When they sign up using your invite link, you\'ll automatically be connected.'
       },
       {
         q: 'Can I use it on my phone?',
@@ -140,7 +140,7 @@ export const faqCategories = [
       },
       {
         q: 'How do I upgrade to Pro?',
-        a: 'Go to Settings > Membership from your profile page. You can choose monthly ($12/mo) or annual ($9/mo billed yearly) billing. We also offer a one-time Lifetime option.'
+        a: 'Open the You menu (your picture at the top, on a computer) and choose Plan and billing. You can choose monthly ($12/mo) or annual ($9/mo billed yearly) billing. We also offer a one-time Lifetime option.'
       },
       {
         q: 'What payment methods do you accept?',

@@ -39,16 +39,16 @@ const PRICE_NOTE =
 // (can_view_event, filter_events_for_feed), backend/app/api/events.py
 // (create_event limits) and backend/app/models/user.py (can_view_event).
 const AUDIENCE_NOTE =
-  'You choose an audience for every event you create: **Followers** (the default), **Close Family**, a **Custom Group**, **Private** (only you) or **Public** (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.'
+  'You choose an audience for every story you create: **Followers** (the default), **Close Family**, a **Custom Group**, **Private** (only you) or **Public** (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.'
 
 const FEED_NOTE =
   'Only the people in a story\'s audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.'
 
 const PLAN_RULES =
-  'Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.'
+  'Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published stories (drafts and deleted stories do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new stories is part of Pro and Lifetime.'
 
 const EXPIRED_VIEWING =
-  'Your free account keeps the feed, your own events, every event set to Public and the events of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new events, comes with an active trial or subscription.'
+  'Your free account keeps the feed, your own stories, every story set to Public and the stories of the people you follow, all open to you, with likes and comments. Opening everything else, and publishing new stories, comes with an active trial or subscription.'
 
 // --- shared building blocks for the comparison pages ---
 // Written about Our Family Socials only. Each page frames them for someone
@@ -90,29 +90,29 @@ const START_CTA = { cta: [{ text: 'Start free', href: '/login?signup=true', prim
 // src/pages/Landing.jsx after React mounts (what a visitor reads). Keeping them
 // in one array is what stops the two versions of the home page drifting apart.
 export const HOME_SHARED_BLOCKS = [
-    { h2: 'Who can see an event' },
+    { h2: 'Who can see a story' },
     { p: AUDIENCE_NOTE },
     { p: FEED_NOTE },
     { h2: 'What you can do' },
     {
       ul: [
         '**Follow family members** - see what your family is up to in a chronological feed, with no algorithm hiding posts. Never miss a birthday party, graduation, vacation or Sunday dinner.',
-        '**Rich event pages** - photo galleries with lightbox viewing, rich text for the full story, comments and likes from family, and every detail that makes a trip worth remembering.',
+        '**Rich story pages** - photo galleries with lightbox viewing, rich text for the full story, comments and likes from family, and every detail that makes a trip worth remembering.',
         '**Interactive maps and timeline** - see every trip on an interactive world map, follow multi-location journey maps, and browse a timeline organized by year. Filter by person, category or date.',
         '**GPS extraction from photos** - Our Family Socials reads the location data already stored in your photos and suggests the places you visited.',
         '**Video support** - add video clips alongside photos, with a built-in trimmer.',
         '**AI Create** - add your photos, type or say what happened, and AI Create drafts the story, the headings and a caption for every photo. Part of Pro and the free trial.',
         '**Family trees** - a visual family tree built from relationships both people have confirmed.',
         '**Tag profiles** - tag children, older relatives or pets who do not have an account yet; they can claim the profile later.',
-        '**Audience controls** - choose who opens each event, from Public down to a Custom Group such as "close family only" or Private, just for you.'
+        '**Audience controls** - choose who opens each story, from Public down to a Custom Group such as "close family only" or Private, just for you.'
       ]
     },
     { h2: 'How it works' },
     {
       ol: [
-        '**Create an account** at ourfamilysocials.com. Every new account starts with a 30-day Pro trial, no credit card required, and you can publish up to 5 events during it.',
-        '**Follow your family.** Send follow requests or email invitations. Once someone accepts, you see each other\'s events.',
-        '**Share life events.** Build an event page with photos, a story, dates and locations, then choose its audience.',
+        '**Create an account** at ourfamilysocials.com. Every new account starts with a 30-day Pro trial, no credit card required, and you can publish up to 5 stories during it.',
+        '**Follow your family.** Send follow requests or email invitations. Once someone accepts, you see each other\'s stories.',
+        '**Share life events.** Write a story with photos, dates and places, then choose its audience.',
         '**Stay connected.** Browse the feed, the map or the timeline, and comment and like just like a normal social network - only among family rather than in public.'
       ]
     },
@@ -140,13 +140,13 @@ const home = {
     { h2: 'Stay connected across any distance' },
     {
       p:
-        'From weekend getaways to once-in-a-lifetime trips, keep up with what your family is doing. Follow the relatives you care about, see their events in the order they happened, and stop finding out about a graduation three weeks after the fact.'
+        'From weekend getaways to once-in-a-lifetime trips, keep up with what your family is doing. Follow the relatives you care about, see their stories in the order they happened, and stop finding out about a graduation three weeks after the fact.'
     },
     { h2: 'Your memories are yours' },
     { p: 'No ads. No data selling. No algorithms. A family-sized space instead of a public one.' },
     {
       ul: [
-        '**Not public by default** - a new event goes to the followers you have approved, not to the open internet, and you can narrow or widen that audience for every event.',
+        '**Not public by default** - a new story goes to the followers you have approved, not to the open internet, and you can narrow or widen that audience for every story.',
         '**No ads, ever** - we will never sell your data or show ads. Your memories are not a product.',
         '**Built for families** - made by a family, for families.'
       ]
@@ -157,7 +157,7 @@ const home = {
     { p: PLAN_RULES },
     {
       ul: [
-        '**Free to View - $0/forever.** View the events you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published events.',
+        '**Free to View - $0/forever.** View the stories you have access to, like and comment, follow family members, interactive maps and timeline, and a 30-day Pro trial with up to 5 published stories.',
         '**Pro - $9/month billed annually ($108/year), or $12/month billed monthly.** Create unlimited stories, photo and video uploads, journey mapping, GPS extraction from photos, privacy controls and a rich text editor.',
         '**Lifetime - $294 once.** Everything in Pro, no recurring fees, all future updates, priority support and early access to features.'
       ]
@@ -169,7 +169,7 @@ const home = {
       ul: [
         '[Features](/features) - everything Our Family Socials does, in one list.',
         '[Pricing](/pricing) - the free plan, Pro and Lifetime.',
-        '[FAQ](/faq) - answers about privacy, events, billing and sharing.',
+        '[FAQ](/faq) - answers about privacy, stories, billing and sharing.',
         '[About](/about) - why this exists and who it is for.',
         '[Why Our Family Socials](/alternatives) - why families are moving here.',
         '[Coming from a private Facebook group](/compare/facebook-groups)',
@@ -187,7 +187,7 @@ const features = {
   path: '/features',
   title: 'Features - Our Family Socials',
   description:
-    'Every feature of Our Family Socials: private event pages, a chronological family feed, interactive journey maps, GPS photo extraction, AI Create and family trees.',
+    'Every feature of Our Family Socials: private story pages, a chronological family feed, interactive journey maps, GPS photo extraction, AI Create and family trees.',
   h1: 'Our Family Socials features',
   lede:
     'Our Family Socials is a private family social network built around the story: the long version of a trip, a birthday or a Sunday dinner, with your words, your photos, your clips and a map, opened by exactly the people you choose. Here is everything that comes with it, live today.',
@@ -196,7 +196,7 @@ const features = {
     { h2: 'A private, chronological family feed' },
     {
       p:
-        'Follow the family members and close friends you care about. Their events appear in a feed in date order, never ranked, so a quiet post about a grandparent\'s birthday sits right next to a three-week vacation. Following is request-based: every follow request is yours to accept or decline.'
+        'Follow the family members and close friends you care about. Their stories appear in a feed in date order, never ranked, so a quiet post about a grandparent\'s birthday sits right next to a three-week vacation. Following is request-based: every follow request is yours to accept or decline.'
     },
     {
       ul: [
@@ -207,29 +207,29 @@ const features = {
         'Email invitations so you can bring relatives in directly'
       ]
     },
-    { h2: 'Rich event pages instead of single posts' },
+    { h2: 'Whole stories instead of single posts' },
     {
       p:
-        'The heart of Our Family Socials is the event, which we also call a story. An event is a trip, a birthday, a graduation or a Sunday dinner, with everything that belongs to it in one place.'
+        'The heart of Our Family Socials is the story. A story is a trip, a birthday, a graduation or a Sunday dinner, with everything that belongs to it in one place.'
     },
     {
       ul: [
         'Photo galleries that open full screen, with a slideshow and zoom',
         'A rich text editor for the story behind the photos, with headings that build a contents list',
         'Video clips right in the story, with a built-in trimmer to pick the best moment',
-        'Multiple locations per event, for road trips and multi-stop vacations',
+        'Multiple locations per story, for road trips and multi-stop vacations',
         'Dates, categories and tagged family members',
-        'Drafts that only you can see, and a trash you can restore events from'
+        'Drafts that only you can see, and a trash you can restore stories from'
       ]
     },
     { h2: 'Maps, journeys and timeline' },
     {
       p:
-        'Because every event can carry locations, your family history becomes something you can browse by place as well as by date.'
+        'Because every story can carry locations, your family history becomes something you can browse by place as well as by date.'
     },
     {
       ul: [
-        'An interactive world map with a pin for every event you can open',
+        'An interactive world map with a pin for every story you can open',
         'Journey maps that connect the stops of a single multi-location trip, in order',
         'A timeline view grouped by year, and a calendar view',
         'Filters by person, category and date range',
@@ -243,15 +243,15 @@ const features = {
     { h2: 'Family trees and relationships' },
     {
       p:
-        'You can record how people are actually related - sister, dad, cousin - and both people confirm the relationship. Confirmed relationships build an interactive family tree. For relatives who are not on Our Family Socials yet (young children, older relatives, even pets) you can create a tag profile, tag them in events, and let them claim the profile when they join.'
+        'You can record how people are actually related - sister, dad, cousin - and both people confirm the relationship. Confirmed relationships build an interactive family tree. For relatives who are not on Our Family Socials yet (young children, older relatives, even pets) you can create a tag profile, tag them in stories, and let them claim the profile when they join.'
     },
     { h2: 'Audience and privacy controls' },
     { p: AUDIENCE_NOTE },
     {
       ul: [
-        'Five audience settings per event: Followers (the default), Close Family, a Custom Group, Private, or Public',
-        'Public events open for anyone with the link, signed in or not, for the stories you want to share widely',
-        'Private share links open one specific event for someone without an account, for 1 to 5 days',
+        'Five audience settings per story: Followers (the default), Close Family, a Custom Group, Private, or Public',
+        'Public stories open for anyone with the link, signed in or not, for the ones you want to share widely',
+        'Private share links open one specific story for someone without an account, for 1 to 5 days',
         'Follow requests are approved by you, and verified relationships are confirmed by both people',
         'No advertising anywhere in the product, and no selling of your data'
       ]
@@ -286,11 +286,11 @@ const pricing = {
     {
       ul: [
         '**Read, like and comment, free forever**',
-        'Open the events of the people you follow, and every Public event',
+        'Open the stories of the people you follow, and every Public story',
         'Like and comment',
         'Follow family members',
         'Interactive maps & timeline',
-        '30-day Pro trial included, with up to 5 published events'
+        '30-day Pro trial included, with up to 5 published stories'
       ]
     },
     { h2: 'Pro - $9/month billed annually, or $12/month billed monthly' },
@@ -324,7 +324,7 @@ const pricing = {
       faq: [
         {
           q: 'How does the free trial work?',
-          a: 'Sign up and get Pro for 30 days, with no credit card required, and publish up to 5 events. Subscribe to Pro during the trial and the days you have left are added on before your first renewal. Subscribe within your first 5 days and we add an extra 30 days free on top.'
+          a: 'Sign up and get Pro for 30 days, with no credit card required, and publish up to 5 stories. Subscribe to Pro during the trial and the days you have left are added on before your first renewal. Subscribe within your first 5 days and we add an extra 30 days free on top.'
         },
         {
           q: 'What happens when my trial ends?',
@@ -332,7 +332,7 @@ const pricing = {
         },
         {
           q: 'Can I cancel anytime?',
-          a: 'Yes. Cancel your subscription anytime, with no questions asked. Every event you have published stays right where it is, and you can pick up again whenever you like.'
+          a: 'Yes. Cancel your subscription anytime, with no questions asked. Every story you have published stays right where it is, and you can pick up again whenever you like.'
         },
         {
           q: 'What payment methods do you accept?',
@@ -352,7 +352,7 @@ const about = {
     'Our Family Socials is a private, ad-free social network built for families to share life events, photos and memories. Read why it exists and who it is for.',
   h1: 'About Our Family Socials',
   lede:
-    'Our Family Socials is a private, ad-free social network made for families to share life events, photos and memories together. A new event goes to the family you have approved, you choose the audience for every one, and the feed is in date order with nothing ranked. ' + JOIN_LINE,
+    'Our Family Socials is a private, ad-free social network made for families to share life events, photos and memories together. A new story goes to the family you have approved, you choose the audience for every one, and the feed is in date order with nothing ranked. ' + JOIN_LINE,
   breadcrumb: 'About',
   blocks: [
     { h2: 'Why it exists' },
@@ -363,9 +363,9 @@ const about = {
     { h2: 'What makes it ours' },
     {
       ul: [
-        '**You choose the audience** - a new event goes to the followers you have approved, and you can set any event to Close Family, a Custom Group such as "close family only", Private (just you) or Public (anyone with the link).',
+        '**You choose the audience** - a new story goes to the followers you have approved, and you can set any story to Close Family, a Custom Group such as "close family only", Private (just you) or Public (anyone with the link).',
         '**No ads, ever** - we will never sell your data or show you ads. Your family memories are not a product to be monetized.',
-        '**Rich event pages** - photo galleries, detailed stories, multiple locations and GPS-tagged journey maps.',
+        '**Rich story pages** - your own words, photo galleries, multiple locations and GPS-tagged journey maps.',
         '**Interactive maps and timeline** - see your family\'s adventures on an interactive world map, and watch years of memories unfold in order.',
         '**AI Create** - add your photos, type or say what happened, and AI drafts the story for you to make your own.',
         '**Built for families** - made by a family, for families. We use Our Family Socials ourselves to stay close to our own loved ones.'
@@ -374,10 +374,10 @@ const about = {
     { h2: 'How it works' },
     {
       ol: [
-        '**Create an account** - sign up for free at ourfamilysocials.com. You get a 30-day Pro trial automatically, with up to 5 published events during it.',
-        '**Follow your family** - send follow requests to family members. Once they accept, you see each other\'s events.',
-        '**Share life events** - create event pages with photos, stories, locations and dates. Choose the audience for each event.',
-        '**Stay connected** - view your family\'s events in the feed, on the map or in the timeline. Comment, like and cheer each other on.'
+        '**Create an account** - sign up for free at ourfamilysocials.com. You get a 30-day Pro trial automatically, with up to 5 published stories during it.',
+        '**Follow your family** - send follow requests to family members. Once they accept, you see each other\'s stories.',
+        '**Share life events** - write a story with photos, places and dates, and choose the audience for each one.',
+        '**Stay connected** - view your family\'s stories in the feed, on the map or in the timeline. Comment, like and cheer each other on.'
       ]
     },
     { h2: 'Who it is for' },
@@ -402,7 +402,7 @@ const faq = {
   path: '/faq',
   title: 'FAQ - Our Family Socials',
   description:
-    'Answers to common questions about Our Family Socials: what it is, who can see your events, what the free plan includes, what Pro costs, and how sharing works.',
+    'Answers to common questions about Our Family Socials: what it is, who can see your stories, what the free plan includes, what Pro costs, and how sharing works.',
   h1: 'Our Family Socials FAQ',
   lede:
     'Frequently asked questions about Our Family Socials, a private social network for families. Anything else you would like to know, just email ' + 'support@ourfamilysocials.com.',
@@ -720,7 +720,7 @@ export const NOT_FOUND_PAGE = {
         '[Home](/) - what Our Family Socials is',
         '[Features](/features) - everything it does',
         '[Pricing](/pricing) - the free plan, Pro and Lifetime',
-        '[FAQ](/faq) - privacy, events, billing and sharing',
+        '[FAQ](/faq) - privacy, stories, billing and sharing',
         '[Why Our Family Socials](/alternatives)',
         '[Contact us](/contact)'
       ]
