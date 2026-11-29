@@ -313,7 +313,11 @@ function installSample(server) {
       const ctype = req.headers['content-type'] || ''
       let body = null
       if (raw && ctype.includes('application/json')) { try { body = JSON.parse(raw.toString('utf8')) } catch { body = null } }
-      else if (raw && ctype.includes('multipart/form-data')) body = { __multipart: true, size: raw.length }
+      else if (raw && ctype.includes('multipart/form-data')) {
+        // the file's name, so the sample's POST /upload can answer with the file that was sent
+        const name = (raw.subarray(0, 4096).toString('utf8').match(/filename="([^"]*)"/) || [])[1] || null
+        body = { __multipart: true, size: raw.length, filename: name }
+      }
       state.origin = origin
       state.viewer = state.viewer || 'maya'
       const apiPath = p.replace(/^\/api\/v1/, '') || '/'

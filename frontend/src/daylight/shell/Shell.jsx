@@ -45,11 +45,10 @@ export function familyItems() {
 }
 
 function youItems({ user, isSuperuser, navigate, logout }) {
-  const free = user?.subscription_tier === 'free'
   return [
     { label: 'Your profile', to: `/profile/${user.username}`, icon: 'user' },
     { label: 'Settings', to: '/settings', icon: 'settings' },
-    { label: free ? 'Go Premium' : 'Plan and billing', to: '/billing', icon: 'sparkle' },
+    { label: 'Plan and billing', to: '/billing', icon: 'sparkle' },
     { label: 'Notifications', to: '/notifications', icon: 'bell' },
     { divider: true },
     { label: "What's new", to: '/blog', icon: 'info' },

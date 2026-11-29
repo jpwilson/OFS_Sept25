@@ -47,7 +47,7 @@ const { chromium } = requirePw('playwright')
 const args = { base: 'http://127.0.0.1:5371', vp: '360x540,375x560,393x680,390x750,430x800,768x900,1024x700', only: null, out: 'run', replay: null, jobs: 3, shots: 4 }
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '')
-  if (k === 'list' || k === 'notch' || k === 'no-reset') args[k] = true
+  if (k === 'list' || k === 'notch' || k === 'no-reset' || k === 'contrast') args[k] = true
   else args[k] = process.argv[++i]
 }
 const SCHEME = readScheme(args.scheme)
