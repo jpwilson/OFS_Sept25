@@ -83,20 +83,24 @@ export default function StoryView({
   )
 
   // the lightbox shows every photo and clip, in story order
-  // (withCover: opened from a cover that is not one of the story's photos, so it leads the set)
+  // (withCover: opened from the cover, which is not placed in the text, so it leads the set as
+  // photo 1: either a photo only in the gallery, which parseStory lists last, or not one of
+  // the story's photos at all. A cover placed in the text opens where it stands.)
   const [lb, setLb] = useState({ open: false, index: 0, loaded: false, withCover: false })
   const openAt = useCallback((i) => setLb({ open: true, index: i, loaded: true, withCover: false }), [])
   const openId = useCallback((id) => openAt(Math.max(0, parsed.media.findIndex((m) => m.id === id))), [parsed, openAt])
   const coverUrl = event?.cover_image_url
   const coverAt = useMemo(() => coverIndex(coverUrl, parsed.media), [coverUrl, parsed])
+  const coverInText = coverAt >= 0 && parsed.media[coverAt]?.inBody !== false
   const openCover = useCallback(
-    () => (coverAt >= 0 ? openAt(coverAt) : setLb({ open: true, index: 0, loaded: true, withCover: true })),
-    [coverAt, openAt],
+    () => (coverInText ? openAt(coverAt) : setLb({ open: true, index: 0, loaded: true, withCover: true })),
+    [coverInText, coverAt, openAt],
   )
-  const lbMedia = useMemo(
-    () => (lb.withCover && coverUrl ? [{ id: 'cover', imageId: null, kind: 'image', src: coverUrl, poster: null, caption: '', alt: event?.title || '', w: null, h: null, lat: null, lng: null, ts: null }, ...parsed.media] : parsed.media),
-    [lb.withCover, coverUrl, parsed, event?.title],
-  )
+  const lbMedia = useMemo(() => {
+    if (!lb.withCover || !coverUrl) return parsed.media
+    if (coverAt >= 0) return [parsed.media[coverAt], ...parsed.media.filter((_, i) => i !== coverAt)]
+    return [{ id: 'cover', imageId: null, kind: 'image', src: coverUrl, poster: null, caption: '', alt: event?.title || '', w: null, h: null, lat: null, lng: null, ts: null }, ...parsed.media]
+  }, [lb.withCover, coverUrl, coverAt, parsed, event?.title])
 
   const ctx = useMemo(
     () => ({ stats: ms.stats, react: social_ ? react : null, canReact: read && !!me, open: openId, journey, onSignIn }),

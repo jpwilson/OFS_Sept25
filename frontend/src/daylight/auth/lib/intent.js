@@ -6,6 +6,8 @@
 //   savePending({next, invite, intent, wash}, storage?)  readPending(storage?)  clearPending(storage?)
 //   hasPending(storage?)        a fresh pending record exists (15 minutes)
 //   rememberPath(path, storage?)  lastPath(storage?)     the last in-app path (10 minutes)
+//   signInReason(pathname, search) -> why a visitor must log in for this page, or null (public)
+//   loginReason(state.message) -> that line as the sign-in page shows it, or null
 
 export const PENDING_KEY = 'ofs.auth.pending'
 export const LAST_KEY = 'ofs.auth.last'
@@ -96,4 +98,39 @@ export function lastPath(storage, at = Date.now()) {
   const l = readJson(session(storage), LAST_KEY)
   if (!l || typeof l.at !== 'number' || at - l.at > LAST_LIFE_MS) return null
   return safeNext(l.path, null)
+}
+
+// ---------------------------------------------------------------- pages that need an account
+// A visitor who opens one of these goes to /login with a line saying why, and comes back to it
+// after signing in (the same rule the feed and the map follow). Stories (/event/:id), share
+// links, the marketing and legal pages stay public, so they are never listed here.
+const MEMBER_PAGES = [
+  [/^\/feed$/, (q) => (new URLSearchParams(q).get('view') === 'map' ? "Log in to see your family's map." : "Log in to see your family's stories.")],
+  [/^\/(create|import)$/, () => 'Log in to make a story.'],
+  [/^\/event\/[^/]+\/edit$/, () => 'Log in to edit your story.'],
+  [/^\/profile\/[^/]+\/edit$/, () => 'Log in to edit your profile.'],
+  [/^\/profile\/[^/]+$/, () => 'Log in to see this profile.'],
+  [/^\/tag-profile\/[^/]+$/, () => "Log in to see the people in your family's stories."],
+  [/^\/(family-tree|groups|tags|relationships)$/, () => 'Log in to see your family.'],
+  [/^\/notifications$/, () => 'Log in to see your notifications.'],
+  [/^\/settings$/, () => 'Log in to change your settings.'],
+  [/^\/billing$/, () => 'Log in to see your plan.'],
+  [/^\/my-feedback$/, () => 'Log in to see your feedback.'],
+  [/^\/admin(\/|$)/, () => 'Log in to open Admin.'],
+]
+
+/** The reason a visitor must log in to see `pathname`, or null when the page is public. */
+export function signInReason(pathname, search = '') {
+  const p = String(pathname || '').replace(/\/+$/, '') || '/'
+  for (const [re, words] of MEMBER_PAGES) if (re.test(p)) return words(search)
+  return null
+}
+
+/** The line the sign-in page shows for a bounce's state.message, in the site's words
+ * ("Please sign in to view your feed" -> "Log in to view your feed."). Null when none. */
+export function loginReason(message) {
+  if (typeof message !== 'string' || !message.trim()) return null
+  const m = message.trim().slice(0, 160).replace(/^please\s+sign\s+in\s+to\s+/i, 'Log in to ').replace(/^sign\s+in\s+to\s+/i, 'Log in to ')
+  const line = m.charAt(0).toUpperCase() + m.slice(1)
+  return /[.!?]$/.test(line) ? line : `${line}.`
 }

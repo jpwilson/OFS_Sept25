@@ -85,7 +85,7 @@
   background: var(--a-paper);
 }
 .label {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--a-mute);

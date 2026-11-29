@@ -109,3 +109,23 @@ test('in-app browsers', () => {
   assert.equal(isInAppBrowser('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131 Safari/537.36'), false)
   assert.equal(isInAppBrowser(''), false)
 })
+
+test('signInReason lists the member pages and leaves public ones alone', async () => {
+  const { signInReason } = await import('./intent.js')
+  for (const p of ['/create', '/import', '/groups', '/my-feedback', '/billing', '/settings', '/notifications', '/tags', '/relationships', '/family-tree', '/profile/maya', '/profile/maya/edit', '/event/110/edit', '/tag-profile/1', '/admin', '/admin/users', '/feed', '/groups/']) {
+    assert.match(signInReason(p) || '', /^Log in to .+\.$/, p)
+  }
+  assert.equal(signInReason('/feed', '?view=map'), "Log in to see your family's map.")
+  for (const p of ['/', '/event/110', '/event/seven-days-in-the-tetons', '/share/abc', '/pricing', '/faq', '/blog', '/about', '/features', '/terms', '/privacy', '/contact', '/login', '/nope', '/compare/tinybeans']) {
+    assert.equal(signInReason(p), null, p)
+  }
+})
+
+test('loginReason words a bounce in the site voice', async () => {
+  const { loginReason } = await import('./intent.js')
+  assert.equal(loginReason('Please sign in to view your feed'), 'Log in to view your feed.')
+  assert.equal(loginReason('Log in to make a story.'), 'Log in to make a story.')
+  assert.equal(loginReason(''), null)
+  assert.equal(loginReason(undefined), null)
+  assert.equal(loginReason({ x: 1 }), null)
+})

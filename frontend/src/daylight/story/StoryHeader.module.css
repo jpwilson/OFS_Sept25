@@ -67,7 +67,7 @@
   align-items: center;
   gap: 7px;
   font-family: var(--a-font-mono);
-  font-size: var(--a-size-label);
+  font-size: 12.5px; /* readable for every reader (the shared label is 11.5px) */
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
 }
@@ -80,7 +80,7 @@
 }
 .draft {
   font-family: var(--a-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
   padding: 2px 8px;
@@ -181,7 +181,7 @@
   border-bottom: 1px solid var(--a-line);
 }
 .withLabel {
-  font-size: var(--a-size-label);
+  font-size: 12.5px; /* readable for every reader (the shared label is 11.5px) */
   letter-spacing: var(--a-track-label);
   text-transform: uppercase;
   color: var(--a-mute);
@@ -225,7 +225,7 @@ a.tag:hover {
 .pending {
   font-family: var(--a-font-mono);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--a-mute);
 }
 

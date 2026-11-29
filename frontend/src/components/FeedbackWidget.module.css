@@ -325,3 +325,125 @@
     max-height: 70vh;
   }
 }
+
+/* ---------------------------------------------------------------- the new look
+   Inside the new look's frame (.ofsa) the help menu and the feedback sheet are light, like the
+   rest of the app: white, ink text, the 2px ink keyline, 44px controls. (The variables above,
+   --card-bg and the rest, are defined nowhere, so their dark fallbacks always won.) The
+   classic look keeps the styles above. */
+:global(.ofsa) .helpMenu {
+  background: var(--a-white);
+  border: var(--a-keyline);
+  border-radius: 14px;
+  box-shadow: var(--a-shadow);
+}
+:global(.ofsa) .helpMenuItem {
+  min-height: 44px;
+  color: var(--a-ink);
+  font-family: var(--a-font-ui);
+  font-weight: 600;
+}
+:global(.ofsa) .helpMenuItem:hover {
+  background: var(--a-paper);
+}
+:global(.ofsa) .helpMenuItem + .helpMenuItem {
+  border-top: 1px solid var(--a-line);
+}
+:global(.ofsa) .overlay {
+  background: var(--a-scrim);
+}
+:global(.ofsa) .panel {
+  background: var(--a-white);
+  color: var(--a-ink);
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  box-shadow: var(--a-shadow-lg);
+  font-family: var(--a-font-ui);
+}
+:global(.ofsa) .header {
+  border-bottom: 1px solid var(--a-line);
+}
+:global(.ofsa) .header h3 {
+  color: var(--a-ink);
+  font-size: 18px;
+  font-weight: 750;
+}
+:global(.ofsa) .closeButton {
+  width: 44px;
+  height: 44px;
+  margin: -6px -10px -6px 0;
+  color: var(--a-ink);
+}
+:global(.ofsa) .closeButton:hover {
+  background: var(--a-paper);
+}
+:global(.ofsa) .typeButton {
+  min-height: 44px;
+  border: var(--a-keyline);
+  border-radius: 12px;
+  background: var(--a-white);
+  color: var(--a-ink);
+  font-family: inherit;
+  font-weight: 650;
+}
+:global(.ofsa) .typeButton:hover {
+  background: var(--a-paper);
+}
+:global(.ofsa) .typeButton.active {
+  background: var(--a-ink);
+  border-color: var(--a-ink);
+  color: var(--a-white);
+}
+:global(.ofsa) .textarea {
+  border: var(--a-keyline);
+  border-radius: 12px;
+  background: var(--a-white);
+  color: var(--a-ink);
+  /* 16px: an iPhone does not zoom the page when the field takes the cursor */
+  font-size: 16px;
+}
+:global(.ofsa) .textarea:focus {
+  border-color: var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-white), 0 0 0 4px var(--a-ink);
+}
+:global(.ofsa) .textarea::placeholder {
+  color: var(--a-mute);
+}
+:global(.ofsa) .attachButton {
+  min-height: 44px;
+  border: 2px dashed var(--a-line-strong);
+  color: var(--a-ink);
+  font-family: inherit;
+}
+:global(.ofsa) .attachButton:hover {
+  border-color: var(--a-ink);
+  color: var(--a-ink);
+}
+:global(.ofsa) .previewMedia {
+  border: 1px solid var(--a-line);
+}
+:global(.ofsa) .error {
+  color: var(--a-danger);
+}
+:global(.ofsa) .charCount {
+  color: var(--a-mute);
+}
+:global(.ofsa) .submitButton {
+  min-height: 44px;
+  padding: 0 22px;
+  background: var(--a-ink);
+  border-radius: var(--a-r-button);
+  color: var(--a-white);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 650;
+}
+:global(.ofsa) .success p {
+  color: var(--a-ink);
+}
+@media (max-width: 768px) {
+  :global(.ofsa) .panel {
+    border-bottom: 0;
+    border-radius: var(--a-r-sheet) var(--a-r-sheet) 0 0;
+  }
+}

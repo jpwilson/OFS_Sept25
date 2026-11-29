@@ -118,6 +118,11 @@
 .newBtn {
   margin: 0 6px 0 8px;
 }
+/* a visitor's Log in and Start free: the small button's hit area starts inside its 2px
+   keyline (40px); make it a full 44px, still inside the 52px bar */
+.actions .barBtn::after {
+  inset: -6px 0;
+}
 .me {
   display: inline-flex;
   align-items: center;
@@ -199,19 +204,19 @@
 }
 .tabSpacer {
   flex: none;
-  height: calc(var(--a-tab-h) + var(--a-safe-bottom));
+  /* and the "Get the OFS app" dock's height while it sits on the tab bar */
+  height: calc(var(--a-tab-h) + var(--a-safe-bottom) + var(--ofsa-dock-h, 0px));
 }
 /* From 769px the classic help button floats in the bottom-right corner (20px in, 44px wide):
-   at the end of a page it lay over the footer's last row (the social links). The footer
-   clears it. */
+   at the end of a page it lay over the footer's last row. The footer clears it. */
 @media (min-width: 769px) {
   .footer > :first-child {
     padding-bottom: 84px;
   }
 }
 /* A phone story brings its own bottom bar in place of the tab bar (66px: 52px row, 6px above
-   and below, the 2px keyline) and no spacer comes with it: the footer's last row (the social
-   links) lay under that bar at the end of the page. The footer clears it instead. */
+   and below, the 2px keyline) and no spacer comes with it: the footer's last row lay under
+   that bar at the end of the page. The footer clears it instead. */
 @media (max-width: 899px) {
   :global(html.ofsa-on):has([data-ui='story-bottombar']) .footer > :first-child {
     padding-bottom: calc(32px + 66px + var(--a-safe-bottom));
@@ -320,4 +325,144 @@
 }
 .tabNew:active .newDisc {
   transform: translateY(1px);
+}
+
+/* ---------------------------------------------------------------- the You sheet
+   Ten rows: on a short phone the last ones (Admin, Log out) are below the fold. While they are,
+   a fade and a chevron sit at the foot of the list, over the rows, and let taps through. At the
+   end of the list the fade is gone, so the last row shows whole. */
+.moreBelow {
+  position: sticky;
+  bottom: 0;
+  height: 44px;
+  margin: -44px -20px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--a-white) 75%);
+  color: var(--a-ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--a-dur) var(--a-ease);
+}
+.moreBelow[data-on] {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- footer
+   The app's own small footer (the classic site footer, with its Explore / Learn / Support
+   columns and social icons, no longer comes under the new look). */
+.appFooter {
+  background: var(--a-white);
+  border-top: var(--a-keyline);
+}
+.appFooterInner {
+  max-width: var(--a-max);
+  margin: 0 auto;
+  padding: 14px var(--a-gutter) 24px;
+  display: grid;
+  gap: 6px;
+}
+.footLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--a-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footSmall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--a-mute);
+}
+.footPin {
+  --l-zest: var(--a-zest);
+  height: 22px;
+  width: auto;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- "Get the OFS app"
+   Solid and docked. On a phone it sits on the tab bar, under the raised New disc (which pokes
+   into its bottom padding, as it pokes into the page), and the page keeps room for it: the
+   tab spacer above and every page's --a-bottom-clear grow by its height. On a desktop it is a
+   strip under the top bar. Sheets, dialogs and the photo viewer all cover it. */
+.dock {
+  background: var(--a-white);
+  color: var(--a-ink);
+}
+.dockTabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--a-tab-h) + var(--a-safe-bottom));
+  z-index: calc(var(--a-z-bar) - 1);
+  border-top: var(--a-keyline);
+  padding: 10px max(var(--a-gutter), var(--a-safe-right)) 22px max(var(--a-gutter), var(--a-safe-left));
+}
+.dockTop {
+  border-bottom: var(--a-keyline);
+  padding: 10px var(--a-gutter);
+}
+.dockInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: var(--a-max);
+  margin: 0 auto;
+}
+.dockIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 2px solid var(--a-ink);
+}
+.dockText {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.dockTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.dockSteps {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.dockShare {
+  display: inline-block;
+  vertical-align: -3px;
+}
+.dockActs {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 899px) {
+  :global(html[data-ofsa-dock] .ofsa) {
+    --a-bottom-clear: calc(var(--a-tab-h) + var(--a-safe-bottom) + var(--ofsa-dock-h, 0px));
+  }
 }
