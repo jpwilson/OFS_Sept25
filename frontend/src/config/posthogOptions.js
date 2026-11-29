@@ -27,9 +27,13 @@ export function posthogOptions(posthogHost = POSTHOG_HOST) {
     autocapture: false,
     capture_elementschain: false, // Don't capture element chains
     
-    // Performance tracking
-    capture_performance: true,
-    
+    // Off, and pinned here so the PostHog project's server settings (the project is
+    // shared) cannot switch them on: web vitals, heatmaps and dead-click capture all
+    // record the address of the page, with its token or story id.
+    capture_performance: false,
+    capture_heatmaps: false,
+    capture_dead_clicks: false,
+
     // Feature flags - disabled as not needed
     disable_persistence: false,
     persistence: 'localStorage',

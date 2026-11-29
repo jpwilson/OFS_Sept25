@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
@@ -48,55 +48,67 @@ export default function Billing() {
   const isSuccess = urlParams.get('success') === 'true'
   const isCanceled = urlParams.get('canceled') === 'true'
 
-  // Celebration confetti on successful subscription - must be before any conditional returns
+  // Celebration confetti on successful subscription - must be before any conditional returns.
+  // Once per checkout: the member's profile is refreshed several times while this page is
+  // open, and ?success=true stays in the address for a reload or Back. Stripe adds the
+  // checkout's session_id to the address; a checkout already counted is not counted again.
+  const checkoutCelebrated = useRef(false)
   useEffect(() => {
-    if (isSuccess && user) {
-      // Track checkout completion event (only use user ID)
-      if (posthog.__loaded) {
-        posthog.capture('checkout_completed', {
-          user_id: user.id,
-        })
-      }
-      
-      // Fire confetti from both sides
-      const duration = 3000
-      const end = Date.now() + duration
-
-      const frame = () => {
-        // Left side
-        confetti({
-          particleCount: 3,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0, y: 0.6 },
-          colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
-        })
-        // Right side
-        confetti({
-          particleCount: 3,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1, y: 0.6 },
-          colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
-        })
-
-        if (Date.now() < end) {
-          requestAnimationFrame(frame)
-        }
-      }
-      frame()
-
-      // Big burst in the center
-      setTimeout(() => {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { x: 0.5, y: 0.5 },
-          colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
-        })
-      }, 500)
+    if (!isSuccess || !user?.id || checkoutCelebrated.current) return
+    checkoutCelebrated.current = true
+    const sessionId = new URLSearchParams(window.location.search).get('session_id')
+    const onceKey = sessionId && `ofs:checkout_completed:${sessionId}`
+    try {
+      if (onceKey && localStorage.getItem(onceKey)) return
+      if (onceKey) localStorage.setItem(onceKey, '1')
+    } catch {
+      /* storage blocked: the ref still counts this visit once */
     }
-  }, [isSuccess, user])
+    // Track checkout completion event (only use user ID)
+    if (posthog.__loaded) {
+      posthog.capture('checkout_completed', {
+        user_id: user.id,
+      })
+    }
+    
+    // Fire confetti from both sides
+    const duration = 3000
+    const end = Date.now() + duration
+
+    const frame = () => {
+      // Left side
+      confetti({
+        particleCount: 3,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.6 },
+        colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
+      })
+      // Right side
+      confetti({
+        particleCount: 3,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.6 },
+        colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
+      })
+
+      if (Date.now() < end) {
+        requestAnimationFrame(frame)
+      }
+    }
+    frame()
+
+    // Big burst in the center
+    setTimeout(() => {
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { x: 0.5, y: 0.5 },
+        colors: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4fd1c5']
+      })
+    }, 500)
+  }, [isSuccess, user?.id])
 
   // Load payment history and preferences for paid subscribers
   useEffect(() => {
