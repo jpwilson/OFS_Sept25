@@ -16,4 +16,15 @@ export default [
   { name: 'profile-ask-limit', path: '/profile/grace', prep: (page, h) => settle(page, h, '[data-ui="follow-actions"][data-state="asked-out"]') },
   // Rex, blocked by Maya: Blocked, and Unblock
   { name: 'profile-blocked', path: '/profile/rex', prep: (page, h) => settle(page, h, '[data-ui="follow-state"][data-state="blocked"]') },
+  // the More menu on someone else's profile (Tom, whom Maya follows): Mute and Block
+  {
+    name: 'profile-menu', path: '/profile/tom',
+    prep: async (page, h) => {
+      await page.waitForSelector('[data-ui="follow-state"][data-state="following"]', { timeout: 20000 })
+      await h.idle(400)
+      await h.tap('[data-ui="profile-more"]')
+      await page.waitForSelector('[data-ui="menu"]', { timeout: 10000 })
+      await h.idle(400)
+    },
+  },
 ]

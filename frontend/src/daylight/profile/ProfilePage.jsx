@@ -29,8 +29,8 @@ import { Loading, Skeleton } from '../ui/Skeleton.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
 import { cx } from '../ui/cx.js'
 import StoryCard from '../feed/StoryCard.jsx'
-import { UnblockDialog } from '../account/BlockDialog.jsx'
-import { unblock } from '../account/blocking.js'
+import { BlockDialog, UnblockDialog } from '../account/BlockDialog.jsx'
+import { block, mute, unblock, unmute } from '../account/blocking.js'
 import { W, failLine } from '../account/blockWords.js'
 import { followState, followWords } from './followState.js'
 import s from './ProfilePage.module.css'
@@ -239,7 +239,7 @@ export default function ProfilePage() {
   const follow = useFollow(username, profile?.id, !!user && !own && !!profile)
   const lists = useOwnLists(own)
   const counts = useNotificationCounts()
-  const { faceFor } = usePeople()
+  const { faceFor, muted } = usePeople()
   const { events, loading: feedLoading, error: feedError, hasMore, loadAll, refresh } = useFeed({ orderBy: 'event_date' })
   const author = useAuthorStories(username, !!user && !own && follow.status === 'accepted')
   const [sheet, setSheet] = useState(null) // 'followers' | 'following'
@@ -247,6 +247,7 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false)
   const [relOpen, setRelOpen] = useState(false)
   const [unblocking, setUnblocking] = useState(false)
+  const [blocking, setBlocking] = useState(false)
 
   const tabParam = sp.get('tab') || location.state?.activeTab
   const tab = own && ['drafts', 'trash'].includes(tabParam) ? tabParam : 'stories'
@@ -299,6 +300,30 @@ export default function ProfilePage() {
       else showToast(e.message || 'The request did not go through. Try again.', 'error')
     }
     setBusy(false)
+  }
+  // the More menu on someone else's profile: mute or unmute, block (asks first) or unblock
+  const isMuted = !!profile && muted.some((m) => m.id === profile.id)
+  const doMute = async (on) => {
+    try {
+      await (on ? mute : unmute)(profile.id)
+      showToast(on ? W.muted(first) : W.unmuted(first), 'success')
+    } catch (e) {
+      showToast(failLine(e, 'That did not work. Try again.'), 'error')
+    }
+  }
+  const doBlock = async () => {
+    setBusy(true)
+    try {
+      await block(profile.id)
+      const b = W.blocked(first)
+      showToast(`${b.before}${b.link}${b.after}`, 'success')
+      follow.reload()
+      reload()
+    } catch (e) {
+      showToast(failLine(e, 'That did not work. Try again.'), 'error')
+    }
+    setBusy(false)
+    setBlocking(false)
   }
   const doUnblock = async () => {
     setBusy(true)
@@ -438,7 +463,23 @@ export default function ProfilePage() {
                   />
                 </>
               ) : (
-                followControl
+                <>
+                  {followControl}
+                  <Menu
+                    align="end"
+                    width={300}
+                    label={W.moreProfile(first)}
+                    trigger={(props) => <IconButton {...props} icon="more" label={W.moreProfile(first)} variant="keyline" data-ui="profile-more" />}
+                    items={[
+                      isMuted
+                        ? { label: W.unmute(first), icon: 'eye', onClick: () => doMute(false) }
+                        : { label: W.mute(first), note: W.muteNote, icon: 'eye-off', onClick: () => doMute(true) },
+                      follow.status === 'blocked'
+                        ? { label: W.unblockMenu(first), icon: 'close', onClick: () => setUnblocking(true) }
+                        : { label: W.block(first), note: W.blockNote, icon: 'close', danger: true, onClick: () => setBlocking(true) },
+                    ]}
+                  />
+                </>
               )}
             </div>
           </div>
@@ -716,6 +757,7 @@ export default function ProfilePage() {
         </p>
       </Dialog>
 
+      <BlockDialog open={blocking} first={first} busy={busy} onCancel={() => setBlocking(false)} onConfirm={doBlock} />
       <UnblockDialog open={unblocking} first={first} busy={busy} onCancel={() => setUnblocking(false)} onConfirm={doUnblock} />
 
       {relOpen ? (

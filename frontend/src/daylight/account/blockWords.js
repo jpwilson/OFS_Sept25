@@ -37,6 +37,13 @@ export const W = {
   unblockYes: 'Unblock',
   unblocked: (f) => `Unblocked ${f}. They're still muted.`,
 
+  // the More menu on someone else's profile (Mute or Unmute, Block or Unblock)
+  moreProfile: (f) => `More for ${f}`,
+  unblockMenu: (f) => `Unblock ${f}`,
+  // the profile's toasts after a mute or a block from that menu: the card's lines, said once.
+  // (The contract gives no toast for an unmute; this one says only what happened.)
+  unmuted: (f) => `Unmuted ${f}.`,
+
   // the asker's view of a profile
   askAgain: 'Ask again',
   askAgainBody: (f, n) => `${f} hasn't accepted your last request. You can ask ${n} more ${n === 1 ? 'time' : 'times'}.`,
