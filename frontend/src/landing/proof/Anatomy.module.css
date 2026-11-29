@@ -250,8 +250,9 @@
   flex: none;
 }
 /* A short screen: the part's facts (its detail card lists them too) step aside, so its line and
-   its "More about" button stay above the rail of numbered stops */
-@media (max-height: 759.98px), (max-aspect-ratio: 1/1) and (max-height: 999.98px) {
+   its "More about" button stay above the rail of numbered stops. 860px covers a 13-inch laptop's
+   browser window (about 1440x790), where part 10's facts pushed its button 16px onto the rail. */
+@media (max-height: 859.98px), (max-aspect-ratio: 1/1) and (max-height: 999.98px) {
   .stage[data-pinned] .panelText > ul {
     display: none;
   }
