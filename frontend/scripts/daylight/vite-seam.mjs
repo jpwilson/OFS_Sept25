@@ -135,7 +135,7 @@ export function daylightSeam({ look }) {
         if (look !== 'daylight') return html
         const before = html
         html = html
-          .replace('<meta name="theme-color" content="#000000" />', '<meta name="theme-color" content="#F4F7FB" />')
+          .replace(/<meta name="theme-color" content="#[0-9A-Fa-f]{3,8}" \/>/, '<meta name="theme-color" content="#F4F7FB" />')
           .replace('content="black-translucent"', 'content="default"')
         if (html === before) throw new Error('daylight seam: index.html theme-color or status-bar meta not found')
         return {

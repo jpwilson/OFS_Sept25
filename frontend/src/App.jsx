@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { PostHogProvider, usePostHog } from './context/PostHogContext'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/ConfirmModal'
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, lazy, Suspense, useRef } from 'react'
 import Landing from './pages/Landing'
 import Feed from './pages/Feed'
 import EventDetail from './pages/EventDetail'
@@ -104,10 +104,13 @@ function PostHogPageTracker() {
   const { trackPageView, identifyUser } = usePostHog()
   const { user } = useAuth()
 
+  // One page view per address: the location object also changes for same-address history
+  // steps (closing the photo viewer), and trackPageView is a new function on every render.
+  const trackRef = useRef(trackPageView)
+  trackRef.current = trackPageView
   useEffect(() => {
-    // Track page view whenever the route changes
-    trackPageView(location.pathname + location.search)
-  }, [location, trackPageView])
+    trackRef.current(location.pathname + location.search)
+  }, [location.pathname, location.search])
 
   // Identify user when they log in (only use numeric ID)
   useEffect(() => {
