@@ -106,12 +106,12 @@
 .fadeL {
   left: 0;
   border-radius: calc(var(--a-r-card) - 2px) 0 0 calc(var(--a-r-card) - 2px);
-  background: linear-gradient(to right, var(--a-paper) 10%, rgba(244, 247, 251, 0));
+  background: linear-gradient(to right, var(--a-paper) 10%, transparent);
 }
 .fadeR {
   right: 0;
   border-radius: 0 calc(var(--a-r-card) - 2px) calc(var(--a-r-card) - 2px) 0;
-  background: linear-gradient(to left, var(--a-paper) 10%, rgba(244, 247, 251, 0));
+  background: linear-gradient(to left, var(--a-paper) 10%, transparent);
 }
 .wrap[data-more-left] .fadeL,
 .wrap[data-more-right] .fadeR {
@@ -197,10 +197,10 @@
 @media (hover: hover) {
   .node:hover .photoWrap > span:first-child {
     translate: -1px -1px;
-    box-shadow: calc(max(2px, var(--d) * 0.03) + 2px) calc(max(2px, var(--d) * 0.03) + 2px) 0 var(--a-ink);
+    box-shadow: calc(max(2px, var(--d) * 0.03) + 2px) calc(max(2px, var(--d) * 0.03) + 2px) 0 var(--a-shadow-color);
   }
   .isYou:hover .photoWrap > span:first-child {
-    box-shadow: 5px 5px 0 var(--a-ink), 0 0 0 calc(var(--d) * 0.065) var(--a-lime);
+    box-shadow: 5px 5px 0 var(--a-shadow-color), 0 0 0 calc(var(--d) * 0.065) var(--a-lime);
   }
 }
 .label {
@@ -273,7 +273,7 @@
   place-items: center;
   width: var(--d);
   height: var(--d);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: 50%;
   background: var(--a-white);
   font-family: var(--a-font-ui);
@@ -295,7 +295,7 @@
   border: var(--a-keyline);
   border-radius: 50%;
   background: var(--a-lime);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
 }
 .compact .tick {
   width: 22px;
@@ -308,7 +308,7 @@
   place-items: center;
   width: var(--d);
   height: var(--d);
-  border: 3px dashed var(--a-ink);
+  border: 3px dashed var(--a-keyline-color);
   border-radius: 50%;
   background: transparent;
   color: var(--a-ink);

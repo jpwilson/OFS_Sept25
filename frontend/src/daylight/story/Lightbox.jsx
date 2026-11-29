@@ -169,11 +169,11 @@ export default function StoryLightbox({ open, index, media, onClose, onIndex, st
         styles={{
           root: {
             '--yarl__portal_zindex': 250,
-            '--yarl__color_backdrop': '#F4F7FB',
-            '--yarl__color_button': '#101B3B',
-            '--yarl__color_button_active': '#101B3B',
-            '--yarl__color_button_disabled': 'rgba(16, 27, 59, 0.3)',
-            '--yarl__slide_title_color': '#101B3B',
+            '--yarl__color_backdrop': 'var(--a-paper)',
+            '--yarl__color_button': 'var(--a-ink)',
+            '--yarl__color_button_active': 'var(--a-ink)',
+            '--yarl__color_button_disabled': 'color-mix(in srgb, var(--a-ink) 30%, transparent)',
+            '--yarl__slide_title_color': 'var(--a-ink)',
           },
         }}
         labels={{ Previous: 'Previous photo', Next: 'Next photo', Close: 'Close', Lightbox: 'Photos', Carousel: 'Photos', Slide: 'Photo' }}

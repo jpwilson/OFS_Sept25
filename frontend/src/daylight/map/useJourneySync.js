@@ -48,7 +48,9 @@ export function useJourneySync({ journey, containerRef }) {
       if (!el) return false
       const y = window.scrollY + el.getBoundingClientRect().top - window.innerHeight * LINE + 2
       window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      el.animate?.([{ outlineColor: 'rgba(16,27,59,1)' }, { outlineColor: 'rgba(16,27,59,0)' }], { duration: 1200 })
+      // the ink of the scheme on screen (light or dark), fading out
+      const ink = getComputedStyle(el).getPropertyValue('--a-ink').trim() || 'currentColor'
+      el.animate?.([{ outlineColor: ink }, { outlineColor: 'transparent' }], { duration: 1200 })
       return true
     },
     [containerRef],

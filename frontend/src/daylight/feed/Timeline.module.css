@@ -63,10 +63,10 @@
 }
 .on {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .on .yearN {
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--a-on-ink) 72%, transparent);
 }
 
 .rail {
@@ -163,7 +163,7 @@
   height: 14px;
   border-radius: 50%;
   background: var(--a-tide);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
 }
 .date {
   font-family: var(--a-font-mono);

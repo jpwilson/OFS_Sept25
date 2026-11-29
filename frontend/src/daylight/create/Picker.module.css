@@ -4,6 +4,7 @@
   padding-bottom: 40px;
 }
 .band {
+  composes: a-on-wash from global;
   background: var(--a-wash);
   border-bottom: var(--a-keyline);
 }
@@ -31,7 +32,7 @@
 }
 .ways li {
   padding: 5px 10px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
   background: var(--a-white);
   font-family: var(--a-font-mono);
@@ -74,6 +75,7 @@
   border-radius: 50%;
   border: var(--a-keyline);
   background: var(--a-fizz);
+  color: var(--a-on-wash);
   display: grid;
   place-items: center;
 }
@@ -194,7 +196,7 @@
 .track {
   width: min(320px, 80vw);
   height: 10px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: 6px;
   background: var(--a-white);
   overflow: hidden;

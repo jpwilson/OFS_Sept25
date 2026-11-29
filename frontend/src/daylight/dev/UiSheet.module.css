@@ -21,6 +21,7 @@
 }
 .row[data-wash] {
   background: var(--a-wash);
+  color: var(--a-on-wash);
   border: var(--a-keyline);
 }
 .rowTitle {

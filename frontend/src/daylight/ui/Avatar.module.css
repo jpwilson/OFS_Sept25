@@ -6,9 +6,9 @@
   height: var(--av);
   flex: none;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   background: var(--a-wash, var(--a-paper-deep));
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   overflow: hidden;
 }
 .av img {

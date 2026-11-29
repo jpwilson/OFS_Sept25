@@ -21,7 +21,7 @@
   background: var(--a-paper);
 }
 .stage[data-stage='globe'] {
-  background: radial-gradient(ellipse 46% 7% at 50% 92%, rgba(16, 27, 59, 0.12) 0 99%, transparent 100%), var(--a-paper);
+  background: radial-gradient(ellipse 46% 7% at 50% 92%, color-mix(in srgb, var(--a-ink) 12%, transparent) 0 99%, transparent 100%), var(--a-paper);
 }
 .map {
   width: 100%;
@@ -41,8 +41,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
-  box-shadow: 0 0 0 3px var(--a-white), 3px 3px 0 3px var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
+  box-shadow: 0 0 0 3px var(--a-white), 3px 3px 0 3px var(--a-shadow-color);
   background: var(--a-tide) center / cover no-repeat;
   cursor: pointer;
   padding: 0;

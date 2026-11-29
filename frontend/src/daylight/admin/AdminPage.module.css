@@ -348,7 +348,8 @@
   padding: 0 6px;
   border-radius: var(--a-r-pill);
   background: var(--a-tide);
-  border: 1.5px solid var(--a-ink);
+  color: var(--a-on-wash);
+  border: 1.5px solid var(--a-keyline-color);
   font-family: var(--a-font-mono);
   font-size: 12px;
   line-height: 1;

@@ -9,7 +9,7 @@
   isolation: isolate;
   /* the stage the sticker globe sits on: paper, with a faint instrument grid */
   background-color: var(--a-paper);
-  background-image: radial-gradient(circle, rgba(16, 27, 59, 0.13) 1px, transparent 1.4px);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--a-ink) 13%, transparent) 1px, transparent 1.4px);
   background-size: 22px 22px;
   background-position: 11px 11px;
 }

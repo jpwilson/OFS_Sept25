@@ -22,6 +22,8 @@ export const REACTIONS = [
 ]
 export const reactionLabel = (t) => REACTIONS.find((r) => r.type === t)?.label || 'Love'
 
+// The reaction faces are little stickers: wash fills with navy outlines, drawn the same in both
+// schemes (scripts/daylight/colors-allow.json). The empty heart is the button's own colour.
 const INK = '#101B3B'
 const W = { fizz: '#FF62C4', sun: '#FFD43B', azure: '#3AA8FF', violet: '#A98BFF', zest: '#FF8A1F', lime: '#C6F135', tide: '#19CFC7', white: '#FFFFFF', azureTint: '#D8EDFF' }
 const face = (fill) => <circle cx="12" cy="12" r="9.2" fill={fill} stroke={INK} strokeWidth="1.8" />
@@ -104,7 +106,7 @@ const DRAW = {
     </>
   ),
   // the resting state: an outline heart, "react to this"
-  none: <path d="M12 20.2c-1-1.9-8.6-5.6-8.6-11.1C3.4 6.5 5.4 4.6 7.8 4.6c1.8 0 3.3 1 4.2 2.5.9-1.5 2.4-2.5 4.2-2.5 2.4 0 4.4 1.9 4.4 4.5 0 5.5-7.6 9.2-8.6 11.1z" fill="none" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" />,
+  none: <path d="M12 20.2c-1-1.9-8.6-5.6-8.6-11.1C3.4 6.5 5.4 4.6 7.8 4.6c1.8 0 3.3 1 4.2 2.5.9-1.5 2.4-2.5 4.2-2.5 2.4 0 4.4 1.9 4.4 4.5 0 5.5-7.6 9.2-8.6 11.1z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />,
 }
 
 export function ReactionGlyph({ type, size = 22, className }) {

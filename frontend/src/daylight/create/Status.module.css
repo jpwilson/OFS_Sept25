@@ -38,7 +38,7 @@
   flex: none;
 }
 .busy {
-  border-color: var(--a-ink);
+  border-color: var(--a-keyline-color);
 }
 .busy .icon {
   color: var(--a-ink);
@@ -49,11 +49,11 @@
 }
 .done .icon {
   background: var(--a-lime);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
 }
 .bad {
   border-color: var(--a-danger);
-  background: #fff1f3;
+  background: var(--a-danger-tint);
 }
 .bad .icon {
   color: var(--a-danger);

@@ -65,7 +65,7 @@
   margin-top: -48px;
 }
 .face {
-  box-shadow: 0 0 0 2px var(--a-ink), 0 0 0 6px var(--a-white), 0 0 0 8px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color), 0 0 0 6px var(--a-white), 0 0 0 8px var(--a-keyline-color);
   margin: 8px;
   flex: none;
 }
@@ -101,7 +101,7 @@
 }
 .tier {
   padding: 2px 8px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
   background: var(--a-wash-tint);
   color: var(--a-ink);
@@ -128,7 +128,7 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1.5px dashed var(--a-ink);
+  border: 1.5px dashed var(--a-keyline-color);
   border-radius: var(--a-r-pill);
   background: var(--a-white);
   font-weight: 650;
@@ -194,7 +194,7 @@
   padding: 10px 14px;
   border: var(--a-keyline);
   border-radius: 12px;
-  background: var(--a-sun-tint, #fff4cc);
+  background: var(--a-sun-tint);
   font-size: 15px;
 }
 .ribbon {
