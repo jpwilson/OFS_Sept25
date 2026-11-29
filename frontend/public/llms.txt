@@ -2,8 +2,8 @@
 
 > Our Family Socials is a private, ad-free social network for families. Families use it
 > to share life events - trips, birthdays, graduations, Sunday dinners - as rich
-> event pages with photo galleries, written stories, videos, dates and locations,
-> visible only to the relatives they have approved.
+> stories with photo galleries, their own words, videos, dates and locations,
+> opened by exactly the audience they choose.
 
 Who it is for: parents sharing milestones with grandparents, extended families
 spread across countries, and anyone who wants a private family archive instead of
@@ -22,15 +22,15 @@ Pro is $9/month billed annually ($108/year) or $12/month billed monthly;
 Lifetime is a one-time $294. Every new account gets a 30-day free trial of Pro
 and no credit card is required to start it.
 
-AI Create drafts an event story from a batch of photos, a few typed lines or a
+AI Create drafts a story from a batch of photos, a few typed lines or a
 voice note. It is included with Pro, Lifetime and the free trial.
 
 ## Key pages
 
 - [Our Family Socials - Private Family Social Network](https://www.ourfamilysocials.com/): Our Family Socials is a private, ad-free social network where families share life events, photos, journey maps and stories. Free to view, Pro from $9/month.
-- [Features - Our Family Socials](https://www.ourfamilysocials.com/features): Every feature of Our Family Socials: private event pages, a chronological family feed, interactive journey maps, GPS photo extraction, AI Create and family trees.
+- [Features - Our Family Socials](https://www.ourfamilysocials.com/features): Every feature of Our Family Socials: private story pages, a chronological family feed, interactive journey maps, GPS photo extraction, AI Create and family trees.
 - [Pricing - Our Family Socials](https://www.ourfamilysocials.com/pricing): Our Family Socials pricing: free to view forever, Pro at $9/month billed annually or $12/month, and Lifetime at $294 once. 30-day free trial on all plans.
-- [FAQ - Our Family Socials](https://www.ourfamilysocials.com/faq): Answers to common questions about Our Family Socials: what it is, who can see your events, what the free plan includes, what Pro costs, and how sharing works.
+- [FAQ - Our Family Socials](https://www.ourfamilysocials.com/faq): Answers to common questions about Our Family Socials: what it is, who can see your stories, what the free plan includes, what Pro costs, and how sharing works.
 - [About Our Family Socials](https://www.ourfamilysocials.com/about): Our Family Socials is a private, ad-free social network built for families to share life events, photos and memories. Read why it exists and who it is for.
 - [Why Our Family Socials - compare private family sharing](https://www.ourfamilysocials.com/alternatives): Why families are moving to Our Family Socials: long family stories, five audiences, journey maps and a timeline, no ads, nothing ranked, and readers are free.
 - [Our Family Socials vs private Facebook groups](https://www.ourfamilysocials.com/compare/facebook-groups): Coming from a private Facebook group? Our Family Socials gives your family whole stories, five audiences, journey maps, a feed in date order and no ads.

@@ -149,7 +149,7 @@
 }
 .face[aria-pressed='true'] {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 @media (hover: hover) {
   .face[aria-pressed='false']:hover {
@@ -264,7 +264,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   object-fit: cover;
   background: var(--a-azure-tint);
 }
@@ -316,7 +316,7 @@
 }
 .row[data-selected] .rowOpen {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 @media (hover: hover) {
   .rowOpen:hover {
@@ -393,7 +393,8 @@
   padding: 0 6px;
   border-radius: 999px;
   background: var(--a-azure);
-  border: 2px solid var(--a-ink);
+  color: var(--a-on-wash);
+  border: 2px solid var(--a-keyline-color);
   font: 500 12px/1 var(--a-font-mono);
 }
 
@@ -495,7 +496,7 @@
   height: 40px;
   margin-left: -12px;
   border-radius: 50%;
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   box-shadow: 0 0 0 2px var(--a-white);
   object-fit: cover;
   background: var(--a-azure-tint);

@@ -30,7 +30,7 @@ export default function Contents({ chapters, activeId, onGo, dayOfChapter, extra
             return (
               <li key={c.id}>
                 <button type="button" className={cx(s.ch, on && s.on)} aria-current={on ? 'location' : undefined} onClick={() => onGo(c.id)}>
-                  <span className={cx(s.n, 'a-mono')} style={day != null ? { background: dayColor(day) } : undefined}>
+                  <span className={cx(s.n, 'a-mono')} style={day != null ? { background: dayColor(day), color: 'var(--a-on-wash)' } : undefined}>
                     {day != null ? day + 1 : i + 1}
                   </span>
                   <span className={s.chText}>

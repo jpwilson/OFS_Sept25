@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useDesktop } from '../lib/capability.js'
 import { useFeed, usePeople } from '../lib/data.js'
+import { noteStories } from '../lib/bell.js'
 import { dateRange, plural } from '../lib/format.js'
 import { STORIES_RESELECT } from '../shell/chrome.js'
 import { Button } from '../ui/Button.jsx'
@@ -79,6 +80,10 @@ export default function FeedPage() {
   const { events, loading, error, hasMore, loadMore, refresh, loadAll } = useFeed({ orderBy })
   const people = usePeople({ maxAge: 60000 }) // a follow accepted since the lists loaded shows up
   const { following, faceFor, refreshMuted } = people
+  // the bell counts new stories from the list this page already has (lib/bell.js)
+  useEffect(() => {
+    if (people.loaded) noteStories(events, following)
+  }, [events, following, people.loaded])
   const me = user?.username
   const [sheet, setSheet] = useState(false)
   const [gate, setGate] = useState(null)

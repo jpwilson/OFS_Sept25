@@ -1,0 +1,106 @@
+{
+  "note": "Colours in src/daylight that stay as they are, each with its reason (scripts/daylight/check-colors.mjs). Everything else comes from the tokens in src/daylight/styles/tokens.css and tokens.js.",
+  "files": [
+    {
+      "glob": "map/style.js",
+      "reason": "the MapLibre style: the map stays a light paper map in both schemes until the night map (plan A section 3, Maps)"
+    },
+    {
+      "glob": "map/route.js",
+      "reason": "route lines drawn inside the MapLibre map, which stays light"
+    },
+    {
+      "glob": "book/engine/**",
+      "reason": "the book is a file to keep or print: always light"
+    },
+    {
+      "glob": "auth/stage/GoogleMark.jsx",
+      "reason": "Google's own four colours, required by its brand rules"
+    },
+    {
+      "glob": "dev/**",
+      "reason": "sample-mode tools and placeholder photos; never in a production build"
+    },
+    {
+      "glob": "*/dev/**",
+      "reason": "screenshot tools for the builders; never in a production build"
+    }
+  ],
+  "lines": [
+    {
+      "file": "styles/base.css",
+      "text": "background: #f4f7fb;",
+      "reason": "<html> and <body> sit outside .ofsa, where the tokens are not defined: the light page colour"
+    },
+    {
+      "file": "styles/base.css",
+      "text": "color: #101b3b;",
+      "reason": "<html> and <body> sit outside .ofsa: the light ink"
+    },
+    {
+      "file": "styles/base.css",
+      "text": "background: #0d1430;",
+      "reason": "<html> and <body> sit outside .ofsa: the dark page colour"
+    },
+    {
+      "file": "styles/base.css",
+      "text": "color: #eef2fa;",
+      "reason": "<html> and <body> sit outside .ofsa: the dark ink"
+    },
+    {
+      "file": "auth/stage/AuthStage.module.css",
+      "text": "--auth-floor: #",
+      "reason": "the sign-in floor behind <body> while the page loads: the deep wash, saturated in both schemes (plan A section 3, Sign-in pages)"
+    },
+    {
+      "file": "auth/stage/AuthStage.module.css",
+      "text": "background: var(--auth-floor, #0fb8b1);",
+      "reason": "the same floor's fallback, outside .ofsa"
+    },
+    {
+      "file": "seam/LookOffer.module.css",
+      "text": "#",
+      "reason": "the way back to the new look renders in the classic look, outside any .ofsa scope, so it carries its own light colours"
+    },
+    {
+      "file": "map/JourneyMap.module.css",
+      "text": "mask-image: linear-gradient(90deg, transparent 2px, #000 13px",
+      "reason": "a mask: only its alpha is used, never seen as a colour"
+    },
+    {
+      "file": "profile/ProfilePage.module.css",
+      "text": "mask-image: linear-gradient(90deg, transparent 25%, #000 100%);",
+      "reason": "a mask: only its alpha is used"
+    },
+    {
+      "file": "map/engine.js",
+      "text": "g.strokeStyle = '#fff'",
+      "reason": "the map's own canvas marker image, drawn inside the light map"
+    },
+    {
+      "file": "story/Reactions.jsx",
+      "text": "const INK = '#101B3B'",
+      "reason": "the reaction faces are little stickers (wash fills, navy outlines), the same in both schemes"
+    },
+    {
+      "file": "story/Reactions.jsx",
+      "text": "const W = { fizz:",
+      "reason": "the reaction faces' wash fills, the same in both schemes"
+    },
+    {
+      "file": "profile/ProfilePage.module.css",
+      "text": "rgba(16, 27, 59, 0.18) 1.2px",
+      "reason": "navy dots on the profile's wash band: on a wash the dots stay navy in both schemes (a color-mix of --a-on-wash differs from the light design by one level of rounding)"
+    },
+    {
+      "file": "story/PrivacyBlock.module.css",
+      "text": "rgba(16, 27, 59, 0.13) 1.4px",
+      "reason": "navy dots on the wash band of the private-story page: navy in both schemes, like --a-on-wash"
+    },
+    {
+      "file": "auth/stage/AuthStage.module.css",
+      "text": "rgba(16, 27, 59, 0.34), rgba(16, 27, 59, 0.12) 60%",
+      "reason": "the contact shadow under the family on the sign-in floor: on a saturated wash, navy in both schemes"
+    }
+  ]
+}

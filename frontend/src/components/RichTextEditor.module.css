@@ -419,3 +419,47 @@
 .submitButton:hover {
   background: #5a6fd6;
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or
+   in the classic look, so both keep the colours above). The classic variables here follow the
+   scheme (src/daylight/styles/compat.css): --accent is the light ink of a solid control, and
+   --bg-secondary the surface, so a chosen button reads as the app's light pill with navy words. */
+:global(html[data-ofsa-scheme='dark']) .menuBar button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .menuBar button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .editorWrapper.dragging {
+  background: var(--glass-bg-active);
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .dropOverlay {
+  background: var(--overlay-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .dropMessage {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .imageHint {
+  background: var(--bg-tertiary);
+}
+:global(html[data-ofsa-scheme='dark']) .editor::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .linkField input:focus {
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .submitButton {
+  background: var(--accent);
+  color: var(--bg-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .submitButton:hover {
+  background: var(--accent-hover);
+}
+/* a place in the story (extensions/LocationMarker.js paints it teal with white words inline):
+   navy words on the teal, as on every wash in dark */
+:global(html[data-ofsa-scheme='dark']) .editor :global(.location-marker) {
+  color: var(--a-on-wash) !important;
+}

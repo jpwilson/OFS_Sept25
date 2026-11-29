@@ -2,16 +2,20 @@
 //
 // Added to the Vite plugin list ONLY when the app look is not 'classic' (vite.config.js),
 // so a classic build never sees it. It:
-//   1. redirects fourteen imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
+//   1. redirects twenty-three imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
 //      the build if any of them did not happen (no existing file under src/ is edited);
-//   2. in 'daylight' builds, rewrites index.html for a light page (theme colour, status bar,
-//      a Bricolage preload);
+//   2. in 'daylight' builds, rewrites index.html for the new look (theme colour, status bar,
+//      a Bricolage preload) and adds the scheme boot script right after LANDING:BOOT (the
+//      dark core: html[data-ofsa-scheme] set before the first paint; see bootScheme below);
 //   3. copies frontend/daylight-public/ into the build output (and serves it in dev);
 //   4. keeps a copy of the Vite manifest for scripts/daylight/check-bundle.mjs, because
 //      scripts/prerender.mjs deletes dist/.vite;
 //   5. in sample mode (VITE_DAYLIGHT_SAMPLE=1, dev server only) answers /api/v1/**, /__sb/**
 //      and /__fx/** from scripts/daylight/fixtures/sample.json through
 //      src/daylight/dev/sampleApi.js. Refused when VERCEL_ENV=production.
+//      GET /__fx/fail?path=/stripe/payment-history[&method=PUT][&status=503] makes that API
+//      route answer 500 (or status) until GET /__fx/reset; a path ending in * fails every
+//      route under it. GET /__fx/fail alone lists what is failing.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -23,6 +27,31 @@ const SRC = path.join(FRONTEND, 'src')
 const SEAM_DIR = path.join(SRC, 'daylight/seam')
 const PUBLIC_DIR = path.join(FRONTEND, 'daylight-public')
 export const MANIFEST_COPY = path.join(FRONTEND, 'node_modules/.daylight/vite-manifest.json')
+
+// ---------------------------------------------------------------- the scheme at first paint
+// src/daylight/lib/scheme.js decides light or dark once React runs; this does the same before
+// anything paints, so a dark page never flashes light (or the black of styles/index.css's
+// :root). Only for the app (data-boot="app", never the landing) in the new look (not when the
+// classic look was chosen). It reads SCHEME_ON from scheme.js, so the two always agree, and
+// stores ?scheme= like scheme.js does. The style rule paints the page dark before the app's
+// stylesheet loads; light is left exactly as it was.
+const SCHEME_FILE = path.join(SRC, 'daylight/lib/scheme.js')
+function bootScheme() {
+  const m = /export const SCHEME_ON = (true|false)/.exec(fs.readFileSync(SCHEME_FILE, 'utf8'))
+  if (!m) throw new Error('daylight seam: SCHEME_ON not found in src/daylight/lib/scheme.js')
+  const js = `(function(){var d=document.documentElement,on=${m[1]};try{if(d.getAttribute('data-boot')!=='app')return;` +
+    `var q=location.search,ls=window.localStorage;` +
+    `if(/[?&]look=classic(&|$)/.test(q)||(ls.getItem('ofs.look')==='classic'&&!/[?&]look=daylight(&|$)/.test(q)))return;` +
+    `var x=/[?&]scheme=(dark|light|system|reset)(&|$)/.exec(q);if(x){if(x[1]==='reset')ls.removeItem('ofs.theme');else ls.setItem('ofs.theme',x[1]);}` +
+    `var p=ls.getItem('ofs.theme');if(p!=='dark'&&p!=='light'&&p!=='system')p=on?'system':'light';` +
+    `var s=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;` +
+    `d.setAttribute('data-ofsa-scheme',s);if(s==='dark')d.style.colorScheme='dark';}catch(e){}})();`
+  return `\n    <!-- SCHEME:BOOT (owner: the dark core). Light or dark for the new look before the first paint: src/daylight/lib/scheme.js. -->\n` +
+    `    <script>${js}</script>\n` +
+    `    <style>html[data-boot=app][data-ofsa-scheme=dark],html[data-boot=app][data-ofsa-scheme=dark] body{background:#0D1430}</style>`
+}
+// after the theme-colour meta: paint the browser's bar dark too when the page is
+const THEME_COLOR_DARK = `<script>(function(){var m=document.querySelector('meta[name="theme-color"]');if(m&&document.documentElement.getAttribute('data-ofsa-scheme')==='dark')m.setAttribute('content','#0D1430')})();</script>`
 
 /** import specifier in src/App.jsx -> seam file */
 export const SEAMS = {
@@ -42,6 +71,17 @@ export const SEAMS = {
   // the family tree (docs/app/FAMILY.md)
   './pages/FamilyTree': 'FamilyTree.jsx',
   './pages/AdminDashboard': 'AdminDashboard.jsx',
+  // the account pages (round/account-1): each starts as a pass-through to the classic page,
+  // and each later batch edits only its own seam file
+  './pages/Preferences': 'Preferences.jsx',
+  './pages/Notifications': 'Notifications.jsx',
+  './pages/Groups': 'Groups.jsx',
+  './pages/Tags': 'Tags.jsx',
+  './pages/TagProfilePage': 'TagProfilePage.jsx',
+  './pages/EditEvent': 'EditEvent.jsx',
+  './pages/EditProfile': 'EditProfile.jsx',
+  './pages/MyFeedback': 'MyFeedback.jsx',
+  './pages/Relationships': 'Relationships.jsx',
 }
 
 // Map chunks are large and only wanted when a map opens: never precached by the service
@@ -135,9 +175,14 @@ export function daylightSeam({ look }) {
         if (look !== 'daylight') return html
         const before = html
         html = html
-          .replace(/<meta name="theme-color" content="#[0-9A-Fa-f]{3,8}" \/>/, '<meta name="theme-color" content="#F4F7FB" />')
+          .replace(/<meta name="theme-color" content="#[0-9A-Fa-f]{3,8}" \/>/, `<meta name="theme-color" content="#F4F7FB" />${THEME_COLOR_DARK}`)
           .replace('content="black-translucent"', 'content="default"')
         if (html === before) throw new Error('daylight seam: index.html theme-color or status-bar meta not found')
+        // the scheme boot goes right after the LANDING:BOOT script, before every stylesheet
+        const boot = html.indexOf('LANDING:BOOT')
+        const end = boot < 0 ? -1 : html.indexOf('</script>', boot)
+        if (end < 0) throw new Error('daylight seam: the LANDING:BOOT script was not found in index.html')
+        html = html.slice(0, end + 9) + bootScheme() + html.slice(end + 9)
         return {
           html,
           tags: [
@@ -222,6 +267,19 @@ function installSample(server) {
         if (p === '/__fx/viewer') return sendJson(res, 200, mod.setViewer(state, url.searchParams.get('as') || 'maya'))
         if (p === '/__fx/reset') { state = mod.createState(JSON.parse(fs.readFileSync(SAMPLE, 'utf8'))); return sendJson(res, 200, { ok: true }) }
         if (p === '/__fx/log') return sendJson(res, 200, log.slice(-500))
+        if (p === '/__fx/fail') {
+          // cleared by /__fx/reset with the rest of the state
+          const fp = url.searchParams.get('path')
+          state.fail ||= []
+          if (fp) {
+            state.fail.push({
+              path: fp.split('?')[0].replace(/^\/api\/v1(?=\/)/, ''),
+              method: (url.searchParams.get('method') || '').toUpperCase() || null,
+              status: Number(url.searchParams.get('status')) || 500,
+            })
+          }
+          return sendJson(res, 200, { failing: state.fail })
+        }
         state.origin = origin
         const page = mod.fixturePage ? await mod.fixturePage({ path: p, query: Object.fromEntries(url.searchParams) }, state) : null
         if (page) return page.redirect ? send(res, 302, '', { location: page.redirect }) : send(res, page.status || 200, page.html, { 'content-type': MIME['.html'], 'cache-control': 'no-store' })
@@ -255,10 +313,20 @@ function installSample(server) {
       const ctype = req.headers['content-type'] || ''
       let body = null
       if (raw && ctype.includes('application/json')) { try { body = JSON.parse(raw.toString('utf8')) } catch { body = null } }
-      else if (raw && ctype.includes('multipart/form-data')) body = { __multipart: true, size: raw.length }
+      else if (raw && ctype.includes('multipart/form-data')) {
+        // the file's name, so the sample's POST /upload can answer with the file that was sent
+        const name = (raw.subarray(0, 4096).toString('utf8').match(/filename="([^"]*)"/) || [])[1] || null
+        body = { __multipart: true, size: raw.length, filename: name }
+      }
       state.origin = origin
       state.viewer = state.viewer || 'maya'
-      const r = await mod.answer({ method: req.method, path: p.replace(/^\/api\/v1/, '') || '/', query: Object.fromEntries(url.searchParams), body, auth: req.headers.authorization || '' }, state)
+      const apiPath = p.replace(/^\/api\/v1/, '') || '/'
+      const failing = (state.fail || []).find((f) => (!f.method || f.method === req.method) && (f.path.endsWith('*') ? apiPath.startsWith(f.path.slice(0, -1)) : f.path === apiPath))
+      if (failing) {
+        log.push({ entry: `${req.method} ${p}${url.search}`, status: failing.status, failed: true })
+        return sendJson(res, failing.status, { detail: `Failed on purpose: /__fx/fail ${failing.path}` })
+      }
+      const r = await mod.answer({ method: req.method, path: apiPath, query: Object.fromEntries(url.searchParams), body, auth: req.headers.authorization || '' }, state)
       const entry = `${req.method} ${p}${url.search}`
       if (!r) {
         log.push({ entry, status: 404, unanswered: true })

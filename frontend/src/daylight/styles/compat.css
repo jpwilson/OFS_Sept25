@@ -1,4 +1,4 @@
-/* The classic-variable bridge (owner: F0). PLAN-DAYLIGHT 1, "Light and dark".
+/* The classic-variable bridge (owner: F0; the dark block: the dark core). PLAN-DAYLIGHT 1, "Light and dark".
    Inside .ofsa (and on html.ofsa-on, for anything a classic component portals to <body>)
    the classic variables take Daylight values, so the pages that are not redesigned
    (Settings, Sharing, Family tree, Billing, Notifications...) re-skin without edits.
@@ -34,4 +34,52 @@ html.ofsa-on {
   --glass-blur: 0px;
   --glass-shadow: 0 1px 0 rgba(16, 27, 59, 0.06);
   --glass-shadow-active: 3px 3px 0 #101b3b;
+
+  /* status words and hard shadows for the classic parts that portal outside .ofsa (toasts,
+     dialogs), where the --a- tokens do not reach: the same values as --a-danger, --a-ok,
+     --a-azure-deep and --a-shadow-color. The classic pages use them only in their dark rules. */
+  --danger-text: #c4253b;
+  --ok-text: #1a7a43;
+  --info-text: #1f93f0;
+  --shadow-color: #101b3b;
+}
+
+/* Dark (the dark core): the same bridge in the night colours, so a classic page shown inside
+   the new look turns dark with it. html.ofsa-on[data-ofsa-scheme='dark'] is (0,2,1) and the
+   .ofsa rule (0,2,1), so both beat the light block above. The classic pages still carry
+   hard-coded light colours of their own (about 170, listed in the round's plan A batch 10);
+   until that sweep they show light islands in dark, which is why dark ships switched off. */
+html[data-ofsa-scheme='dark'] .ofsa,
+html.ofsa-on[data-ofsa-scheme='dark'] {
+  --bg-primary: #0d1430;
+  --bg-secondary: #162043;
+  --bg-tertiary: #212c52;
+  --bg-elevated: #162043;
+  --text-primary: #eef2fa;
+  --text-secondary: rgba(238, 242, 250, 0.74);
+  --text-tertiary: rgba(238, 242, 250, 0.62);
+  --border-color: rgba(238, 242, 250, 0.16);
+  --border-light: rgba(238, 242, 250, 0.26);
+  --overlay-bg: rgba(13, 20, 48, 0.96);
+  --input-bg: #162043;
+  --hover-bg: #212c52;
+
+  --accent: #eef2fa;
+  --accent-hover: #c8d1e6;
+  --accent-purple: #a98bff;
+  --ai-accent: #a98bff;
+
+  --glass-bg: rgba(22, 32, 67, 0.92);
+  --glass-bg-hover: #162043;
+  --glass-bg-active: #1d3b69;
+  --glass-border: rgba(238, 242, 250, 0.16);
+  --glass-border-hover: rgba(238, 242, 250, 0.32);
+  --glass-border-active: #eef2fa;
+  --glass-shadow: 0 1px 0 rgba(2, 5, 15, 0.4);
+  --glass-shadow-active: 3px 3px 0 #02050f;
+
+  --danger-text: #ff7a8c;
+  --ok-text: #6fd99a;
+  --info-text: #3aa8ff;
+  --shadow-color: #02050f;
 }

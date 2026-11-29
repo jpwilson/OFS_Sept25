@@ -1,0 +1,241 @@
+/* The classic editor in the new look (owner: the Editor frame batch, plan B "B9").
+   EditorFrame.jsx wraps pages/CreateEvent.jsx and pages/EditEvent.jsx. The skin below reaches
+   into the classic form by element, by aria-pressed (the audience and category choices) and,
+   where nothing else names a part, by the CSS-module class name's stem ([class*='_actions_']
+   matches `_actions_<hash>`), always under the editor's own [class*='_formWrapper_'], so the
+   modals the page opens (CreateTagProfileModal has its own .form and .actions) are left alone. Tokens only; the classic colours come through the classic
+   variables, which styles/compat.css bridges to the new look's. */
+
+.frame {
+  /* text on the classic accent fill (Publish, a chosen date); CreateEvent.module.css falls back to white */
+  --editor-on-accent: var(--a-on-ink);
+  font-family: var(--a-font-ui);
+  color: var(--a-ink);
+}
+
+/* ---------------------------------------------------------------- the phone's bar */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--a-z-bar);
+  height: calc(52px + var(--a-safe-top));
+  padding: var(--a-safe-top) 6px 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  background: var(--a-white);
+  border-bottom: var(--a-hairline);
+}
+.cancel {
+  justify-self: start;
+  padding-inline: 10px;
+}
+.title {
+  margin: 0;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the page */
+.body [class*='_formWrapper_'] > h1 {
+  font-family: var(--a-font-ui);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--a-ink);
+}
+.body [class*='_formWrapper_'] > h1::after {
+  display: none;
+}
+.body [class*='_formWrapper_'] label {
+  font-family: var(--a-font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--a-ink);
+}
+
+/* fields: the app's 48px keyline field; no jump on focus */
+.body [class*='_formWrapper_'] > form :is(input[type='text'], input:not([type]), textarea) {
+  min-height: 48px;
+  border: var(--a-keyline);
+  border-radius: 12px;
+  background: var(--a-white);
+  color: var(--a-ink);
+  font-family: var(--a-font-ui);
+}
+.body [class*='_formWrapper_'] > form :is(input, textarea)::placeholder {
+  color: var(--a-mute);
+}
+.body [class*='_formWrapper_'] > form :is(input, textarea):focus {
+  transform: none;
+  border-color: var(--a-ink);
+  box-shadow: none;
+}
+.body [class*='_formWrapper_'] > form input[type='file'] {
+  min-height: 48px;
+  border-radius: 12px;
+  font-family: var(--a-font-ui);
+  font-size: 15px;
+}
+
+/* the date fields take the row, like every other field */
+.body :global(.react-datepicker-wrapper) {
+  display: block;
+  width: 100%;
+}
+/* the captions toggle reads in sentence case, as its label does */
+.body [class*='_formWrapper_'] [class*='_captionToggle_'] {
+  min-height: 48px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--a-font-ui);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* the audience and category choices: the chosen one is inked, as across the app */
+.body [class*='_formWrapper_'] button[aria-pressed] {
+  border-radius: 14px;
+  font-family: var(--a-font-ui);
+}
+.body [class*='_formWrapper_'] button[aria-pressed]:hover {
+  border-color: var(--a-line-strong);
+  transform: none;
+}
+.body [class*='_formWrapper_'] button[aria-pressed='true'],
+.body [class*='_formWrapper_'] button[aria-pressed='true']:hover {
+  border-color: var(--a-ink);
+  background: var(--a-white);
+  box-shadow: 3px 3px 0 var(--a-shadow-color);
+}
+.body [class*='_formWrapper_'] [class*='_categories_'] > button {
+  justify-content: center;
+  min-height: 48px;
+}
+/* a category of your own: the field and its Add and Cancel in the app's buttons */
+.body [class*='_formWrapper_'] [class*='_customInput_'] {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.body [class*='_formWrapper_'] [class*='_customInput_'] input {
+  flex: 1 1 100%;
+}
+.body [class*='_formWrapper_'] [class*='_customInput_'] button {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-button);
+  background: var(--a-white);
+  color: var(--a-ink);
+  font-family: var(--a-font-ui);
+  font-size: 15px;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
+}
+.body [class*='_formWrapper_'] [class*='_customInput_'] [class*='_addButton_'] {
+  background: var(--a-ink);
+  color: var(--a-on-ink);
+}
+/* the x on a category of your own: a 44px target that keeps the tag its size */
+.body [class*='_formWrapper_'] [class*='_customTag_'] button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -14px -12px -10px;
+}
+.body [class*='_formWrapper_'] [class*='_selectedIndicator_'] {
+  background: var(--a-paper-deep);
+}
+.body [class*='_formWrapper_'] [class*='_selectedCount_'] {
+  color: var(--a-ink);
+}
+.body [class*='_formWrapper_'] [class*='_customCategory_']:not([aria-pressed='true']) {
+  background: var(--bg-secondary);
+}
+
+/* Cancel, Save as draft and Publish: the app's buttons */
+.body [class*='_formWrapper_'] > form > [class*='_actions_'] button {
+  min-height: 48px;
+  border-radius: var(--a-r-button);
+  font-family: var(--a-font-ui);
+  font-weight: 650;
+}
+.body [class*='_formWrapper_'] > form > [class*='_actions_'] button:not(:last-child) {
+  border: var(--a-keyline);
+  background: var(--a-white);
+  color: var(--a-ink);
+}
+.body [class*='_formWrapper_'] > form > [class*='_actions_'] button:last-child {
+  border: var(--a-keyline);
+}
+
+/* The trial-ended message (the page's first block when the plan has run out; it is written with
+   inline styles, so only !important reaches it): a calm card in the app's colours, its link the
+   app's solid button. The words and the link are the page's own. */
+.body > div:first-child:not(:last-child) {
+  margin: 16px var(--a-gutter) 0;
+  padding: 18px 16px !important;
+  border: var(--a-keyline);
+  border-radius: 20px;
+  background: var(--a-white) !important;
+  color: var(--a-ink) !important;
+  font-family: var(--a-font-ui);
+}
+.body > div:first-child:not(:last-child) a {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px !important;
+  border-radius: var(--a-r-button) !important;
+  background: var(--a-ink) !important;
+  color: var(--a-on-ink) !important;
+  font-weight: 650 !important;
+}
+@media (min-width: 900px) {
+  .body > div:first-child:not(:last-child) {
+    max-width: 840px;
+    margin: 24px auto 0;
+  }
+}
+
+/* On a phone the bar says what this is, so the page's own heading is for screen readers, and
+   the form loses its card: the fields get the width of the screen less the gutter. */
+@media (max-width: 899.98px) {
+  .body > div > [class*='_container_'],
+  .body > [class*='_container_'] {
+    min-height: 0;
+    padding: 16px var(--a-gutter) 32px;
+  }
+  .body [class*='_formWrapper_'] > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .body [class*='_formWrapper_'] > form {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* an empty cover is a short box, not a third of the screen */
+  .body [class*='_formWrapper_'] [class*='_previewPlaceholder_'] {
+    height: 140px;
+  }
+}
+
+@media (min-width: 900px) {
+  .body [class*='_formWrapper_'] > h1 {
+    font-size: 40px;
+    margin-bottom: 24px;
+    padding-bottom: 0;
+  }
+}

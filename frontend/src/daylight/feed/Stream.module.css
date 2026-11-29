@@ -52,7 +52,7 @@
   border-radius: 50%;
   flex: none;
   background: var(--a-wash, var(--a-paper-deep));
-  box-shadow: 0 0 0 2px var(--a-ink);
+  box-shadow: 0 0 0 2px var(--a-keyline-color);
 }
 .only {
   margin-left: auto;

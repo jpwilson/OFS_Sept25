@@ -17,10 +17,14 @@
 //   --jobs 3                 viewports checked at once
 //   --shots 4                frames kept per scene and viewport
 //   --no-reset               leave the sample as it is (by default it is reset first)
+//   --scheme light|dark      Playwright's colour scheme and localStorage['ofs.theme'] (no visible
+//                            effect until the dark core reads it)
 //   --notch                  an iPhone added to the home screen: the safe-area insets set (47px
 //                            top, 34px bottom on phones) and the status bar and home indicator drawn
 //                            as opaque bars over the page, so what lands under them is found.
 //                            Headless Chromium has no insets of its own.
+// More scenes come from scripts/daylight/scenes/*.mjs (one file per batch; see harness.mjs and
+// scenes/example.mjs), after the ones listed here.
 // The family tree's scenes (family: <set>) run after the rest, one set at a time with every
 // viewport on it, because the set and the signed-in person are the sample's own state, shared
 // by every page (src/daylight/family/sample.js): a sign-in or sign-up scene on another viewport
@@ -32,6 +36,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { detectOverlap, sweep, highlight, unhighlight, markScroller } from './overlap.mjs'
+import { loadSceneFiles, readScheme, schemeContext, useScheme, reapplyScheme, failRoutes } from './harness.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND = path.resolve(HERE, '../..')
@@ -42,9 +47,10 @@ const { chromium } = requirePw('playwright')
 const args = { base: 'http://127.0.0.1:5371', vp: '360x540,375x560,393x680,390x750,430x800,768x900,1024x700', only: null, out: 'run', replay: null, jobs: 3, shots: 4 }
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '')
-  if (k === 'list' || k === 'notch' || k === 'no-reset') args[k] = true
+  if (k === 'list' || k === 'notch' || k === 'no-reset' || k === 'contrast') args[k] = true
   else args[k] = process.argv[++i]
 }
+const SCHEME = readScheme(args.scheme)
 const TILE_HOSTS = new Set(['tiles.openfreemap.org', 'tiles.mapterhorn.com'])
 const NOW = new Date('2026-11-26T12:00:00')
 const KIT_FILES = fs.existsSync(KIT) ? fs.readdirSync(KIT).filter((f) => /\.jpe?g$/i.test(f)).sort().map((f) => path.join(KIT, f)) : []
@@ -54,7 +60,8 @@ const TETONS = '/event/seven-days-in-the-tetons'
 // {name, path, as: 'maya'|null (signed out), me: a key of ME (the member's account changed),
 //  family: a sample set of src/daylight/family/sample.js (run in the second phase),
 //  prep(page, h), wide: only >= 900, narrow: only < 900, maxW: only this wide or narrower,
-//  noSweep: look once where prep leaves it}
+//  noSweep: look once where prep leaves it, fail: API routes answering 500 for this page only
+//  ('/path' or 'METHOD /path', after /api/v1)}
 // prep opens whatever a person would open; the sweep then scrolls whatever is on top.
 // one at a time across the viewports run at once: two password resets asked for together in
 // the stub do not both come back (a sample quirk, not the app's)
@@ -217,7 +224,7 @@ const SCENES = [
   { name: 'pricing', path: '/pricing' },
   { name: 'notifications', path: '/notifications' },
   { name: 'tags', path: '/tags' },
-  { name: 'sharing', path: '/relationships' },
+  { name: 'sharing', path: '/groups' },
   { name: 'my-feedback', path: '/my-feedback' },
   { name: 'admin-users', path: '/admin/users' },
   // the family tree (docs/app/FAMILY.md): the Hartleys as Maya, then the other sample sets
@@ -339,6 +346,10 @@ const SCENES = [
   { name: 'share-link', path: '/share/tetons-share', as: null },
   { name: 'share-expired', path: '/share/expired-share', as: null },
 ]
+// each batch's own scenes (scripts/daylight/scenes/*.mjs), and the accounts they name
+const extra = await loadSceneFiles(SCENES.map((s) => s.name))
+SCENES.push(...extra.scenes)
+for (const [k, v] of Object.entries(extra.me)) ME[k] ||= v
 if (args.list) {
   console.log(SCENES.map((s) => s.name).join('\n'))
   process.exit(0)
@@ -351,7 +362,7 @@ fs.mkdirSync(OUT, { recursive: true })
 const replay = args.replay ? JSON.parse(fs.readFileSync(args.replay, 'utf8')) : null
 const only = args.only ? new Set(args.only.split(',')) : replay ? new Set(replay.frames.map((f) => f.scene)) : null
 const scenes = SCENES.filter((s) => !only || only.has(s.name))
-const report = { base: args.base, when: new Date().toISOString(), viewports: viewports.map((v) => v.key), findings: [], frames: [], errors: [], unanswered: [] }
+const report = { base: args.base, scheme: SCHEME, when: new Date().toISOString(), viewports: viewports.map((v) => v.key), findings: [], frames: [], errors: [], unanswered: [] }
 
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
 
@@ -367,7 +378,9 @@ async function newPage(vp, as, me) {
     timezoneId: 'America/Chicago',
     permissions: ['microphone'],
     userAgent: phone ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' : undefined,
+    ...schemeContext(SCHEME),
   })
+  await useScheme(ctx, SCHEME)
   const appHost = new URL(args.base).host
   await ctx.route('**/*', async (route) => {
     const u = new URL(route.request().url())
@@ -512,20 +525,28 @@ async function frame(page, vp, scene, label, findings, n) {
   return path.relative(OUT, file)
 }
 
-async function runViewport(vp, set = null) {
+// scenes that could not run on the first pass: {vp, scene, set, line}
+const failedRuns = []
+async function runViewport(vp, set = null, names = null) {
   const pages = {}
   const pageFor = async (as, me) => (pages[`${as || '-'}:${me || ''}`] ||= await newPage(vp, as, me))
-  for (const scene of scenes.filter((s) => (s.family || null) === set)) {
+  for (const scene of scenes.filter((s) => (s.family || null) === set && (!names || names.has(s.name)))) {
     const wide = vp.width >= 900
     if ((scene.wide && !wide) || (scene.narrow && wide) || (scene.maxW && vp.width > scene.maxW)) continue
     const as = scene.as === undefined ? 'maya' : scene.as
     const page = await pageFor(as, scene.me)
     // a scene may leave a sheet open or the voice recorder running: start each from clean
     for (let i = 0; i < 3; i++) await page.keyboard.press('Escape').catch(() => {})
-    if (as === null) await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear() } catch {} }).catch(() => {})
+    if (as === null) {
+      await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear() } catch {} }).catch(() => {})
+      await reapplyScheme(page, SCHEME)
+    }
+    // a scene that opened a ?only= sheet must not leave it on for the next one
+    await page.evaluate(() => { try { sessionStorage.removeItem('ofs.only') } catch {} }).catch(() => {})
     const wanted = replay ? replay.frames.filter((f) => f.scene === scene.name && f.vp === vp.key) : null
     if (replay && !wanted.length) continue
     let n = 0
+    const unfail = await failRoutes(page, scene.fail)
     try {
       await openScene(page, vp, scene)
       if (replay) {
@@ -569,10 +590,14 @@ async function runViewport(vp, set = null) {
       }
       process.stdout.write(`  ${vp.key} ${scene.name} ✓\n`)
     } catch (e) {
-      report.errors.push(`${vp.key} ${scene.name}: ${e.message.split('\n')[0]}`)
+      const line = `${vp.key} ${scene.name}: ${e.message.split('\n')[0]}`
+      report.errors.push(line)
+      failedRuns.push({ vp, scene: scene.name, set, line })
       console.log(`  ${vp.key} ✗ ${scene.name}: ${e.message.split('\n')[0]}`)
       const file = await frame(page, vp, scene, '', [], ++n).catch(() => null)
       if (file) report.frames.push({ vp: vp.key, scene: scene.name, at: { page: 0, inner: 0 }, label: `FAILED: ${e.message.split('\n')[0].slice(0, 80)}`, file, count: 0 })
+    } finally {
+      await unfail().catch(() => {})
     }
   }
   for (const p of Object.values(pages)) await p.context().close()
@@ -606,6 +631,31 @@ if (familySets.length) {
   await fetch(`${args.base}/__fx/viewer?as=maya`).catch(() => {})
 }
 
+// A scene that could not run is tried once more, on its own, from a fresh sample. With a few
+// viewports running at once, scenes that change what the sample holds (a tag deleted, a plan
+// ended, a profile being edited) can trip one another; only a scene that fails alone as well
+// is reported. Its findings, if it now runs, count as usual.
+const firstTry = failedRuns.splice(0)
+if (firstTry.length && !replay) {
+  console.log(`\nretrying ${firstTry.length} scene${firstTry.length === 1 ? '' : 's'} that could not run, one at a time`)
+  for (const f of firstTry) {
+    report.errors = report.errors.filter((e) => e !== f.line)
+    report.frames = report.frames.filter((fr) => !(fr.vp === f.vp.key && fr.scene === f.scene && /^FAILED/.test(fr.label || '')))
+    if (!args['no-reset']) await fetch(`${args.base}/__fx/reset`).catch(() => {})
+    if (f.set) {
+      const as = scenes.find((s) => s.family === f.set).as || 'maya'
+      await fetch(`${args.base}/__fx/family?set=${f.set}&as=${as}`, { redirect: 'manual' }).catch(() => {})
+      await fetch(`${args.base}/__fx/viewer?as=${as}`).catch(() => {})
+    }
+    await runViewport(f.vp, f.set, new Set([f.scene]))
+  }
+  failedRuns.length = 0
+  if (firstTry.some((f) => f.set)) {
+    await fetch(`${args.base}/__fx/family?set=hartley&as=maya`, { redirect: 'manual' }).catch(() => {})
+    await fetch(`${args.base}/__fx/viewer?as=maya`).catch(() => {})
+  }
+}
+
 // ---------------------------------------------------------------- contact sheet
 // Labelled contact sheets, 30 frames a page (one tall page runs past what Chromium can shoot):
 // sheet-01.jpg, sheet-02.jpg...
@@ -622,7 +672,7 @@ async function contactSheets() {
       return `<figure style="margin:0;width:${w}px"><div style="padding:4px 0;min-height:48px;word-break:break-word">${f.vp} · ${f.scene} · ${tag}<br>${(f.label || '').replace(/</g, '&lt;').slice(0, 120)}</div><img style="width:${w}px;border:2px solid #101B3B;border-radius:8px;display:block" src="data:image/jpeg;base64,${img}"></figure>`
     }).join('')
     const html = `<!doctype html><html><body style="margin:0;background:#F4F7FB;font:12px Menlo,monospace;color:#101B3B">
-    <div style="padding:16px 16px 4px;font-weight:700">Daylight overlap sweep · ${args.out}${replay ? ' (replay)' : ''} · page ${n + 1} of ${pages.length} · ${report.findings.length} findings in all · pink: the thing, orange: what it meets</div>
+    <div style="padding:16px 16px 4px;font-weight:700">Daylight overlap sweep · ${args.out}${SCHEME ? ` · ${SCHEME}` : ''}${replay ? ' (replay)' : ''} · page ${n + 1} of ${pages.length} · ${report.findings.length} findings in all · pink: the thing, orange: what it meets</div>
     <div style="display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px">${tiles}</div></body></html>`
     const ctx = await browser.newContext({ viewport: { width: 1700, height: 900 }, deviceScaleFactor: 1 })
     const p = await ctx.newPage()

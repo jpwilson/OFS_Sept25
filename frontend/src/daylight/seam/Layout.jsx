@@ -14,6 +14,7 @@ const ClassicLayout = lazy(() => import('../../components/Layout.jsx'))
 const Shell = lazy(() => import('../shell/Shell.jsx'))
 const UiSheet = ONLY_ENABLED ? lazy(() => import('../dev/UiSheet.jsx')) : null
 const MapSpike = ONLY_ENABLED ? lazy(() => import('../map/Spike.jsx')) : null
+const KitSheet = ONLY_ENABLED ? lazy(() => import('../account/dev/KitSheet.jsx')) : null
 
 export default function Layout() {
   const look = useLook()
@@ -34,10 +35,10 @@ export default function Layout() {
   // cannot ask the server for anything first. With no stored session the answer is known at
   // once; with one, wait for the account to load, showing the frame and a skeleton (the page
   // itself would bounce to /login on its own). While Log out runs, wait too: it sends the
-  // person home next. (The sample's ?only=ui and ?only=spike sheets replace every page, so
-  // they stay open signed out, as before.)
+  // person home next. (The sample's ?only=ui, ?only=spike and ?only=kit sheets replace every
+  // page, so they stay open signed out, as before.)
   const { user, loading: authLoading } = useAuth() || {}
-  const devSheet = (only === 'ui' && UiSheet) || (only === 'spike' && MapSpike)
+  const devSheet = (only === 'ui' && UiSheet) || (only === 'spike' && MapSpike) || (only === 'kit' && KitSheet)
   const reason = !user && !devSheet ? signInReason(loc.pathname, loc.search) : null
   // The router moves to a new address in a transition, so a render of the page being left can
   // still come after Log out has sent the person home: the browser's address has moved on.
@@ -57,7 +58,8 @@ export default function Layout() {
       </>
     )
   }
-  const override = waiting ? <PageSkeleton /> : only === 'ui' && UiSheet ? <UiSheet /> : only === 'spike' && MapSpike ? <MapSpike /> : null
+  const DevSheet = devSheet || null
+  const override = waiting ? <PageSkeleton /> : DevSheet ? <DevSheet /> : null
   return (
     <Suspense fallback={null}>
       <Shell override={override} />

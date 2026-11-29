@@ -15,6 +15,8 @@
 //   --click <css>      click before shooting  --reduced     prefers-reduced-motion
 //   --focus N          press Tab N times and shoot the focused state
 //   --settle ms        extra wait (default 700)
+//   --scheme light|dark  Playwright's colour scheme and localStorage['ofs.theme'] (no visible
+//                      effect until the dark core reads it)
 // Writes frontend/shots/daylight-<out>/<device>-NN.jpg, sheet.jpg (phone first, labelled),
 // sheet-<device>.jpg (one per viewport), report.json. Every run reports console errors, sideways scroll at
 // 390, 768, 1280 and 1920, and the hosts contacted. Service workers are blocked; every host
@@ -24,6 +26,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { readScheme, schemeContext, useScheme } from './harness.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND = path.resolve(HERE, '../..')
@@ -36,6 +39,7 @@ for (let i = 2; i < process.argv.length; i++) {
   if (['full', 'reduced', 'signed-out'].includes(k)) args[k] = true
   else args[k] = process.argv[++i]
 }
+const SCHEME = readScheme(args.scheme)
 const TILE_HOSTS = new Set(['tiles.openfreemap.org', 'tiles.mapterhorn.com'])
 const NOW = new Date('2026-11-26T12:00:00')
 
@@ -70,7 +74,7 @@ const VIEWPORTS = {
 const devices = args.device === 'both' ? ['phone', 'desktop'] : args.device === 'all' ? Object.keys(VIEWPORTS) : [args.device]
 if (devices.some((d) => !VIEWPORTS[d])) throw new Error(`unknown device ${args.device}`)
 
-const report = { base: args.base, as: args['signed-out'] ? null : args.as, shots: [], errors: [], unanswered: [], sideways: [], hosts: {}, aborted: {} }
+const report = { base: args.base, scheme: SCHEME, as: args['signed-out'] ? null : args.as, shots: [], errors: [], unanswered: [], sideways: [], hosts: {}, aborted: {} }
 const bump = (o, k) => (o[k] = (o[k] || 0) + 1)
 
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
@@ -89,7 +93,9 @@ async function newPage(device) {
     timezoneId: 'America/Chicago',
     permissions: ['microphone'],
     userAgent: phone ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' : undefined,
+    ...schemeContext(SCHEME),
   })
+  await useScheme(ctx, SCHEME)
   const appHost = new URL(args.base).host
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url())
@@ -219,7 +225,7 @@ for (const device of devices) {
 async function sheet(only = null) {
   const tiles = report.shots.map((s) => ({ ...s, data: fs.readFileSync(path.join(FRONTEND, s.file)).toString('base64') }))
   const html = `<!doctype html><html><body style="margin:0;background:#F4F7FB;font:13px Menlo,monospace;color:#101B3B">
-  <div style="padding:16px 16px 4px;font-weight:700">daylight-${outName}${only ? ` · ${only} ${VIEWPORTS[only].width}x${VIEWPORTS[only].height}` : ''} · ${new Date().toISOString().slice(0, 16)} · ${report.shots.length} shots · phone first</div>
+  <div style="padding:16px 16px 4px;font-weight:700">daylight-${outName}${SCHEME ? ` · ${SCHEME}` : ''}${only ? ` · ${only} ${VIEWPORTS[only].width}x${VIEWPORTS[only].height}` : ''} · ${new Date().toISOString().slice(0, 16)} · ${report.shots.length} shots · phone first</div>
   ${Object.keys(VIEWPORTS).filter((d) => !only || d === only).map((d) => {
     const t = tiles.filter((x) => x.device === d)
     if (!t.length) return ''

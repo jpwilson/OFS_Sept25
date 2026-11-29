@@ -273,7 +273,7 @@
   align-items: center;
   gap: 3px;
   padding: 2px 7px 2px 5px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: var(--a-r-pill);
   background: var(--a-white);
   font-size: 11.5px;
@@ -311,13 +311,13 @@
   gap: 6px;
   min-height: 38px;
   padding: 0 12px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: var(--a-r-pill);
   background: var(--a-sun);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   cursor: pointer;
 }
 .qChip:focus-visible {
@@ -330,7 +330,7 @@
   padding: 0 6px;
   border-radius: 10px;
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font-size: 12px;
   display: inline-grid;
   place-items: center;

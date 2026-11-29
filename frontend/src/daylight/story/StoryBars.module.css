@@ -123,7 +123,7 @@
   height: 100%;
   transform-origin: 0 50%;
   transition: transform 240ms var(--a-ease);
-  box-shadow: inset 0 0 0 1.5px var(--a-ink);
+  box-shadow: inset 0 0 0 1.5px var(--a-keyline-color);
   border-radius: 3px;
 }
 .map,
@@ -137,7 +137,7 @@
   border-radius: var(--a-r-pill);
   border: var(--a-keyline);
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   font-weight: 750;
   font-size: 15px;
   cursor: pointer;
@@ -193,8 +193,8 @@
   height: 22px;
   border-radius: 7px;
   background: var(--a-tide);
-  border: 2px solid var(--a-ink);
-  box-shadow: 2px 2px 0 var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
+  box-shadow: 2px 2px 0 var(--a-shadow-color);
   transform: rotate(-6deg);
 }
 .shareBtns {

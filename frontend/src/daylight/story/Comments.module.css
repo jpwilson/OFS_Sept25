@@ -62,7 +62,7 @@
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--a-tide-tint);
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
 }
 .when {
   font-size: 12px;

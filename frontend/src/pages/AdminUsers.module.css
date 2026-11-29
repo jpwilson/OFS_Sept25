@@ -277,3 +277,28 @@
     display: none; /* Hide date on mobile */
   }
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The old purple is 3.4:1 on navy; here links
+   and the chosen column take the light ink (--accent in the classic bridge,
+   src/daylight/styles/compat.css) and the family badge the brighter violet. */
+:global(html[data-ofsa-scheme='dark']) .backLink:hover,
+:global(html[data-ofsa-scheme='dark']) .sortable:hover,
+:global(html[data-ofsa-scheme='dark']) .sortActive,
+:global(html[data-ofsa-scheme='dark']) .username,
+:global(html[data-ofsa-scheme='dark']) .toggleBtn:hover,
+:global(html[data-ofsa-scheme='dark']) .pageBtn:hover:not(:disabled) {
+  color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .searchInput:focus,
+:global(html[data-ofsa-scheme='dark']) .toggleBtn:hover,
+:global(html[data-ofsa-scheme='dark']) .pageBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+:global(html[data-ofsa-scheme='dark']) .table tbody tr:hover {
+  background: var(--hover-bg);
+}
+:global(html[data-ofsa-scheme='dark']) .family {
+  background: var(--glass-bg-active);
+  color: var(--accent-purple);
+}

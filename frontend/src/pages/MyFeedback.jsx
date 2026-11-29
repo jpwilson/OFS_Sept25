@@ -1,35 +1,61 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import apiService from '../services/api'
-import { useToast } from '../components/Toast'
+import { useAuth } from '../context/AuthContext'
 import styles from './MyFeedback.module.css'
 
+// The same server as services/api.js
+const API_URL = import.meta.env.VITE_API_URL
+  || (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+      ? 'https://ofs-sept25.vercel.app'
+      : 'http://localhost:8000')
+
+// The words the feedback form uses (components/FeedbackWidget.jsx)
+const TYPE_LABELS = {
+  bug: 'Bug',
+  feature: 'Idea',
+  general: 'Other'
+}
+
 const STATUS_LABELS = {
-  new: 'Submitted',
-  in_progress: 'In Progress',
+  new: 'Sent',
+  in_progress: 'In progress',
   resolved: 'Resolved',
   closed: 'Closed'
 }
 
+const openFeedback = () => window.dispatchEvent(new Event('open-feedback'))
+
+/**
+ * /my-feedback: what the member has sent us and our replies. Its label in the profile menu is
+ * "Your feedback", so that is its title. A failed load says so with Try again; it is never
+ * shown as "No feedback yet".
+ */
 function MyFeedback() {
+  const { user, loading: authLoading } = useAuth()
   const [feedback, setFeedback] = useState([])
-  const [loading, setLoading] = useState(true)
-  const { showToast } = useToast()
+  // 'loading' | 'ready' | 'error'
+  const [state, setState] = useState('loading')
 
   useEffect(() => {
-    loadFeedback()
-  }, [])
+    if (user) loadFeedback()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
 
+  // Not apiService.getMyFeedback(): it answers an empty list when the request fails.
   async function loadFeedback() {
+    setState('loading')
     try {
-      setLoading(true)
-      const data = await apiService.getMyFeedback()
+      const response = await fetch(`${API_URL}/api/v1/feedback/my-feedback`, {
+        headers: await apiService.getAuthHeaders()
+      })
+      if (!response.ok) throw new Error(`my-feedback answered ${response.status}`)
+      const data = await response.json()
       setFeedback(data.feedback || [])
+      setState('ready')
     } catch (err) {
       console.error('Failed to load feedback:', err)
-      showToast('Failed to load feedback', 'error')
-    } finally {
-      setLoading(false)
+      setState('error')
     }
   }
 
@@ -43,33 +69,46 @@ function MyFeedback() {
     })
   }
 
+  const signedOut = !authLoading && !user
+
   return (
-    <div className={styles.container}>
+    <div className={styles.container} data-ui="my-feedback">
       <header className={styles.header}>
-        <Link to="/feed" className={styles.backLink}>← Back</Link>
-        <h1 className={styles.title}>My Feedback</h1>
+        <h1 className={styles.title}>Your feedback</h1>
         <p className={styles.subtitle}>
-          View your submitted feedback and replies from our team
+          What you have sent us, and our replies.
         </p>
       </header>
 
-      {loading ? (
-        <div className={styles.loading}>Loading your feedback...</div>
+      {signedOut ? (
+        <div className={styles.empty}>
+          <h2>Sign in to see your feedback</h2>
+          <p>Your messages to us and our replies are kept with your account.</p>
+          <Link to="/login" className={styles.button}>Sign in</Link>
+        </div>
+      ) : state === 'error' ? (
+        <div className={`${styles.empty} ${styles.error}`} role="alert" data-ui="load-error">
+          <h2>Your feedback did not load.</h2>
+          <p>Something went wrong on our side or with the connection. Try again in a moment.</p>
+          <button type="button" className={styles.button} onClick={loadFeedback}>Try again</button>
+        </div>
+      ) : state === 'loading' ? (
+        <div className={styles.loading} role="status">Loading your feedback…</div>
       ) : feedback.length === 0 ? (
         <div className={styles.empty}>
-          <div className={styles.emptyIcon}>💬</div>
-          <h3>No feedback yet</h3>
-          <p>When you submit feedback using the feedback button, it will appear here along with any replies from our team.</p>
+          <h2>No feedback yet</h2>
+          <p>When you send us feedback, it shows here with any replies from us.</p>
+          <button type="button" className={styles.button} onClick={openFeedback}>Send feedback</button>
         </div>
       ) : (
         <div className={styles.feedbackList}>
           {feedback.map(item => (
-            <div key={item.id} className={styles.feedbackCard}>
+            <article key={item.id} className={styles.feedbackCard}>
               <div className={styles.cardHeader}>
-                <span className={`${styles.typeBadge} ${styles[item.feedback_type]}`}>
-                  {item.feedback_type}
+                <span className={`${styles.typeBadge} ${styles[item.feedback_type] || ''}`}>
+                  {TYPE_LABELS[item.feedback_type] || item.feedback_type}
                 </span>
-                <span className={`${styles.statusBadge} ${styles[item.status]}`}>
+                <span className={`${styles.statusBadge} ${styles[item.status] || ''}`}>
                   {STATUS_LABELS[item.status] || item.status}
                 </span>
                 <span className={styles.date}>{formatDate(item.created_at)}</span>
@@ -84,7 +123,7 @@ function MyFeedback() {
                   {item.attachment_url.includes('video') ? (
                     <video src={item.attachment_url} controls className={styles.attachmentMedia} />
                   ) : (
-                    <img src={item.attachment_url} alt="Attachment" className={styles.attachmentMedia} />
+                    <img src={item.attachment_url} alt="What you attached" className={styles.attachmentMedia} />
                   )}
                 </div>
               )}
@@ -92,8 +131,7 @@ function MyFeedback() {
               {item.admin_reply && (
                 <div className={styles.replySection}>
                   <div className={styles.replyHeader}>
-                    <span className={styles.replyIcon}>💬</span>
-                    <span className={styles.replyLabel}>Reply from Our Family Socials</span>
+                    <span className={styles.replyLabel}>Our reply</span>
                     {item.admin_reply_at && (
                       <span className={styles.replyDate}>{formatDate(item.admin_reply_at)}</span>
                     )}
@@ -103,7 +141,7 @@ function MyFeedback() {
                   </div>
                 </div>
               )}
-            </div>
+            </article>
           ))}
         </div>
       )}

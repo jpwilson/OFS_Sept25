@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import {
   Avatar, AvatarStack, Button, Card, cardLink, Chip, Dialog, EmptyState, Field, Head, Icon, IconButton, ICON_NAMES,
-  Label, Menu, Readout, Segmented, Sheet, Skeleton, SkeletonText, Sticker, Stub, WASHES,
+  Label, Menu, Readout, Segmented, Sheet, Skeleton, SkeletonText, Sticker, Stub, Switch, WASHES,
 } from '../ui/index.js'
 import { RouteSketch } from '../map/RouteSketch.jsx'
 import { dateRange, readTime, shortPlace, timeLabel } from '../lib/format.js'
@@ -34,6 +34,7 @@ export default function UiSheet() {
   const [chips, setChips] = useState({ following: true, vacations: false })
   const [sheet, setSheet] = useState(false)
   const [dialog, setDialog] = useState(false)
+  const [on, setOn] = useState(true)
   return (
     <div className={`a-wrap ${s.sheet}`} data-ui="ui-sheet">
       <header className={s.top}>
@@ -71,6 +72,12 @@ export default function UiSheet() {
         <Chip onRemove={() => {}} dot wash="fizz">Birthdays</Chip>
         <Chip icon="calendar">June 2026</Chip>
         <Chip size="sm" dot wash="lime">Day 3</Chip>
+      </Row>
+
+      <Row title="Switch">
+        <Switch label="New-story emails" checked={on} onChange={setOn} />
+        <Switch label="Off" checked={false} onChange={() => {}} />
+        <Switch label="Disabled" checked disabled onChange={() => {}} />
       </Row>
 
       <Row title="Segmented">

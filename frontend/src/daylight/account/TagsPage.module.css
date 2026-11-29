@@ -1,0 +1,164 @@
+/* Tags (round 2, plan B "B7"). Tokens only; the account kit draws the frame. */
+.root {
+  min-width: 0;
+}
+
+/* "Back to your family tree", only when opened from the tree (as Notifications does it) */
+.backWrap {
+  max-width: calc(720px + 2 * var(--a-gutter));
+  padding-top: 12px;
+}
+.back {
+  margin-left: -12px;
+}
+.afterBack {
+  padding-top: 8px;
+}
+
+/* the count and Add someone, above the list */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.count {
+  margin: 0;
+  font-family: var(--a-font-mono);
+  font-size: var(--a-size-label);
+  letter-spacing: var(--a-track-label);
+  text-transform: uppercase;
+  color: var(--a-ink);
+}
+.note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--a-r-readout);
+  background: var(--a-lime-tint);
+  color: var(--a-ink);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the list: one keyline box, a row per tag */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  background: var(--a-white);
+  overflow: hidden;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+  min-width: 0;
+}
+.row + .row {
+  border-top: 1px solid var(--a-line);
+}
+.fresh {
+  background: var(--a-lime-tint);
+}
+.open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  align-self: stretch;
+  padding: 12px 4px 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+a.open:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  a.open:hover {
+    background: var(--a-paper);
+  }
+}
+.words {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  font-weight: 750;
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.word {
+  color: var(--a-mute);
+  font-size: 14.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.chevron {
+  flex: none;
+  color: var(--a-mute);
+}
+.edit {
+  flex: none;
+  margin: 0 8px 0 2px;
+}
+
+.foot {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--a-mute);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* ---- the add and edit sheet */
+.sheetBody {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sheetLead {
+  margin: 0;
+  color: var(--a-mute);
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* TagForm brings its own submit button; here the sheet's pinned footer submits instead */
+.sheetBody [data-ui='tag-form'] > button[type='submit'] {
+  display: none;
+}
+.danger {
+  padding-top: 14px;
+  border-top: 1px solid var(--a-line);
+}
+.deleteButton {
+  color: var(--a-danger);
+  margin-left: -12px;
+}
+
+/* ---- the delete question */
+.dialogBody {
+  display: grid;
+  gap: 10px;
+}
+.dialogText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.error {
+  margin: 0;
+  color: var(--a-danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}

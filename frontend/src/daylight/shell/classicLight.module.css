@@ -1,37 +1,207 @@
-/* TEMPORARY, until /billing is redesigned or the new look gains a dark mode: a light skin for
-   the classic Plan and billing page (pages/Billing.module.css), which is drawn dark in every
-   theme, so it does not turn into a dark page under the light app bar. Billing.jsx and its
-   CSS stay untouched; the page's CSS-module classes are matched by their local name
-   ("_statusCard_<hash>_<line>" in dev and in builds), only inside main while on /billing. */
+/* The new look's skin for the classic Plan and billing page (pages/Billing.jsx and
+   Billing.module.css), which is drawn dark in every theme and keeps that look under
+   ?look=classic. Here it becomes an account page in the app's colours, light or dark: an ink
+   title on the left, white cards, ink buttons, tinted badges, no gradients. Tokens only. The page's CSS-module classes are
+   matched by their local name ("_statusCard_<hash>_<line>" in dev and in builds), only inside
+   main while on /billing (Shell.jsx). The page's own logic (Stripe, checkout) is untouched. */
 .billing :global([class*='_container_']) {
   background: transparent;
+  min-height: 0;
+  padding: 24px var(--a-gutter) 48px;
+}
+.billing :global([class*='_content_']) {
+  max-width: 720px;
 }
 .billing :global(:is([class*='_statusCard_'], [class*='_priceCard_'], [class*='_planDetailsCard_'], [class*='_paymentHistoryCard_'], [class*='_billingSettingsCard_'], [class*='_lifetimeCard_'], [class*='_faqItem_'])) {
   background: var(--a-white);
   border: var(--a-keyline);
   border-radius: var(--a-r-card);
 }
+.billing :global(:is([class*='_statusCard_'], [class*='_planDetailsCard_'], [class*='_paymentHistoryCard_'], [class*='_billingSettingsCard_'])) {
+  padding: 20px 16px;
+}
 .billing :global(:is([class*='_billingToggle_'], [class*='_paymentRow_'])) {
   background: var(--a-paper);
 }
-.billing :global([class*='_billingToggle_']) {
-  border: 2px solid var(--a-line);
+
+/* ---- the title: the account kit's page head (ui/Head size="page"), on the left */
+.billing :global([class*='_header_']) {
+  margin-bottom: 24px;
 }
+.billing :global(h1[class*='_title_']) {
+  margin: 0;
+  text-align: left;
+  font-family: var(--a-font-ui);
+  font-weight: 800;
+  font-stretch: 90%;
+  font-size: var(--a-size-page);
+  line-height: 1.02;
+  letter-spacing: var(--a-track-head);
+  color: var(--a-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.billing :global(:is([class*='_statusHeader_'] h2, [class*='_planDetailsCard_'] h2, [class*='_paymentHistoryHeader_'] h2, [class*='_billingSettingsCard_'] h2, [class*='_faqSection_'] h2, [class*='_priceHeader_'] h3, [class*='_lifetimeHeader_'] h3)) {
+  font-family: var(--a-font-ui);
+  font-weight: 750;
+  font-stretch: 95%;
+  letter-spacing: -0.015em;
+}
+
 /* words drawn white or light grey for a dark page: ink, and the muted ink for the quiet ones */
-.billing :global(:is([class*='_statusHeader_'] h2, [class*='_priceHeader_'] h3, [class*='_price_'], [class*='_faqSection_'] h2, [class*='_faqItem_'] h3, [class*='_lifetimeHeader_'] h3, [class*='_planDetailsCard_'] h2, [class*='_planDetailValue_'], [class*='_paymentHistoryHeader_'] h2, [class*='_billingSettingsCard_'] h2, [class*='_settingLabel_'], [class*='_canceledMessage_'] strong, [class*='_paymentRow_'])) {
+.billing :global(:is([class*='_statusHeader_'] h2, [class*='_priceHeader_'] h3, [class*='_price_'], [class*='_faqSection_'] h2, [class*='_faqItem_'] h3, [class*='_lifetimeHeader_'] h3, [class*='_planDetailsCard_'] h2, [class*='_planDetailValue_'], [class*='_paymentHistoryHeader_'] h2, [class*='_billingSettingsCard_'] h2, [class*='_settingLabel_'], [class*='_canceledMessage_'] strong, [class*='_paymentRow_'], [class*='_daysCount_'], [class*='_currency_'], [class*='_totalSpent_'], [class*='_statusPaid_'], [class*='_emailSentMessage_'])) {
   color: var(--a-ink);
 }
-.billing :global(:is([class*='_statusContent_'], [class*='_statusSubtext_'], [class*='_period_'], [class*='_monthlyBreakdown_'], [class*='_features_'] li, [class*='_guarantee_'], [class*='_troubleshootNote_'], [class*='_faqItem_'] p, [class*='_canceledMessage_'] p, [class*='_lifetimeDescription_'], [class*='_planDetailLabel_'], [class*='_trialNotice_'], [class*='_loadingText_'], [class*='_emptyText_'], [class*='_paymentTableHeader_'], [class*='_settingDescription_'], [class*='_toggleOption_']:not([class*='_active_']))) {
+.billing :global(:is([class*='_statusContent_'], [class*='_statusSubtext_'], [class*='_period_'], [class*='_monthlyBreakdown_'], [class*='_features_'] li, [class*='_guarantee_'], [class*='_troubleshootNote_'], [class*='_faqItem_'] p, [class*='_canceledMessage_'] p, [class*='_lifetimeDescription_'], [class*='_planDetailLabel_'], [class*='_trialNotice_'], [class*='_loadingText_'], [class*='_emptyText_'], [class*='_paymentTableHeader_'], [class*='_settingDescription_'], [class*='_toggleOption_']:not([class*='_active_']), [class*='_paymentRow_'] span:nth-child(2))) {
   color: var(--a-mute);
 }
+.billing :global([class*='_features_'] li) {
+  border-bottom-color: var(--a-line);
+}
+.billing :global([class*='_features_'] li::before) {
+  color: var(--a-ink);
+}
+
+/* ---- badges: ink words on a tint, as the app's stickers */
+.billing :global(:is([class*='_badge_'], [class*='_lifetimeBadge_'])) {
+  background: var(--a-tide-tint);
+  color: var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
+  border-radius: var(--a-r-pill);
+  padding: 3px 10px;
+  font-weight: 700;
+}
+.billing :global([class*='_trialBadge_']) {
+  background: var(--a-sun-tint);
+}
+.billing :global([class*='_cancelingBadge_']) {
+  background: var(--a-zest-tint);
+}
+.billing :global([class*='_expiredBadge_']) {
+  background: var(--a-paper-deep);
+}
+.billing :global([class*='_lifetimeBadge_']) {
+  background: var(--a-zest-tint);
+  text-transform: none;
+}
+.billing :global([class*='_earlyBirdAlert_']) {
+  background: var(--a-sun-tint);
+  border: 2px solid var(--a-keyline-color);
+  border-radius: var(--a-r-readout);
+  color: var(--a-ink);
+}
+.billing :global([class*='_trialNotice_']) {
+  background: var(--a-paper);
+  border: 0;
+  border-radius: var(--a-r-readout);
+}
+
+/* ---- Monthly and Annual: the app's segmented control */
+.billing :global([class*='_billingToggle_']) {
+  border: 2px solid var(--a-keyline-color);
+  border-radius: var(--a-r-button);
+}
+.billing :global([class*='_toggleOption_']) {
+  min-height: 40px;
+  font-weight: 650;
+}
+.billing :global([class*='_toggleOption_'][class*='_active_']) {
+  background: var(--a-ink);
+  color: var(--a-on-ink);
+}
+.billing :global([class*='_saveBadge_']) {
+  background: var(--a-lime);
+  color: var(--a-on-wash);
+  font-weight: 700;
+}
+
+/* ---- buttons: the app's solid ink and ghost buttons (ui/Button), 44px tall */
+.billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_'], [class*='_lifetimeButton_'], [class*='_secondaryButton_'], [class*='_emailHistoryButton_'])) {
+  min-height: var(--a-target);
+  padding: 0 18px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-button);
+  font-family: var(--a-font-ui);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+  transition: transform var(--a-dur) var(--a-ease), box-shadow var(--a-dur) var(--a-ease);
+}
+.billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_'])) {
+  background: var(--a-ink);
+  color: var(--a-on-ink);
+}
+.billing :global(:is([class*='_lifetimeButton_'], [class*='_secondaryButton_'], [class*='_emailHistoryButton_'])) {
+  background: var(--a-white);
+  color: var(--a-ink);
+}
+.billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_'], [class*='_lifetimeButton_'], [class*='_secondaryButton_'], [class*='_emailHistoryButton_']):disabled) {
+  opacity: 0.45;
+}
+@media (hover: hover) {
+  .billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_'], [class*='_lifetimeButton_'], [class*='_secondaryButton_'], [class*='_emailHistoryButton_']):not(:disabled):hover) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--a-shadow);
+    background-color: var(--a-white);
+  }
+  .billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_']):not(:disabled):hover) {
+    background-color: var(--a-ink);
+    box-shadow: 4px 4px 0 var(--a-tide);
+  }
+}
+
+/* ---- the receipt switch: the app's Switch (ui/Switch), a 48x28 track */
+.billing :global([class*='_toggleButton_']) {
+  width: 48px;
+  height: 28px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-pill);
+  background: var(--a-paper-deep);
+}
+.billing :global([class*='_toggleButton_'][class*='_toggleOn_']) {
+  background: var(--a-ink);
+}
+.billing :global([class*='_toggleButton_']:disabled) {
+  opacity: 0.4;
+}
+.billing :global([class*='_toggleKnob_']) {
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border: var(--a-keyline);
+  background: var(--a-white);
+}
+.billing :global([class*='_toggleOn_'] [class*='_toggleKnob_']) {
+  transform: translateX(20px);
+}
+
+/* ---- notes at the top of the page and under a control */
+.billing :global(:is([class*='_successMessage_'], [class*='_canceledMessage_'], [class*='_errorMessage_'])) {
+  border: 2px solid var(--a-keyline-color);
+  border-radius: var(--a-r-readout);
+}
+.billing :global([class*='_successMessage_']) {
+  background: var(--a-lime-tint);
+}
+.billing :global([class*='_canceledMessage_']) {
+  background: var(--a-paper-deep);
+}
+.billing :global([class*='_errorMessage_']) {
+  background: var(--a-white);
+  border-color: var(--a-danger);
+}
 .billing :global([class*='_successMessage_'] strong) {
-  color: #1f7a45;
+  color: var(--a-ink);
 }
 .billing :global([class*='_successMessage_'] p) {
   color: var(--a-ink);
 }
 .billing :global([class*='_errorMessage_'] p) {
   color: var(--a-danger);
+  font-weight: 600;
 }
 .billing :global([class*='_couponInput_']) {
   background: var(--a-white);
@@ -41,6 +211,7 @@
 .billing :global(:is([class*='_paymentTableHeader_'], [class*='_paymentActions_'])) {
   border-color: var(--a-line);
 }
-.billing :global([class*='_toggleButton_']:not([class*='_toggleOn_'])) {
-  background: var(--a-line-strong);
+.billing :global([class*='_paymentActions_']) {
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }

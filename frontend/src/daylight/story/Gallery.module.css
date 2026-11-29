@@ -59,7 +59,7 @@
   padding: 1px 7px;
   border-radius: var(--a-r-pill);
   background: var(--a-white);
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   display: inline-flex;
   align-items: center;
   gap: 4px;

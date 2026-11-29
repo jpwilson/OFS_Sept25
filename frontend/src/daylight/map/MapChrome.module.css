@@ -4,7 +4,7 @@
   padding: 3px 8px;
   max-width: 100%;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.86);
+  background: color-mix(in srgb, var(--a-white) 86%, transparent);
   color: var(--a-ink);
   font: 500 10.5px/1.35 var(--a-font-ui);
   letter-spacing: 0.01em;
@@ -62,16 +62,16 @@
   padding: 0 14px;
 }
 .stack > .btn + .btn {
-  border-top: 2px solid var(--a-ink);
+  border-top: 2px solid var(--a-keyline-color);
 }
 .row > .btn + .btn {
   border-top: 0;
-  border-left: 2px solid var(--a-ink);
+  border-left: 2px solid var(--a-keyline-color);
 }
 .btn[aria-pressed='true'],
 .btn[aria-checked='true'] {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .btn:disabled {
   opacity: 0.4;
@@ -83,7 +83,7 @@
 }
 .btn[aria-pressed='true']:focus-visible,
 .btn[aria-checked='true']:focus-visible {
-  outline-color: var(--a-white);
+  outline-color: var(--a-on-ink);
 }
 @media (hover: hover) {
   .btn:not(:disabled):not([aria-pressed='true']):not([aria-checked='true']):hover {

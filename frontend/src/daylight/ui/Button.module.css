@@ -29,7 +29,7 @@
 }
 .solid {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .ghost {
   background: var(--a-white);
@@ -47,7 +47,7 @@
 }
 .btn[data-wash] {
   background: var(--a-wash);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
 }
 @media (hover: hover) {
   .solid:not(:disabled):hover,

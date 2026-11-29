@@ -5,10 +5,10 @@
 // share-link states. Requests: GET /events/{id} (or /share/{token}), then comments, tags
 // and likes in parallel (useStoryExtras); photo stats when the text nears the screen.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useToast } from '../../components/Toast.jsx'
-import ShareEventModal from '../../components/ShareEventModal.jsx'
+import ShareSheet from './ShareSheet.jsx'
 import { usePeople, useStory, useStoryExtras } from '../lib/data.js'
 import { apiFetch } from '../lib/http.js'
 import { useDesktop } from '../lib/capability.js'
@@ -45,6 +45,15 @@ export default function StoryPage({ isShareMode = false }) {
   const people = usePeople()
   const { parsed, journey } = useParsedStory(story.event)
   const event = story.event
+  const loc = useLocation()
+  // Notifications links a comment or reply to /event/<slug>#ofsa-comments: go there once it is drawn
+  const hashDone = useRef(null)
+  useEffect(() => {
+    const id = loc.hash.slice(1)
+    if (!event || !id || hashDone.current === loc.key) return
+    hashDone.current = loc.key
+    setTimeout(() => scrollToEl(document.getElementById(id)), 120)
+  }, [event, loc.hash, loc.key])
   const mode = isShareMode ? 'share' : 'read'
   const isAuthor = !isShareMode && !!user && !!event && user.username === event.author_username
   const editingBlocked = isAuthor && !canAccessContent && (isExpired || isTrialExpired)
@@ -383,7 +392,7 @@ export default function StoryPage({ isShareMode = false }) {
         {askErr ? <p className={s.dialogErr} role="alert">{askErr}</p> : null}
       </Dialog>
 
-      {isAuthor ? <ShareEventModal isOpen={sheet === 'share'} onClose={() => setSheet(null)} event={event} /> : null}
+      {isAuthor ? <ShareSheet open={sheet === 'share'} onClose={() => setSheet(null)} event={event} /> : null}
     </div>
   )
 }

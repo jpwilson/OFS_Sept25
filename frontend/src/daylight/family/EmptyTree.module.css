@@ -22,7 +22,7 @@
   left: 44px;
   right: 44px;
   top: calc(18px + 44px);
-  border-top: 3px dashed var(--a-ink);
+  border-top: 3px dashed var(--a-keyline-color);
   opacity: 0.35;
 }
 .me,
@@ -50,7 +50,7 @@
   place-items: center;
   width: 88px;
   height: 88px;
-  border: 3px dashed var(--a-ink);
+  border: 3px dashed var(--a-keyline-color);
   border-radius: 50%;
   background: var(--a-white);
   color: var(--a-ink);

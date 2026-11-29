@@ -250,3 +250,31 @@
     text-align: center;
   }
 }
+
+/* ---- Dark: the new look in dark only (html[data-ofsa-scheme='dark'] is never set in light or in
+   the classic look, so both keep the colours above). The panel was drawn dark already; here it
+   takes the app's navy surface and keyline from the classic variables
+   (src/daylight/styles/compat.css), and its quiet words become readable. The gradient badge and
+   buttons keep their colours. */
+:global(html[data-ofsa-scheme='dark']) .modal {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  box-shadow: 0 20px 60px var(--shadow-color);
+}
+:global(html[data-ofsa-scheme='dark']) .closeX,
+:global(html[data-ofsa-scheme='dark']) .dontShowButton {
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .closeX:hover,
+:global(html[data-ofsa-scheme='dark']) .dontShowButton:hover,
+:global(html[data-ofsa-scheme='dark']) .features h3 {
+  color: var(--text-primary);
+}
+:global(html[data-ofsa-scheme='dark']) .trialInfo p,
+:global(html[data-ofsa-scheme='dark']) .bonusContent p,
+:global(html[data-ofsa-scheme='dark']) .features li {
+  color: var(--text-secondary);
+}
+:global(html[data-ofsa-scheme='dark']) .trialInfo {
+  background: var(--bg-tertiary);
+}

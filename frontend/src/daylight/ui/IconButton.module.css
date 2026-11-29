@@ -22,23 +22,23 @@
   cursor: not-allowed;
 }
 .keyline {
-  border-color: var(--a-ink);
+  border-color: var(--a-keyline-color);
   background: var(--a-white);
 }
 .solid {
   border-color: var(--a-ink);
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 /* floating over a map or a photo */
 .float {
-  border-color: var(--a-ink);
+  border-color: var(--a-keyline-color);
   background: var(--a-white);
   box-shadow: var(--a-shadow-sm);
 }
 .btn[aria-pressed='true'] {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
   border-color: var(--a-ink);
 }
 @media (hover: hover) {
@@ -59,8 +59,8 @@
   padding: 0 4px;
   border-radius: 9px;
   background: var(--a-fizz);
-  color: var(--a-ink);
-  border: 2px solid var(--a-ink);
+  color: var(--a-on-wash);
+  border: 2px solid var(--a-keyline-color);
   font-family: var(--a-font-mono);
   font-size: 10px;
   line-height: 14px;

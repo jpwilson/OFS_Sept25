@@ -15,23 +15,31 @@
   color-scheme: light;
 }
 
-/* Page-level effects: present only while a Daylight screen is mounted. */
+/* Page-level effects: present only while a Daylight screen is mounted. <html> and <body> sit
+   outside .ofsa, where the tokens are not defined, so the page colours are written out here
+   (paper and ink of each scheme; scripts/daylight/colors-allow.json lists them). */
 html.ofsa-on,
 html.ofsa-on body {
   background: #f4f7fb;
   color: #101b3b;
   color-scheme: light;
 }
+html.ofsa-on[data-ofsa-scheme='dark'],
+html.ofsa-on[data-ofsa-scheme='dark'] body {
+  background: #0d1430;
+  color: #eef2fa;
+  color-scheme: dark;
+}
 
 /* Focus: 2px ink ring 2px outside the control, on every control. The gap shows the
    surface behind it (paper or white). Controls on a photo or a wash add their own white
-   halo with .a-focus-halo or a module rule. */
+   halo with .a-focus-halo or a module rule (white in both schemes: it sits on a photo). */
 .ofsa :focus-visible {
   outline: 2px solid var(--a-ink);
   outline-offset: 2px;
 }
 .ofsa .a-focus-halo:focus-visible {
-  box-shadow: 0 0 0 2px var(--a-white), 0 0 0 6px var(--a-white);
+  box-shadow: 0 0 0 2px var(--a-on-photo), 0 0 0 6px var(--a-on-photo);
 }
 .ofsa :focus:not(:focus-visible) {
   outline: none;
@@ -54,7 +62,7 @@ html.ofsa-on body {
 }
 .ofsa ::selection {
   background: var(--a-sun);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
 }
 
 /* ---- utility classes (one class strong, so a module class can override) */
