@@ -40,22 +40,25 @@ function MutedPeople({ muted, me, onChanged }) {
     const t = term.trim()
     if (t.length < 2) {
       setFound([])
+      setSearching(false)
       return
     }
     const ctl = new AbortController()
     setSearching(true)
     const timer = setTimeout(() => {
+      setError(null)
       searchPeople(t, { signal: ctl.signal })
         .then((rows) => {
           const mutedIds = new Set(muted.map((m) => m.id))
           setFound((rows || []).filter((r) => r.username !== me && !mutedIds.has(r.id)).slice(0, 6))
         })
         .catch((e) => e?.name !== 'AbortError' && setError('Search did not work. Try again.'))
-        .finally(() => setSearching(false))
+        .finally(() => !ctl.signal.aborted && setSearching(false)) // a newer search owns the spinner
     }, 250)
     return () => {
       clearTimeout(timer)
       ctl.abort()
+      setSearching(false) // a search cancelled before its timer fired never reaches its finally
     }
   }, [term, muted, me])
 

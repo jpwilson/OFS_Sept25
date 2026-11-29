@@ -3,7 +3,9 @@
 // here ever returns mock data: a page shows an honest error with Retry.
 //
 //   useFeed({orderBy}) -> {events, loading, error, hasMore, loadMore, refresh, loadAll}
-//   usePeople() -> {following, faceFor(username, fullName?), muted, refreshMuted, me, loading}
+//   invalidateFeeds()   (also on window event 'ofs:stories-changed') every cached list is out of date
+//   usePeople({maxAge}) -> {following, faceFor(username, fullName?), muted, refreshMuted, me, loading}
+//   refreshPeople()     reload the follow and muted lists (after a follow or an unfollow)
 //   useStory(idOrSlug, {shareToken}) -> {event, images, locations, privacyError, error, shareContext, loading, reload}
 //   useStoryExtras(eventId, {shareToken}) -> {comments, tags, likes, loading, error, actions}
 //   useMediaStats(mediaIds, shareToken?) -> {stats, react(id, type), unreact(id), loading}
@@ -34,23 +36,34 @@ function createStore(initial) {
       subs.add(f)
       return () => subs.delete(f)
     },
+    watched: () => subs.size > 0,
   }
 }
 
 // ---------------------------------------------------------------- feed
-// One cache per order, kept across pages, so Back returns to the same list instantly.
+// One cache per order, kept across pages, so Back returns to the same list instantly. The
+// cache belongs to one account: when someone else signs in on the same device it starts empty
+// (a request still running for the last account lands in the store it started on, not this one).
 const feeds = new Map()
-function feedStore(orderBy) {
+let feedOwner = null
+function feedStore(orderBy, owner = feedOwner) {
+  if (owner !== feedOwner) {
+    feeds.clear()
+    feedOwner = owner
+  }
   if (!feeds.has(orderBy)) {
     feeds.set(orderBy, createStore({ events: [], loading: false, error: null, done: false, fetchedAt: 0, inflight: null }))
   }
   return feeds.get(orderBy)
 }
 
-async function loadPage(orderBy, reset) {
+// reset: page one replaces the list. merge (with reset): page one replaces the front of the
+// list and the stories loaded after it stay, so a stale list refreshed on Back keeps its length.
+async function loadPage(orderBy, reset, merge = false) {
   const st = feedStore(orderBy)
   const cur = st.get()
-  if (cur.inflight) return cur.inflight
+  // A reset asked for while a page loads runs after it, instead of being dropped
+  if (cur.inflight) return reset ? cur.inflight.then(() => loadPage(orderBy, true, merge)) : cur.inflight
   if (!reset && (cur.done || cur.events.length >= CAP)) return
   const skip = reset ? 0 : cur.events.length
   const p = (async () => {
@@ -59,10 +72,21 @@ async function loadPage(orderBy, reset) {
       const page = await apiFetch('/events', { query: { order_by: orderBy, skip, limit: PAGE } })
       const list = Array.isArray(page) ? page : []
       st.set((s) => {
-        const base = reset ? [] : s.events
-        const seen = new Set(base.map((e) => e.id))
-        const events = [...base, ...list.filter((e) => !seen.has(e.id))].slice(0, CAP)
-        return { events, done: list.length < PAGE || events.length >= CAP, fetchedAt: Date.now(), loading: false }
+        let events, done = list.length < PAGE
+        if (merge) {
+          // keep what was loaded after the last story that page one still has
+          const fresh = new Set(list.map((e) => e.id))
+          let last = -1
+          if (!done) s.events.forEach((e, i) => fresh.has(e.id) && (last = i))
+          const tail = last >= 0 ? s.events.slice(last + 1).filter((e) => !fresh.has(e.id)) : []
+          events = [...list, ...tail].slice(0, CAP)
+          if (tail.length) done = s.done
+        } else {
+          const base = reset ? [] : s.events
+          const seen = new Set(base.map((e) => e.id))
+          events = [...base, ...list.filter((e) => !seen.has(e.id))].slice(0, CAP)
+        }
+        return { events, done: done || events.length >= CAP, fetchedAt: Date.now(), loading: false }
       })
     } catch (e) {
       st.set({ error: e, loading: false })
@@ -82,22 +106,28 @@ async function loadPage(orderBy, reset) {
  * List items are production-shaped: no description, images, locations or counts.
  */
 export function useFeed({ orderBy = 'event_date' } = {}) {
-  const st = feedStore(orderBy)
+  const { user, loading: authLoading } = useAuth() || {}
+  const owner = user?.id ?? null
+  const st = feedStore(orderBy, owner)
   const s = useSyncExternalStore(st.subscribe, st.get, st.get)
   useEffect(() => {
+    if (authLoading || owner == null) return // load once we know whose list it is
     const cur = st.get()
     if (!cur.fetchedAt && !cur.inflight) loadPage(orderBy, true)
-    else if (Date.now() - cur.fetchedAt > 60000 && !cur.inflight) loadPage(orderBy, true)
-  }, [orderBy])
-  const loadMore = useCallback(() => loadPage(orderBy, false), [orderBy])
-  const refresh = useCallback(() => loadPage(orderBy, true), [orderBy])
+    else if (Date.now() - cur.fetchedAt > 60000 && !cur.inflight) loadPage(orderBy, true, true)
+  }, [orderBy, owner, authLoading])
+  // new callbacks for a new account, so a page that loads everything does it again
+  const loadMore = useCallback(() => loadPage(orderBy, false), [orderBy, owner])
+  const refresh = useCallback(() => loadPage(orderBy, true), [orderBy, owner])
   const loadAll = useCallback(async () => {
-    for (let i = 0; i < CAP / PAGE; i++) {
+    if (owner == null) return
+    // room for a reset on the way (a refresh or a mute starts the list again from page one)
+    for (let i = 0; i < (2 * CAP) / PAGE; i++) {
       const cur = feedStore(orderBy).get()
       if (cur.done || cur.events.length >= CAP || cur.error) return
       await loadPage(orderBy, false)
     }
-  }, [orderBy])
+  }, [orderBy, owner])
   return {
     events: s.events,
     loading: s.loading || (!s.fetchedAt && !s.error),
@@ -109,19 +139,39 @@ export function useFeed({ orderBy = 'event_date' } = {}) {
   }
 }
 
+/**
+ * Every cached list is out of date (a story was published, saved, moved to drafts or the
+ * trash, restored or deleted): a list on screen reloads now, the others when next shown.
+ * Runs on window event 'ofs:stories-changed', which the code that changed the story sends.
+ */
+export function invalidateFeeds() {
+  for (const [orderBy, st] of feeds) {
+    if (st.watched() || st.get().inflight) loadPage(orderBy, true)
+    else st.set({ fetchedAt: 0 })
+  }
+}
+if (typeof window !== 'undefined') window.addEventListener('ofs:stories-changed', invalidateFeeds)
+
 // ---------------------------------------------------------------- people
-const people = createStore({ following: [], muted: [], loading: false, fetchedFor: null, error: null })
+const people = createStore({ following: [], muted: [], loading: false, fetchedFor: null, fetchedAt: 0, error: null })
 async function loadPeople(userId) {
-  people.set({ loading: true, fetchedFor: userId })
+  if (people.get().fetchedFor !== userId) people.set({ loading: true, fetchedFor: userId, following: [], muted: [] })
   try {
     const [following, muted] = await Promise.all([
       apiFetch('/users/me/following').catch(() => []),
       apiFetch('/users/me/muted').catch(() => []),
     ])
-    people.set({ following: following || [], muted: muted || [], loading: false, error: null })
+    if (people.get().fetchedFor !== userId) return // someone else signed in meanwhile
+    people.set({ following: following || [], muted: muted || [], loading: false, error: null, fetchedAt: Date.now() })
   } catch (e) {
-    people.set({ loading: false, error: e })
+    if (people.get().fetchedFor === userId) people.set({ loading: false, error: e })
   }
+}
+
+/** Reload the follow and muted lists of the person signed in (after a follow or an unfollow). */
+export function refreshPeople() {
+  const { fetchedFor } = people.get()
+  return fetchedFor != null ? loadPeople(fetchedFor) : Promise.resolve()
 }
 
 /**
@@ -129,19 +179,26 @@ async function loadPeople(userId) {
  * faceFor(username, fullName) -> {username, name, avatarUrl|null}. Avatars are joined
  * client-side because list items carry no author avatar; anyone else gets initials.
  * loaded: true once this person's lists have arrived (always true signed out).
+ * maxAge (ms): also reload on mount when the lists are older than this.
  */
-export function usePeople() {
+export function usePeople({ maxAge } = {}) {
   const { user } = useAuth() || {}
   const s = useSyncExternalStore(people.subscribe, people.get, people.get)
   useEffect(() => {
-    if (user?.id && people.get().fetchedFor !== user.id) loadPeople(user.id)
-  }, [user?.id])
+    if (!user?.id) return
+    const p = people.get()
+    if (p.fetchedFor !== user.id || (maxAge && !p.loading && Date.now() - p.fetchedAt > maxAge)) loadPeople(user.id)
+  }, [user?.id, maxAge])
+  // only the lists of the person signed in, never the last account's
+  const mine = !!user?.id && s.fetchedFor === user.id
+  const following = mine ? s.following : NONE
+  const muted = mine ? s.muted : NONE
   const index = useMemo(() => {
     const m = new Map()
-    for (const f of s.following) m.set(f.username, { username: f.username, name: f.full_name || f.display_name || f.username, avatarUrl: f.avatar_url || null })
+    for (const f of following) m.set(f.username, { username: f.username, name: f.full_name || f.display_name || f.username, avatarUrl: f.avatar_url || null })
     if (user) m.set(user.username, { username: user.username, name: user.full_name || user.display_name || user.username, avatarUrl: user.avatar_url || null })
     return m
-  }, [s.following, user])
+  }, [following, user])
   const faceFor = useCallback(
     (username, fullName) => index.get(username) || { username, name: fullName || username || 'Someone', avatarUrl: null },
     [index],
@@ -153,8 +210,9 @@ export function usePeople() {
   }, [])
   // loaded: the follow and muted lists for this person have arrived (or there is no one signed in)
   const loaded = !user?.id || (s.fetchedFor === user.id && !s.loading)
-  return { following: s.following, faceFor, muted: s.muted, refreshMuted, me: user || null, loading: s.loading, loaded }
+  return { following, faceFor, muted, refreshMuted, me: user || null, loading: s.loading, loaded }
 }
+const NONE = []
 
 // ---------------------------------------------------------------- story
 // GET /events/{id} increments view_count (events.py:636). StrictMode mounts effects twice,
@@ -356,13 +414,17 @@ export function useMediaStats(mediaIds, shareToken) {
 }
 
 // ---------------------------------------------------------------- shell helpers
-const counts = createStore({ total: 0, follow_requests: 0, tag_requests: 0, profile_claims: 0 })
+const NO_COUNTS = { total: 0, follow_requests: 0, tag_requests: 0, profile_claims: 0 }
+const counts = createStore({ ...NO_COUNTS, for: null })
+let countsFor = null
 let pollers = 0
 let timer = null
 async function pollCounts() {
   if (typeof document !== 'undefined' && document.hidden) return
+  const owner = countsFor
   try {
-    counts.set(await apiFetch('/users/me/notification-counts'))
+    const res = await apiFetch('/users/me/notification-counts')
+    if (owner === countsFor) counts.set({ ...res, for: owner })
   } catch {
     /* keep the last value */
   }
@@ -374,6 +436,7 @@ export function useNotificationCounts() {
   const onVis = useRef(() => !document.hidden && pollCounts())
   useEffect(() => {
     if (!user) return
+    countsFor = user.id
     if (pollers++ === 0) {
       pollCounts()
       timer = setInterval(pollCounts, 30000)
@@ -386,7 +449,7 @@ export function useNotificationCounts() {
       }
     }
   }, [user?.id])
-  return s
+  return user && s.for === user.id ? s : NO_COUNTS // never the last account's counts
 }
 
 /** People search (GET /users/search/users?q=). */
