@@ -37,6 +37,7 @@ SHOWN_REJECTED = "rejected"
 T = TypeVar("T")
 
 _tables_ready = False
+_warned = False
 
 
 class TablesMissing(Exception):
@@ -45,7 +46,7 @@ class TablesMissing(Exception):
 
 def _run(db: Session, fn: Callable[[], T]) -> T:
     """fn() inside a savepoint until the tables are known to exist; TablesMissing if not."""
-    global _tables_ready
+    global _tables_ready, _warned
     if _tables_ready:
         return fn()
     db.flush()  # so an unrelated pending change cannot fail inside the savepoint
@@ -53,7 +54,10 @@ def _run(db: Session, fn: Callable[[], T]) -> T:
         with db.begin_nested():
             result = fn()
     except GUARDED_ERRORS as exc:
-        logger.warning("follow_asks/user_blocks unavailable: %s", type(exc).__name__)
+        if not _warned:  # once per process
+            _warned = True
+            logger.warning("follow_asks/user_blocks unavailable (%s): asks are not counted and "
+                           "blocking answers 503", type(exc).__name__)
         raise TablesMissing() from exc
     _tables_ready = True
     return result
