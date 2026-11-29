@@ -35,6 +35,17 @@
   }
 }
 
+/* The first paint with script on, on a screen where the film is about to pin (the same test as
+   Film.jsx canPin): the scenes after the hero keep their pictures back. Drawn first as a column of
+   posters, they would set off the download of every picture within the browser's lazy distance,
+   which the engine then cuts off to give back one scene ahead of the scroll (engine.js holdBack).
+   Hidden, a lazy picture is not fetched; once the film pins the engine hands each scene's out. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 650px), (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 700px) {
+  :global(html[data-boot='landing']) .film[data-mode='poster']:not([data-settled]) :global([data-scene]:not([data-scene='hero'])) img {
+    display: none;
+  }
+}
+
 /* the film's own unit, kept for the parts a refitted scene must not shrink (its copy) */
 .film {
   --u0: var(--u);

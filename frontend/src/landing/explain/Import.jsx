@@ -21,37 +21,61 @@ const DATA = {
 const HOLD = (i) => (i + 0.6) / STATES
 const fill = (t, n) => t.replace('{n}', String(n))
 
-/** A canvas that sizes itself to its box. fixed: draw one state and stop. */
+/**
+ * A canvas that sizes itself to its box. fixed: draw one state and stop. The scene (and the
+ * sample photos it loads) starts only when the box comes within a screen and a half of view: the
+ * section is far down the page, and a phone should not fetch its photos with the first screen.
+ */
 function useScene(boxRef, canvasRef, fixed) {
   const scene = useRef(null)
   useEffect(() => {
     const box = boxRef.current
     const canvas = canvasRef.current
     if (!box || !canvas) return
-    const sc = new ImportScene(canvas, DATA)
-    scene.current = sc
-    if (fixed != null) sc.set(HOLD(fixed))
-    const fit = () => {
-      const r = box.getBoundingClientRect()
-      sc.resize(Math.max(1, r.width), Math.max(1, r.height))
-      sc.draw()
+    let stop = null
+    const start = () => {
+      const sc = new ImportScene(canvas, DATA)
+      scene.current = sc
+      if (fixed != null) sc.set(HOLD(fixed))
+      const fit = () => {
+        const r = box.getBoundingClientRect()
+        sc.resize(Math.max(1, r.width), Math.max(1, r.height))
+        sc.draw()
+      }
+      fit()
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
+      if (ro) ro.observe(box)
+      // images arrive after the first draw; repaint while any are still loading
+      let raf = 0
+      let tries = 0
+      const poll = () => {
+        sc.draw()
+        if (++tries < 240) raf = requestAnimationFrame(poll)
+      }
+      if (fixed != null) raf = requestAnimationFrame(poll)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ((sc.dirty = true), sc.draw()))
+      return () => {
+        if (ro) ro.disconnect()
+        cancelAnimationFrame(raf)
+        scene.current = null
+      }
     }
-    fit()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
-    if (ro) ro.observe(box)
-    // images arrive after the first draw; repaint while any are still loading
-    let raf = 0
-    let tries = 0
-    const poll = () => {
-      sc.draw()
-      if (++tries < 240) raf = requestAnimationFrame(poll)
+    if (typeof IntersectionObserver === 'undefined') {
+      stop = start()
+      return () => stop()
     }
-    if (fixed != null) raf = requestAnimationFrame(poll)
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ((sc.dirty = true), sc.draw()))
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (stop || !entries.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        stop = start()
+      },
+      { rootMargin: '150% 0px' },
+    )
+    io.observe(box)
     return () => {
-      if (ro) ro.disconnect()
-      cancelAnimationFrame(raf)
-      scene.current = null
+      io.disconnect()
+      if (stop) stop()
     }
   }, [boxRef, canvasRef, fixed])
   return scene

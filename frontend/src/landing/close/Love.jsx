@@ -16,7 +16,7 @@ export function Love() {
         </div>
         <div className={s.people} role="img" aria-label={LOVE.peopleAlt}>
           {LOVE.people.map((id) => (
-            <Cutout key={id} id={id} shadow className={s.person} sizes="(max-width: 640px) 30vw, 180px" />
+            <Cutout key={id} id={id} shadow className={s.person} sizes="(max-width: 640px) 21vw, 180px" />
           ))}
         </div>
       </div>

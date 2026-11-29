@@ -155,8 +155,8 @@ function Browse() {
               )
             })}
             <li className={s.kidsSlot} aria-hidden="true">
-              <Cutout id="p-leo-school" className={s.kidM} shadow sizes="90px" />
-              <Cutout id="p-ivy-trophy" className={s.kidM} shadow sizes="90px" />
+              <Cutout id="p-leo-school" className={s.kidM} shadow sizes="64px" />
+              <Cutout id="p-ivy-trophy" className={s.kidM} shadow sizes="64px" />
             </li>
           </ul>
           <Cutout id="p-ivy-trophy" className={s.kidR} shadow sizes="140px" />
