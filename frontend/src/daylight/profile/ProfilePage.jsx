@@ -29,6 +29,10 @@ import { Loading, Skeleton } from '../ui/Skeleton.jsx'
 import { Spinner } from '../ui/Spinner.jsx'
 import { cx } from '../ui/cx.js'
 import StoryCard from '../feed/StoryCard.jsx'
+import { UnblockDialog } from '../account/BlockDialog.jsx'
+import { unblock } from '../account/blocking.js'
+import { W, failLine } from '../account/blockWords.js'
+import { followState, followWords } from './followState.js'
 import s from './ProfilePage.module.css'
 
 const firstName = (p) => (p?.full_name || p?.username || '').split(' ')[0]
@@ -55,10 +59,11 @@ function useProfile(username) {
 
 /**
  * Follow state of the signed-in person towards `username`, and theirs towards us.
- * status: 'accepted' | 'pending' | 'declined' (they turned the request down) | null
+ * status: see followState.js ('accepted' | 'pending' | 'declined' | 'ask-again' | 'asked-out'
+ * | 'blocked' | null); asksLeft: the asks the server says are left, or null.
  */
 function useFollow(username, profileId, enabled) {
-  const [st, set] = useState({ status: null, theyFollow: false, relationship: null, loading: true, for: null })
+  const [st, set] = useState({ status: null, asksLeft: null, theyFollow: false, relationship: null, loading: true, for: null })
   const [nonce, setNonce] = useState(0)
   useEffect(() => {
     if (!enabled) return
@@ -68,16 +73,16 @@ function useFollow(username, profileId, enabled) {
       apiFetch(`/users/${encodeURIComponent(username)}/is-following`).catch(() => ({ is_following: false, status: null })),
       apiFetch(`/users/${encodeURIComponent(username)}/is-following-me`).catch(() => ({ is_following: false })),
     ]).then(async ([mine, theirs]) => {
-      const status = mine.is_following ? 'accepted' : mine.status === 'pending' ? 'pending' : mine.status === 'rejected' ? 'declined' : null
+      const { status, asksLeft } = followState(mine)
       let relationship = null
       if (status === 'accepted' && theirs.is_following && profileId) relationship = await apiFetch(`/relationships/with/${profileId}`).catch(() => null)
-      if (live) set({ status, theyFollow: !!theirs.is_following, relationship, loading: false, for: username })
+      if (live) set({ status, asksLeft, theyFollow: !!theirs.is_following, relationship, loading: false, for: username })
     })
     return () => {
       live = false
     }
   }, [username, profileId, enabled, nonce])
-  const now = st.for === username ? st : { status: null, theyFollow: false, relationship: null, loading: true }
+  const now = st.for === username ? st : { status: null, asksLeft: null, theyFollow: false, relationship: null, loading: true }
   return { ...now, setStatus: (status) => set((x) => ({ ...x, status })), reload: () => setNonce((n) => n + 1) }
 }
 
@@ -241,6 +246,7 @@ export default function ProfilePage() {
   const [confirm, setConfirm] = useState(null) // {kind, event?}
   const [busy, setBusy] = useState(false)
   const [relOpen, setRelOpen] = useState(false)
+  const [unblocking, setUnblocking] = useState(false)
 
   const tabParam = sp.get('tab') || location.state?.activeTab
   const tab = own && ['drafts', 'trash'].includes(tabParam) ? tabParam : 'stories'
@@ -288,9 +294,24 @@ export default function ProfilePage() {
       }
       refreshPeople()
     } catch (e) {
-      showToast(e.message || 'The request did not go through. Try again.', 'error')
+      // at the limit (or blocked): show where it stands, without an error
+      if (e?.status === 409) follow.reload()
+      else showToast(e.message || 'The request did not go through. Try again.', 'error')
     }
     setBusy(false)
+  }
+  const doUnblock = async () => {
+    setBusy(true)
+    try {
+      await unblock(profile.id)
+      showToast(W.unblocked(first), 'success')
+      follow.reload()
+      reload()
+    } catch (e) {
+      showToast(failLine(e, 'That did not work. Try again.'), 'error')
+    }
+    setBusy(false)
+    setUnblocking(false)
   }
   const doUnfollow = async () => {
     setBusy(true)
@@ -342,6 +363,7 @@ export default function ProfilePage() {
   if (!profile) return null
 
   const rel = follow.relationship
+  const words = followWords(follow.status, first, follow.asksLeft)
   const followControl = own ? null : follow.loading ? (
     <Button variant="ghost" busy>
       Checking
@@ -357,6 +379,14 @@ export default function ProfilePage() {
   ) : follow.status === 'declined' ? (
     <Button variant="ghost" icon="clock" disabled data-ui="follow-state" data-state="declined">
       Requested
+    </Button>
+  ) : follow.status === 'ask-again' ? (
+    <Button icon="plus" busy={busy} onClick={doFollow} data-ui="follow-state" data-state="ask-again">
+      {words.button}
+    </Button>
+  ) : follow.status === 'asked-out' ? null : follow.status === 'blocked' ? (
+    <Button variant="ghost" onClick={() => setUnblocking(true)} data-ui="follow-state" data-state="blocked">
+      {words.button}
     </Button>
   ) : (
     <Button icon="plus" busy={busy} onClick={doFollow} data-ui="follow-state" data-state="none">
@@ -381,7 +411,7 @@ export default function ProfilePage() {
         <header className={s.head}>
           <div className={s.faceRow}>
             <Avatar name={name} src={profile.avatar_url} size={96} className={s.face} />
-            <div className={s.actions}>
+            <div className={s.actions} data-ui="follow-actions" data-state={own || follow.loading ? undefined : follow.status || 'none'}>
               {own ? (
                 <>
                   <IconButton icon="bell" label="Notifications" variant="keyline" to="/notifications" badge={counts.total || undefined} />
@@ -505,14 +535,18 @@ export default function ProfilePage() {
                 before={`${first}'s stories show here once you`}
                 mark="follow"
                 after="them."
-                body={
-                  follow.status === 'pending'
-                    ? `Your request is with ${first}. When they accept, their stories for followers open for you.`
-                    : follow.status === 'declined'
-                      ? `You have already asked to follow ${first}.`
-                      : `Ask to follow and ${first} decides. Each story still opens only for the audience ${first} picks.`
+                body={words.body}
+                action={
+                  !words.action ? null : follow.status === 'blocked' ? (
+                    <Button variant="ghost" busy={busy} onClick={() => setUnblocking(true)}>
+                      {words.action}
+                    </Button>
+                  ) : (
+                    <Button icon="plus" busy={busy} onClick={doFollow}>
+                      {words.action}
+                    </Button>
+                  )
                 }
-                action={follow.status === 'pending' || follow.status === 'declined' ? null : <Button icon="plus" busy={busy} onClick={doFollow}>Request to follow</Button>}
               />
             ) : storiesError ? (
               <EmptyState tone="error" icon="warning" title="The stories did not load." body="Something went wrong on our side. Try again." action={<Button onClick={own ? refresh : author.reload}>Retry</Button>} />
@@ -681,6 +715,8 @@ export default function ProfilePage() {
                     : ''}
         </p>
       </Dialog>
+
+      <UnblockDialog open={unblocking} first={first} busy={busy} onCancel={() => setUnblocking(false)} onConfirm={doUnblock} />
 
       {relOpen ? (
         <RelationshipProposalModal
