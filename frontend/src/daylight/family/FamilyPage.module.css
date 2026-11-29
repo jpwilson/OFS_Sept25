@@ -120,6 +120,18 @@
   gap: 10px;
   margin-top: 8px;
 }
+.joined {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  background: var(--a-wash-tint);
+  font-weight: 700;
+  font-size: 15px;
+}
 .hint {
   margin: 0 4px;
   font-size: 13.5px;

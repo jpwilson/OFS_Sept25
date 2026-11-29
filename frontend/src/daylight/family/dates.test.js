@@ -1,7 +1,7 @@
 // node --test src/daylight/family/*.test.js   (owner: FAMILY). Partial dates and the audience line.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { audienceLine, bornLine, cmpHistory, cmpNotes, daysIn, diedLine, fromPartial, partialLabel, stampParts, toPartial, todayYmd } from './dates.js'
+import { audienceLine, bornLine, cmpHistory, cmpNotes, daysIn, diedLine, fromPartial, notesTab, partialLabel, stampParts, toPartial, todayYmd } from './dates.js'
 
 test('partialLabel: a day, a month, a year, as the precision says', () => {
   assert.equal(partialLabel('1952-03-03', 'day'), 'March 3, 1952')
@@ -82,4 +82,14 @@ test("the server's orders: history oldest first with undated last; notes newest 
     { id: 2, created_at: '2026-11-20T09:00:00' },
   ]
   assert.deepEqual([...n].sort(cmpNotes).map((x) => x.id), [3, 2, 1])
+})
+
+test('notesTab: the tab chosen, else History when there is history, else Note; Write starts on Note with nothing written', () => {
+  assert.equal(notesTab(null, 0, 0), 'note', 'nothing written yet: a memory first')
+  assert.equal(notesTab('history', 0, 0), 'note', 'the last entry deleted: a memory first again')
+  assert.equal(notesTab(null, 2, 0), 'history')
+  assert.equal(notesTab(null, 0, 3), 'note')
+  assert.equal(notesTab(null, 2, 3), 'history')
+  assert.equal(notesTab('note', 2, 0), 'note', 'a tab chosen stays chosen while anything is written')
+  assert.equal(notesTab('history', 0, 3), 'history')
 })

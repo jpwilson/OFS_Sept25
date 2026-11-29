@@ -13,6 +13,7 @@
 //   bornLine(...) / diedLine(...)  the person sheet's sentences
 //   audienceLine(p, you)           who can read a note, in words with no gender
 //   cmpHistory / cmpNotes          the server's orders, for lists changed on the page
+//   notesTab(tab, history, notes)  'history' | 'note': the Notes and history tab, and where Write starts
 import { possessive } from './words.js'
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -121,3 +122,11 @@ export function cmpHistory(a, b) {
 export function cmpNotes(a, b) {
   return cmpStr(b.created_at || '', a.created_at || '') || b.id - a.id
 }
+
+/**
+ * The Notes and history tab shown, and the kind Write starts on: the tab chosen, else History
+ * when there is history, else Note. With nothing written yet it is always Note, whatever tab was
+ * chosen before, as the empty line leads ("Add a memory, or something that happened and when");
+ * a note needs no date.
+ */
+export const notesTab = (tab, historyCount, notesCount) => (tab && (historyCount || notesCount) ? tab : historyCount ? 'history' : 'note')

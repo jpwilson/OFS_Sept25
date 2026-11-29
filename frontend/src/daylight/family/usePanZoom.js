@@ -1,13 +1,14 @@
 // Moving around the tree (owner: FAMILY). docs/app/FAMILY.md section 3, "Panning".
 //
 // The page scrolls up and down; the tree's frame scrolls sideways at a readable size.
-// Zoom runs from max(0.3, the whole tree's fit) to 1.25; it opens at 1, or at the fit when
-// that keeps the relation words at 10px or more (0.85 on a phone, 0.83 on an iPad, 0.77 on a
-// wide frame), centred on your unit. Desktop adds ctrl or cmd + wheel and trackpad
+// Zoom runs from the whole tree's fit (never below legible: layout.js zoomLimits) to 1.25; it
+// opens at 1, or at the fit when that keeps the relation words at 10px or more, centred
+// sideways on your unit, with the page at its top. Desktop adds ctrl or cmd + wheel and trackpad
 // pinch (zoom around the pointer). Nothing is dragged: the owner asked for a tree that is ordered,
 // not arranged, so the frame only scrolls. Reduced motion: every move jumps.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../lib/capability.js'
+import { zoomLimits } from './layout.js'
 
 const MAX = 1.25
 const STEP = 1.2
@@ -19,7 +20,7 @@ function topClear(el) {
   return b > 0 ? b : parseFloat(getComputedStyle(el).getPropertyValue('--a-bar-h')) || 56
 }
 
-export function usePanZoom({ geometry: g, ready }) {
+export function usePanZoom({ geometry: g, ready, fresh }) {
   const scrollerRef = useRef(null)
   const [frameW, setFrameW] = useState(0)
   const [zoom, setZoomState] = useState(1)
@@ -35,12 +36,9 @@ export function usePanZoom({ geometry: g, ready }) {
     return () => ro?.disconnect()
   }, [])
 
-  const fit = frameW && g.width ? frameW / g.width : 1
-  const minZ = Math.max(0.3, Math.min(1, fit))
-  // open fitted whenever the relation words stay readable (10px or more): 0.85 on a phone
-  // (FAMILY.md's figure), 0.83 on an iPad, 0.77 on a wide frame, where the type starts larger
-  const legible = Math.min(0.85, 10 / (g.metrics?.label || 12))
-  const defaultZ = fit >= legible ? Math.min(1, fit) : 1
+  // Whole tree stops where faces and words stay legible; it opens fitted when the words stay at
+  // 10px or more (layout.js zoomLimits)
+  const { min: minZ, open: defaultZ } = zoomLimits(g, frameW)
 
   const behavior = () => (prefersReducedMotion() ? 'auto' : 'smooth')
 
@@ -88,28 +86,31 @@ export function usePanZoom({ geometry: g, ready }) {
     if (!ready || !frameW) return
     const key = `${g.width}x${g.height}:${g.size}`
     if (opened.current === key) return
-    const first = opened.current == null
     opened.current = key
     zoomRef.current = defaultZ
     setZoomState(defaultZ)
     const el = scrollerRef.current
     requestAnimationFrame(() => {
       if (!el) return
+      // the page itself never moves as the tree opens: it opens at its top (the title, requests,
+      // the plan card, Tree | List and Add), with the tree below it; Find me scrolls down to you
       el.scrollLeft = Math.max(0, g.focus.x * defaultZ - el.clientWidth / 2)
-      // a tall tree opens with you in view (only on a fresh visit, never against a restored scroll):
-      // you at 45% of the screen, but never further than it takes the tree's bottom edge to reach
-      // the bottom of the screen (nothing below the youngest row is worth the band it hides)
-      if (!first || window.scrollY > 4) return
-      const r = el.getBoundingClientRect()
-      const meY = r.top + g.you.y * defaultZ
-      const cs = getComputedStyle(el)
-      const bottomClear = parseFloat(cs.getPropertyValue('--a-bottom-clear')) || 0
-      const room = window.innerHeight - bottomClear
-      if (meY <= room - 140) return
-      const top = Math.max(meY - (room - 140), Math.min(meY - window.innerHeight * 0.45, r.bottom - room + 12))
-      window.scrollTo({ top, behavior: 'auto' })
     })
   }, [ready, frameW, g.width, g.height, g.size, g.focus.x, defaultZ])
+
+  // someone who just joined while you watched (a request you confirmed, a relative or a tag
+  // you added) is brought into view, after the opening scroll above
+  const revealed = useRef(null)
+  const revealRef = useRef(null)
+  useLayoutEffect(() => {
+    if (!ready || !frameW) return
+    const first = revealed.current == null
+    if (first) revealed.current = new Set(fresh || [])
+    const arrived = first ? null : g.nodes.find((n) => fresh?.has(n.id) && !revealed.current.has(n.id))
+    if (!arrived) return
+    revealed.current.add(arrived.id)
+    requestAnimationFrame(() => revealRef.current?.(arrived, { centre: true }))
+  }, [ready, frameW, g, fresh])
 
   // ctrl / cmd + wheel, and a trackpad pinch (which arrives as a wheel with ctrlKey)
   useEffect(() => {
@@ -124,6 +125,26 @@ export function usePanZoom({ geometry: g, ready }) {
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [setZoom])
+
+  /** Keep a face in view (keyboard focus, or someone who just joined). */
+  const reveal = (item, { centre = false } = {}) => {
+    const el = scrollerRef.current
+    if (!el || !item) return
+    const z = zoomRef.current
+    const x = item.x * z
+    if (centre || x < el.scrollLeft + 60 || x > el.scrollLeft + el.clientWidth - 60) el.scrollTo({ left: Math.max(0, x - el.clientWidth / 2), behavior: behavior() })
+    // only as far as it takes to show the face and its name
+    const r = el.getBoundingClientRect()
+    const face = (g.metrics?.face || 80) * z
+    const top = r.top + item.y * z - face / 2 - 24
+    const bottom = r.top + item.y * z + face / 2 + 64 * z + 16
+    const cs = getComputedStyle(el)
+    const bar = topClear(el)
+    const bottomClear = parseFloat(cs.getPropertyValue('--a-bottom-clear')) || 0
+    if (top < bar + 8) window.scrollBy({ top: top - bar - 8, behavior: behavior() })
+    else if (bottom > window.innerHeight - bottomClear - 8) window.scrollBy({ top: bottom - (window.innerHeight - bottomClear - 8), behavior: behavior() })
+  }
+  revealRef.current = reveal
 
   return {
     scrollerRef,
@@ -151,23 +172,11 @@ export function usePanZoom({ geometry: g, ready }) {
       setZoomState(z)
       requestAnimationFrame(() => centreOn(g.you.x, g.you.y, { z }))
     },
-    /** Keep a focused face in view (keyboard). */
-    reveal: (item, { centre = false } = {}) => {
+    reveal,
+    /** Scroll the frame most of its width to one side (dir -1 left, 1 right). */
+    pan: (dir) => {
       const el = scrollerRef.current
-      if (!el || !item) return
-      const z = zoomRef.current
-      const x = item.x * z
-      if (centre || x < el.scrollLeft + 60 || x > el.scrollLeft + el.clientWidth - 60) el.scrollTo({ left: Math.max(0, x - el.clientWidth / 2), behavior: behavior() })
-      // only as far as it takes to show the face and its name
-      const r = el.getBoundingClientRect()
-      const face = (g.metrics?.face || 80) * z
-      const top = r.top + item.y * z - face / 2 - 24
-      const bottom = r.top + item.y * z + face / 2 + 64 * z + 16
-      const cs = getComputedStyle(el)
-      const bar = topClear(el)
-      const bottomClear = parseFloat(cs.getPropertyValue('--a-bottom-clear')) || 0
-      if (top < bar + 8) window.scrollBy({ top: top - bar - 8, behavior: behavior() })
-      else if (bottom > window.innerHeight - bottomClear - 8) window.scrollBy({ top: bottom - (window.innerHeight - bottomClear - 8), behavior: behavior() })
+      if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: behavior() })
     },
   }
 }

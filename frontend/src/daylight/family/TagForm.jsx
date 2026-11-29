@@ -31,10 +31,11 @@ function readDate(parts, what) {
 }
 
 /**
- * <TagForm initial={{name, word, photoUrl, birth: {ymd, precision}, birthplace, died: {ymd, precision}}} onSubmit busy error submitLabel />
+ * <TagForm initial={{name, word, photoUrl, birth: {ymd, precision}, birthplace, died: {ymd, precision}}} onSubmit busy error submitLabel onCancel />
+ * onCancel: a Cancel beside the submit button (editing from the person sheet).
  * onSubmit({name, word, photoUrl, birth: {ymd, precision}, birthplace, died: {ymd, precision}}) -> Promise
  */
-export default function TagForm({ initial = {}, onSubmit, busy, error, submitLabel = 'Add to your tree', id = 'tag-form' }) {
+export default function TagForm({ initial = {}, onSubmit, busy, error, submitLabel = 'Add to your tree', id = 'tag-form', onCancel }) {
   const [name, setName] = useState(initial.name || '')
   const startWord = initial.word || ''
   const known = !startWord || ALL.has(normalise(startWord).word) || FIRST_WORDS.includes(startWord)
@@ -184,9 +185,20 @@ export default function TagForm({ initial = {}, onSubmit, busy, error, submitLab
         {photoError ? <p className={s.error} role="alert">{photoError}</p> : null}
       </div>
       {error ? <p className={s.error} role="alert">{error}</p> : null}
-      <Button type="submit" full busy={busy} disabled={!name.trim() || uploading}>
-        {submitLabel}
-      </Button>
+      {onCancel ? (
+        <div className={s.photoButtons} data-ui="tag-form-buttons">
+          <Button type="submit" busy={busy} disabled={!name.trim() || uploading}>
+            {submitLabel}
+          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button type="submit" full busy={busy} disabled={!name.trim() || uploading}>
+          {submitLabel}
+        </Button>
+      )}
       {crop
         ? createPortal(
             <Suspense fallback={null}>

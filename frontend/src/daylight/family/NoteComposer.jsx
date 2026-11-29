@@ -37,7 +37,11 @@ export default function NoteComposer({ p, you, editing, kind: startKind = 'note'
   const [error, setError] = useState('')
   const [dateError, setDateError] = useState('')
   const area = useRef(null)
+  const form = useRef(null)
+  // the composer opens with its own words in view, at the top of the sheet, so the box you type
+  // in (and Save) stays above a phone's keyboard; the face and name above it scroll away
   useEffect(() => {
+    form.current?.scrollIntoView({ block: 'start' })
     area.current?.focus({ preventScroll: true })
   }, [])
   const length = [...body].length
@@ -67,7 +71,7 @@ export default function NoteComposer({ p, you, editing, kind: startKind = 'note'
   }
 
   return (
-    <form className={s.composer} onSubmit={submit} data-ui="note-composer" data-kind={kind} noValidate>
+    <form ref={form} className={s.composer} onSubmit={submit} data-ui="note-composer" data-kind={kind} noValidate>
       <span className={sh.sectionHead}>{editing ? (kind === 'history' ? 'Edit this entry' : 'Edit your note') : `Write about ${who}`}</span>
       <Segmented label="Kind" value={kind} onChange={setKind} options={KINDS} full />
       <Field

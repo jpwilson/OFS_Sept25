@@ -8,7 +8,7 @@ import s from './Menu.module.css'
 
 /**
  * <Menu trigger={(props) => <button {...props}>Family</button>} items={[...]} align="start|end" label />
- * item: {label, to | href | onClick, icon, note, danger, divider}
+ * item: {label, to | href | onClick, state, icon, note, danger, divider}   (state: router state with `to`)
  * A real menu: arrow keys move, Home/End jump, Esc closes and returns focus, Tab closes.
  * Rendered in a portal so it is never clipped by a bar or a card.
  */
@@ -120,7 +120,7 @@ function MenuItem({ item, onDone }) {
     item.onClick?.(e)
     onDone()
   }
-  if (item.to) return <Link role="menuitem" tabIndex={-1} to={item.to} className={cls} onClick={click}>{body}</Link>
+  if (item.to) return <Link role="menuitem" tabIndex={-1} to={item.to} state={item.state} className={cls} onClick={click}>{body}</Link>
   if (item.href) return <a role="menuitem" tabIndex={-1} href={item.href} className={cls} onClick={click}>{body}</a>
   return <button role="menuitem" tabIndex={-1} type="button" className={cls} onClick={click}>{body}</button>
 }
@@ -151,7 +151,7 @@ function ListItem({ item, onDone }) {
     item.onClick?.(e)
     onDone?.()
   }
-  if (item.to) return <Link to={item.to} className={cls} onClick={click}>{body}</Link>
+  if (item.to) return <Link to={item.to} state={item.state} className={cls} onClick={click}>{body}</Link>
   if (item.href) return <a href={item.href} className={cls} onClick={click}>{body}</a>
   return <button type="button" className={cls} onClick={click}>{body}</button>
 }
