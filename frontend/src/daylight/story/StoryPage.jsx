@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import ShareEventModal from '../../components/ShareEventModal.jsx'
+import ShareSheet from './ShareSheet.jsx'
 import { usePeople, useStory, useStoryExtras } from '../lib/data.js'
 import { apiFetch } from '../lib/http.js'
 import { useDesktop } from '../lib/capability.js'
@@ -364,7 +364,7 @@ export default function StoryPage({ isShareMode = false }) {
         {askErr ? <p className={s.dialogErr} role="alert">{askErr}</p> : null}
       </Dialog>
 
-      {isAuthor ? <ShareEventModal isOpen={sheet === 'share'} onClose={() => setSheet(null)} event={event} /> : null}
+      {isAuthor ? <ShareSheet open={sheet === 'share'} onClose={() => setSheet(null)} event={event} /> : null}
     </div>
   )
 }
