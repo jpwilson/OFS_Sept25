@@ -81,16 +81,30 @@ export function setPassword(password) {
   return supabase.auth.updateUser({ password })
 }
 
+let leaving = false
+/** True while signOutHere runs: the sign-in guard waits instead of sending the page to /login. */
+export function signingOut() {
+  return leaving
+}
+
 /** Signs out this browser only (AUTH.md decision 9): the phone stays signed in. Pass
  * AuthContext's logout to clear its state and the legacy keys afterwards; with no session
- * left, its own global sign-out has nothing to send. */
-export async function signOutHere(logout) {
+ * left, its own global sign-out has nothing to send. `then` (say, navigating home) runs once
+ * signed out, while signingOut() still holds. */
+export async function signOutHere(logout, then) {
+  leaving = true
   try {
-    await supabase.auth.signOut({ scope: 'local' })
-  } catch {
-    /* already signed out */
+    try {
+      await supabase.auth.signOut({ scope: 'local' })
+    } catch {
+      /* already signed out */
+    }
+    if (logout) await logout()
+    // where to go next: run before the flag drops, so a member page never bounces to /login
+    if (then) then()
+  } finally {
+    leaving = false
   }
-  if (logout) await logout()
 }
 
 /** The legacy password check, for accounts made before Supabase (PLAN-AUTH section 9, item 4).
