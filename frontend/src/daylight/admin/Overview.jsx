@@ -1,6 +1,6 @@
 // The Overview tab (owner: ADMIN). docs/app/ADMIN-ANALYTICS.md "Phone layout":
 // tiles, then Visitors (above the fold on a phone), Sign-ups, the one conversion line, the
-// funnel, Sign-ins, top referrers and the newest members.
+// funnel, Sign-ins, top referrers, countries, devices and the newest members.
 import { useRef, useState } from 'react'
 import { Avatar } from '../ui/Avatar.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -31,6 +31,9 @@ const METHOD_KEYS = [
   { key: 'google', label: 'Google', color: C2 },
   { key: 'other', label: 'other or legacy', color: C3 },
 ]
+// PostHog's names in plain words; anything else as PostHog sends it
+const DEVICE_LABEL = { Mobile: 'Phone', Desktop: 'Computer', Tablet: 'Tablet' }
+const SYSTEM_LABEL = { 'Mac OS X': 'Mac' }
 const SOURCE_KEYS = [
   { key: 'organic', label: 'found us', color: C1 },
   { key: 'invited', label: 'invited', color: C2 },
@@ -132,6 +135,11 @@ function OverviewBody({ q, o, vis, stale, nonce, onRetry, onTab }) {
         <p className={s.convert} data-ui="admin-convert">
           {v && v.totals.visitors ? (
             <>
+              {v.totals.landing_visitors != null ? (
+                <>
+                  <strong>{num(v.totals.landing_visitors)}</strong> saw the home page, <strong>{num(v.totals.landing_cta)}</strong> tapped Start free, and{' '}
+                </>
+              ) : null}
               <strong>{num(su.profiles)}</strong> of <strong>{num(v.totals.visitors)}</strong> visitors signed up
               {pct(su.profiles, v.totals.visitors) ? ` (${pct(su.profiles, v.totals.visitors)})` : ''} in {long}.
             </>
@@ -153,6 +161,19 @@ function OverviewBody({ q, o, vis, stale, nonce, onRetry, onTab }) {
         <Card pad="sm" className={s.card} data-ui="admin-referrers">
           <ReferrersCard vis={vis} v={v} long={long} />
         </Card>
+
+        {/* an older answer without these fields: the page as it was */}
+        {!v || Array.isArray(v.countries) ? (
+          <Card pad="sm" className={s.card} data-ui="admin-countries">
+            <CountriesCard vis={vis} v={v} long={long} />
+          </Card>
+        ) : null}
+
+        {!v || Array.isArray(v.devices) ? (
+          <Card pad="sm" className={s.card} data-ui="admin-devices">
+            <DevicesCard vis={vis} v={v} long={long} />
+          </Card>
+        ) : null}
 
         <Card pad="sm" className={s.card} data-ui="admin-recent">
           <RecentMembers nonce={nonce} onAll={() => onTab('members', { sort: 'joined', order: 'desc' })} />
@@ -385,6 +406,62 @@ function ReferrersCard({ vis, v, long }) {
         )
       ) : (
         <p className={s.sub}>{vis.loading && !d ? 'Counting…' : d?.configured === false ? 'This needs PostHog: see Visitors above.' : 'Not available while visitor numbers are not loading.'}</p>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- countries and devices
+/** The line a visitor card shows instead of its list: loading, not set up, failing, or empty. */
+function GroupNote({ vis, v }) {
+  const d = vis.data
+  if (!v) return <p className={s.sub}>{vis.loading && !d ? 'Counting…' : d?.configured === false ? 'This needs PostHog: see Visitors above.' : 'Not available while visitor numbers are not loading.'}</p>
+  // visitors but no rows: PostHog did not answer this part in time
+  return <p className={s.sub}>{v.totals.visitors ? 'PostHog did not send these this time. Refresh to try again.' : 'No visits yet in this period.'}</p>
+}
+
+const shareOf = (rows) => {
+  const all = rows.reduce((a, r) => a + (r.visitors || 0), 0)
+  return (n) => pct(n, all) || '0%'
+}
+
+function CountriesCard({ vis, v, long }) {
+  const rows = v?.countries || []
+  return (
+    <div className={s.stack}>
+      <h3 className={s.cardTitle}>Countries</h3>
+      {rows.length ? (
+        <Ranked label={`Visitors by country in ${long}`} color={C2} rows={rows.map((r) => ({ key: r.name, label: r.name, value: r.visitors }))} />
+      ) : (
+        <GroupNote vis={vis} v={v} />
+      )}
+    </div>
+  )
+}
+
+function DevicesCard({ vis, v, long }) {
+  const rows = v?.devices || []
+  const systems = v?.systems || []
+  const share = shareOf(rows)
+  return (
+    <div className={s.stack}>
+      <h3 className={s.cardTitle}>Devices</h3>
+      {rows.length ? (
+        <>
+          <Ranked label={`Visitors by device in ${long}`} rows={rows.map((r) => ({ key: r.name, label: DEVICE_LABEL[r.name] || r.name, value: r.visitors, share: share(r.visitors) }))} />
+          {systems.length ? (
+            <ul className={s.minor} aria-label={`Visitors by system in ${long}`} data-ui="admin-systems">
+              {systems.map((r) => (
+                <li key={r.name}>
+                  <span>{SYSTEM_LABEL[r.name] || r.name}</span>
+                  <span className={s.minorNum}>{num(r.visitors)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : (
+        <GroupNote vis={vis} v={v} />
       )}
     </div>
   )

@@ -137,6 +137,9 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
 - `landing_cta`, `signed_up`: those people's events.
 - `referrers`: the same people, by the domain of the page that sent them. Our own hosts and the pages people pass through on the way back (Google sign-in `accounts.google.com`, Stripe `checkout.stripe.com` and `billing.stripe.com`, and the Supabase project host from `SUPABASE_URL`) are left out.
 - `utm_sources`: the same people, by `utm_source`.
+- `totals.landing_visitors`: the same people with a page view of the home page (`$pathname = '/'`).
+- `devices`, `systems`, `countries`: the same people by `$device_type`, `$os` (top 6) and `$geoip_country_name` (top 8), as `{name, visitors}`, most first. Blank values are one `"Unknown"` row, last. The page says Phone, Computer and Tablet for Mobile, Desktop and Tablet, and Mac for Mac OS X.
+- These four are extras: they run after the other five queries, inside what is left of the same 10 s budget, and each one that fails (a PostHog error, an unreadable answer, or no time left) comes back empty (`null` or `[]`) while the rest of the report is returned as usual. All four fields have defaults, so an answer without them still validates and the page then looks as it did before.
 - On `all` the window starts at the first sign-up, so nobody is left out.
 - `fresh=true` (sent after a Refresh tap) skips a cached answer older than a minute; otherwise answers are cached for 5 minutes. The page shows `cached_at` under the chart ("From PostHog, as of 2:01 pm CT").
 
@@ -152,9 +155,12 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
   ```json
   { "configured": true, "ok": true, "interval": "day", "cached_at": "...Z",
     "series": [{ "t": "2026-11-26T00:00:00-06:00", "partial": false, "visitors": 120, "pageviews": 410 }],
-    "totals": { "visitors": 390, "pageviews": 1200, "landing_cta": 44, "signed_up": 7 },
+    "totals": { "visitors": 390, "pageviews": 1200, "landing_cta": 44, "signed_up": 7, "landing_visitors": 312 },
     "referrers": [{ "domain": "t.co", "label": "X (Twitter)", "visitors": 210 }],
-    "utm_sources": [{ "source": "x", "visitors": 30 }] }
+    "utm_sources": [{ "source": "x", "visitors": 30 }],
+    "devices": [{ "name": "Mobile", "visitors": 260 }, { "name": "Unknown", "visitors": 8 }],
+    "systems": [{ "name": "iOS", "visitors": 170 }],
+    "countries": [{ "name": "United States", "visitors": 300 }] }
   ```
 
 **How it calls PostHog:**
@@ -216,10 +222,10 @@ This lists Supabase accounts that have no profile, which is where a broken sign-
 3. 2×2 `Readout` tiles: Visitors · Sign-ups · Sign-ins · Active members.
 4. **Visitors** chart, above the fold, with a line under it: "Only people who were not members yet; members coming back are not counted. From PostHog, as of 2:01 pm CT."
 5. **Sign-ups** chart, stacked, with a toggle: by method, or invited vs organic.
-6. One line, for example "7 of 390 visitors signed up (1.8%)".
+6. One line, for example "7 of 390 visitors signed up (1.8%)", led by the home page when PostHog sent it: "312 saw the home page, 41 tapped Start free, and 7 of 390 visitors signed up (1.8%)".
 7. **Funnel**, with an Email | Google switch and a "2 did not finish" link that opens a `Sheet` listing the unfinished accounts.
 8. **Sign-ins** chart (Sign-ins | Active members), with a footnote naming the source.
-9. Top referrers, with t.co shown as X.
+9. Top referrers, with t.co shown as X; then Countries, and Devices with the systems in a quieter list under them.
 10. Recent members (5) and a "See all members" link.
 
 Nothing on this page is `position: sticky`.

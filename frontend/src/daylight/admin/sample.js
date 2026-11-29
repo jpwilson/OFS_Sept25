@@ -428,6 +428,11 @@ export function unfinished(st, q = {}) {
 // ---------------------------------------------------------------- visitors (PostHog)
 const LINKS = { posthog: 'https://us.posthog.com', vercel_analytics: 'https://vercel.com/jpwilsons-projects/ofs-sept25-frontend/analytics' }
 const REFERRERS = [['t.co', 0.52], ['$direct', 0.24], ['m.facebook.com', 0.09], ['www.google.com', 0.07], ['mail.google.com', 0.04], ['duckduckgo.com', 0.02]]
+// shares of the range's visitors, as PostHog names them; blank values are one "Unknown" row, last
+const DEVICES = [['Mobile', 0.66], ['Desktop', 0.27], ['Tablet', 0.05], ['Unknown', 0.02]]
+const SYSTEMS = [['iOS', 0.41], ['Android', 0.25], ['Mac OS X', 0.15], ['Windows', 0.12], ['Linux', 0.01], ['Unknown', 0.02]]
+const COUNTRIES = [['United States', 0.71], ['Canada', 0.08], ['United Kingdom', 0.07], ['Australia', 0.04], ['Ireland', 0.03], ['Germany', 0.02], ['New Zealand', 0.01], ['Unknown', 0.01]]
+const shares = (rows, total) => (total ? rows.map(([name, share]) => ({ name, visitors: Math.round(total * share) })).filter((x) => x.visitors > 0) : [])
 const REF_LABEL = { 't.co': 'X (Twitter)', 'x.com': 'X (Twitter)', 'twitter.com': 'X (Twitter)', $direct: 'Direct', 'm.facebook.com': 'Facebook', 'facebook.com': 'Facebook', 'l.facebook.com': 'Facebook', 'mail.google.com': 'Gmail' }
 
 /** Visitors in one clock hour: a quiet daily rhythm, and the post's wave. */
@@ -468,9 +473,12 @@ export function visitors(st, q = {}) {
     interval: win.interval,
     cached_at: iso(SAMPLE_NOW - 2 * 60e3),
     series,
-    totals: { visitors: total, pageviews, landing_cta: Math.round(total * 0.11), signed_up: signedUp },
+    totals: { visitors: total, pageviews, landing_cta: Math.round(total * 0.11), signed_up: signedUp, landing_visitors: Math.round(total * 0.8) },
     referrers,
     utm_sources: fromX ? [{ source: 'x', visitors: Math.round(fromX * 0.14) }] : [],
+    devices: shares(DEVICES, total),
+    systems: shares(SYSTEMS, total),
+    countries: shares(COUNTRIES, total),
   }
 }
 
