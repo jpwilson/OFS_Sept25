@@ -42,7 +42,7 @@ const AUDIENCE_NOTE =
   'You choose an audience for every event you create: **Followers** (the default), **Close Family**, a **Custom Group**, **Private** (only you) or **Public** (anyone with the link, signed in or not). For anything just for the family, pick Followers, Close Family, a Custom Group or Private.'
 
 const FEED_NOTE =
-  'Want a story nobody else even knows about? Make it Private, and it stays with you alone. Every other event shows its card (title, cover and place) in the feed of signed-in members, and opening the event itself always follows the audience you chose. Visitors who are not signed in can open Public events only.'
+  'Only the people in a story\'s audience see it in their feed and can open it. Private keeps it just for you. Visitors who are not signed in can open Public stories.'
 
 const PLAN_RULES =
   'Every new account starts with a 30-day Pro trial, no credit card required, with up to 5 published events (drafts and deleted events do not count). Pro and Lifetime make publishing unlimited. When a trial ends without a plan, the account stays free for reading, liking and commenting, and publishing new events is part of Pro and Lifetime.'
@@ -54,7 +54,6 @@ const EXPIRED_VIEWING =
 // Written about Our Family Socials only. Each page frames them for someone
 // arriving from a particular product, and adds its own sections.
 
-const STORY_NAME_NOTE = 'In the app, a story is called an event.'
 
 const AUDIENCE_LIST = {
   ul: [
@@ -430,7 +429,7 @@ const compareFacebookGroups = {
     { h2: 'Every moment gets its own story' },
     {
       p:
-        'On Our Family Socials, each moment gets a page of its own: your writing, a gallery of captioned photos, video clips, the dates, and a journey map of everywhere you went. Add a few headings and the page builds a contents list for you, and every story ends with a gallery of everything that opens full screen as a slideshow. ' + STORY_NAME_NOTE
+        'On Our Family Socials, each moment gets a page of its own: your writing, a gallery of captioned photos, video clips, the dates, and a journey map of everywhere you went. Add a few headings and the page builds a contents list for you, and every story ends with a gallery of everything that opens full screen as a slideshow.'
     },
     { h2: 'You decide who opens each story' },
     {
@@ -473,7 +472,7 @@ const compareTinybeans = {
     { h2: 'Every milestone gets a whole story' },
     {
       p:
-        'A story on Our Family Socials is the long version: what happened, in your words, with a gallery of captioned photos, video clips, the dates and the places. Give each story up to two categories from Birthdays, Anniversaries, Vacations, Family Gatherings, Holidays, Projects, Daily Life and Milestones, or make your own, and every first tooth and every birthday party is easy to find again. ' + STORY_NAME_NOTE
+        'A story on Our Family Socials is the long version: what happened, in your words, with a gallery of captioned photos, video clips, the dates and the places. Give each story up to two categories from Birthdays, Anniversaries, Vacations, Family Gatherings, Holidays, Projects, Daily Life and Milestones, or make your own, and every first tooth and every birthday party is easy to find again.'
     },
     { h2: 'Room for the whole family' },
     {
@@ -518,7 +517,7 @@ const compareFamilyAlbum = {
     { h2: 'Photos that look their best' },
     {
       p:
-        'Every story ends with a gallery of everything in it, opening full screen with a slideshow and zoom. Each photo carries its own caption, iPhone HEIC photos are welcome, and video clips sit right in the story next to the photos. Family can answer with ten reactions on any photo or comment, and replies nest three levels deep. ' + STORY_NAME_NOTE
+        'Every story ends with a gallery of everything in it, opening full screen with a slideshow and zoom. Each photo carries its own caption, iPhone HEIC photos are welcome, and video clips sit right in the story next to the photos. Family can answer with ten reactions on any photo or comment, and replies nest three levels deep.'
     },
     { h2: 'Every photo knows where it was taken' },
     { p: MAP_AND_TIMELINE },
@@ -552,7 +551,7 @@ const comparePrivateInstagram = {
     { h2: 'Tell the long version' },
     {
       p:
-        'A story here has room for the whole day. Write it with headings, bold, italic, links and lists; drop photos and video clips in between the paragraphs, each with its own caption; and mark the places on the map as you go. The page builds a contents list from your headings and finishes with a gallery of everything. ' + STORY_NAME_NOTE
+        'A story here has room for the whole day. Write it with headings, bold, italic, links and lists; drop photos and video clips in between the paragraphs, each with its own caption; and mark the places on the map as you go. The page builds a contents list from your headings and finishes with a gallery of everything.'
     },
     { h2: 'An audience for every story' },
     {
@@ -643,7 +642,7 @@ const alternatives = {
     { h2: 'A whole story for every moment' },
     {
       p:
-        'A story is a page of its own for something that happened: what you did, in your words, with a gallery of captioned photos, video clips right where they belong, the dates and the places. Add a few headings and the page builds its own contents list. Short on time? Add the photos, say what happened, and AI Create writes the first draft. ' + STORY_NAME_NOTE
+        'A story is a page of its own for something that happened: what you did, in your words, with a gallery of captioned photos, video clips right where they belong, the dates and the places. Add a few headings and the page builds its own contents list. Short on time? Add the photos, say what happened, and AI Create writes the first draft.'
     },
     { h2: 'You decide who opens it' },
     { p: 'Every story carries its own audience. Choose from five:' },
