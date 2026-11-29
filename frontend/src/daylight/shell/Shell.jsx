@@ -211,9 +211,9 @@ function InstallDock({ place }) {
   )
 }
 
-function Wordmark({ to }) {
+function Wordmark({ to, onClick }) {
   return (
-    <Link to={to} className={s.wordmark} aria-label="Our Family Socials, home">
+    <Link to={to} onClick={onClick} className={s.wordmark} aria-label="Our Family Socials, home">
       {/* the brand's journey pin, the same mark as the landing page and the sign-in pages */}
       <Pin className={s.mark} />
       <span className={s.wordText}>Our Family Socials</span>
@@ -327,7 +327,7 @@ export default function Shell({ override }) {
         {chrome.topBar && !visitor && (
           <header className={s.bar} data-ui="topbar">
             <div className={s.barInner}>
-              <Wordmark to={homeTo} />
+              <Wordmark to={homeTo} onClick={storiesClick} />
               {user && desktop ? (
                 <nav className={s.nav} aria-label="Main">
                   <Link to="/feed" className={s.navLink} aria-current={onStories ? 'page' : undefined} onClick={storiesClick}>

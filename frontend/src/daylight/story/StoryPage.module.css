@@ -87,12 +87,16 @@
 }
 .jcBtns {
   display: flex;
+  flex-wrap: wrap; /* at 375px "Play the journey" needs its own row; it was cut to "Play the jour…" (107) */
   gap: 8px;
   padding: 12px;
   border-top: var(--a-keyline);
 }
 .jcPlay {
-  flex: 1;
+  flex: 1 0 auto;
+}
+.jcBtns > :last-child {
+  flex: 1 0 auto;
 }
 
 .mapSheet {
