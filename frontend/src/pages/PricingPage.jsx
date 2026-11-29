@@ -90,7 +90,7 @@ function PricingPage() {
             {user && isFreeTier ? (
               <span className={styles.currentPlan}>Current Plan</span>
             ) : !user ? (
-              <Link to="/login" className={styles.pricingButton}>
+              <Link to="/login?signup=true" className={styles.pricingButton}>
                 Get started free
               </Link>
             ) : null}
