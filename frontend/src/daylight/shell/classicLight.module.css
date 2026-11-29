@@ -66,7 +66,7 @@
 .billing :global(:is([class*='_badge_'], [class*='_lifetimeBadge_'])) {
   background: var(--a-tide-tint);
   color: var(--a-ink);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-pill);
   padding: 3px 10px;
   font-weight: 700;
@@ -86,7 +86,7 @@
 }
 .billing :global([class*='_earlyBirdAlert_']) {
   background: var(--a-sun-tint);
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-readout);
   color: var(--a-ink);
 }
@@ -98,7 +98,7 @@
 
 /* ---- Monthly and Annual: the app's segmented control */
 .billing :global([class*='_billingToggle_']) {
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-button);
 }
 .billing :global([class*='_toggleOption_']) {
@@ -107,11 +107,11 @@
 }
 .billing :global([class*='_toggleOption_'][class*='_active_']) {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .billing :global([class*='_saveBadge_']) {
   background: var(--a-lime);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   font-weight: 700;
 }
 
@@ -131,7 +131,7 @@
 }
 .billing :global(:is([class*='_subscribeButton_'], [class*='_primaryButton_'])) {
   background: var(--a-ink);
-  color: var(--a-white);
+  color: var(--a-on-ink);
 }
 .billing :global(:is([class*='_lifetimeButton_'], [class*='_secondaryButton_'], [class*='_emailHistoryButton_'])) {
   background: var(--a-white);
@@ -180,7 +180,7 @@
 
 /* ---- notes at the top of the page and under a control */
 .billing :global(:is([class*='_successMessage_'], [class*='_canceledMessage_'], [class*='_errorMessage_'])) {
-  border: 2px solid var(--a-ink);
+  border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-readout);
 }
 .billing :global([class*='_successMessage_']) {

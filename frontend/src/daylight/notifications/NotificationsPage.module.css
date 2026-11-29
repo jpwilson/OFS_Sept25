@@ -268,10 +268,10 @@ a.story:focus-visible {
 .new {
   align-self: start;
   padding: 3px 8px;
-  border: 1.5px solid var(--a-ink);
+  border: 1.5px solid var(--a-keyline-color);
   border-radius: var(--a-r-pill);
   background: var(--a-lime);
-  color: var(--a-ink);
+  color: var(--a-on-wash);
   font-family: var(--a-font-mono);
   font-size: var(--a-size-label);
   letter-spacing: var(--a-track-label);
