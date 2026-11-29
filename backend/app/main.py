@@ -9,7 +9,7 @@ import uuid
 
 from .core.config import settings
 from .core.database import engine, Base
-from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes, contact
+from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes, contact, activity
 
 # Configure logging for Vercel (stdout capture)
 logging.basicConfig(
@@ -116,6 +116,7 @@ async def log_requests(request: Request, call_next):
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(events.router, prefix=settings.API_V1_STR)
 app.include_router(users.router, prefix=settings.API_V1_STR)
+app.include_router(activity.router, prefix=settings.API_V1_STR)
 app.include_router(comments.router, prefix=settings.API_V1_STR)
 app.include_router(likes.router, prefix=settings.API_V1_STR)
 app.include_router(upload.router, prefix=settings.API_V1_STR)
