@@ -89,8 +89,8 @@ The response shapes below are the contract between them.
   - `started` counts `auth.users` rows created in the range (excluding `deleted_at`).
   - `profiles` counts `users` rows created in the range.
   - Method comes from `raw_app_meta_data->>'provider'`: `email`, `google`, otherwise `other`. A `users` row with no `auth_user_id` counts as `other` ("legacy").
-- **Without the auth schema:** `started`, `email`, `google`, `funnel.steps.accounts` and `funnel.steps.confirmed` are null, and the funnel starts at `profiles`.
-- **Sign-ins:** `active` counts distinct actors with `login` or `token_refreshed` events. It is null when the source is sessions.
+- **Without the auth schema:** `started`, `email`, `google`, `funnel.steps.accounts` and `funnel.steps.confirmed` are null, and the funnel starts at `profiles`. The method of every profile is then unknown, so `other` counts every profile, and the "By method" bars add up to `profiles`.
+- **Sign-ins:** only accounts that have a profile (`users.auth_user_id`) count: an account that stopped before the profile step is not a member, even while its session refreshes. `active` counts distinct members with `login` or `token_refreshed` events. It is null when the source is sessions.
 
 ### `POST /members` (POST, so search text stays out of URLs and logs)
 

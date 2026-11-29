@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import unittest
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
@@ -17,7 +18,7 @@ import requests
 from fastapi.testclient import TestClient
 from sqlalchemy import event as sa_event
 
-from analytics_fixture import NOW, UTC, add_member, build_dataset, make_session, utc
+from analytics_fixture import NOW, UTC, add_audit, add_member, add_session, build_dataset, link, make_session, utc
 from helpers import make_session as plain_session, add_user
 
 from app.api import admin_analytics as api
@@ -245,6 +246,21 @@ class OverviewTest(_ApiCase):
         staff = self.get("/overview", include_staff="true")["signins"]["totals"]
         self.assertEqual(staff, {"signins": 4, "members": 3, "active": 4})
 
+    def test_accounts_without_a_profile_are_not_members(self):
+        # pending confirmed nothing past the profile step, but holds a session that refreshes
+        add_audit(self.db, self.a["pending"], "login", utc(2026, 11, 26, 10, 10))
+        add_audit(self.db, self.a["pending"], "token_refreshed", utc(2026, 11, 27, 11))
+        add_audit(self.db, self.a["gunf"], "token_refreshed", utc(2026, 11, 27, 12), "google")
+        self.db.commit()
+        o = self.get("/overview")
+        self.assertEqual(o["signins"]["totals"], {"signins": 3, "members": 2, "active": 3})
+        self.assertLessEqual(o["signins"]["totals"]["active"], o["activity"]["members"])
+        by_day = {p["t"][:10]: p for p in o["signins"]["series"]}
+        self.assertEqual((by_day["2026-11-26"]["signins"], by_day["2026-11-26"]["active"]), (1, 1))  # ann only
+        api.reset_caches()
+        staff = self.get("/overview", include_staff="true")["signins"]["totals"]
+        self.assertEqual(staff, {"signins": 4, "members": 3, "active": 4})
+
     def test_all_range_caps_the_audit_log(self):
         o = self.get("/overview", range="all")
         self.assertEqual((o["interval"], o["start"]), ("month", "2026-06-01T00:00:00-05:00"))
@@ -285,6 +301,12 @@ class SessionsFallbackTest(_ApiCase):
                                                 "members": 1, "google": 0, "email": 1, "active": None})
         self.assertEqual(by_day["2026-11-27"]["google"], 1)
 
+    def test_sessions_without_a_profile_are_not_counted(self):
+        add_session(self.db, self.a["gunf"], utc(2026, 11, 27, 12))
+        add_session(self.db, self.a["pending"], utc(2026, 11, 26, 10, 10))
+        self.db.commit()
+        self.assertEqual(self.get("/overview")["signins"]["totals"], {"signins": 3, "members": 2, "active": None})
+
 
 class NoAuthSchemaTest(_ApiCase):
     with_auth = False
@@ -306,6 +328,16 @@ class NoAuthSchemaTest(_ApiCase):
         self.assertIsNone(o["signins"]["series"][0]["signins"])
         self.assertTrue(o["signins"]["note"])
         self.assertEqual((o["activity"]["signed_in_24h"], o["activity"]["active_24h"]), (None, 1))
+
+    def test_by_method_adds_up_when_profiles_are_linked(self):
+        # Supabase profiles too: without auth their method is unknown, so they count as other
+        link(self.db, self.m["ann"], str(uuid.uuid4()))
+        link(self.db, self.m["ruth"], str(uuid.uuid4()))
+        self.db.commit()
+        s = self.get("/overview")["signups"]
+        self.assertEqual((s["totals"]["profiles"], s["totals"]["other"]), (2, 2))
+        for p in s["series"]:
+            self.assertEqual(p["other"], p["profiles"], p["t"])
 
     def test_members_and_unfinished(self):
         page = self.members()
