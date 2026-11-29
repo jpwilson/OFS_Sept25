@@ -30,6 +30,15 @@ export function Menu({ trigger, items, align = 'start', label, className, width 
   useLayoutEffect(() => {
     if (open) place()
   }, [open])
+  // a menu that would run past the bottom of a short screen opens above its button instead,
+  // when there is room there (measured once it is drawn)
+  useLayoutEffect(() => {
+    if (!open || !pos || pos.checked) return
+    const h = listRef.current?.offsetHeight || 0
+    const r = btnRef.current?.getBoundingClientRect()
+    const above = r ? r.top - 8 - h : -1
+    setPos({ ...pos, top: pos.top + h > window.innerHeight - 8 && above >= 8 ? above : pos.top, checked: true })
+  }, [open, pos])
   useEffect(() => {
     if (!open) return
     const onDoc = (e) => {

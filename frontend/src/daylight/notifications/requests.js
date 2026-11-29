@@ -2,7 +2,9 @@
 // The same routes the classic pages/Notifications.jsx calls, with two rules for a database
 // that allows few connections:
 //   - a list is fetched only when GET /users/me/notification-counts says it has something
-//     (follow requests, tag requests, tag claims). The two lists that count leaves out (tag
+//     (follow requests, tag requests, tag claims; follow requests from muted people count in
+//     follow_requests_muted, never in the total, and are listed after the rest with
+//     muted: true, as the follow contract of 29 November 2026 says). The two lists that count leaves out (tag
 //     links and family-tree requests) are always fetched;
 //   - at most POOL requests at a time, and "Requests you sent" only when it is opened.
 //
@@ -55,7 +57,7 @@ export function useRequests(userId) {
       }
       const c = counts || {}
       const [follow, tags, claims, links, family] = await pooled([
-        countsError ? () => Promise.reject(countsError) : c.follow_requests > 0 ? list('/users/me/follow-requests') : none,
+        countsError ? () => Promise.reject(countsError) : (c.follow_requests || 0) + (c.follow_requests_muted || 0) > 0 ? list('/users/me/follow-requests') : none,
         countsError ? () => Promise.reject(countsError) : c.tag_requests > 0 ? list('/me/tag-requests') : none,
         countsError ? () => Promise.reject(countsError) : c.profile_claims > 0 ? list('/me/tag-profile-claims') : none,
         list('/me/tag-profile-relationship-requests'),

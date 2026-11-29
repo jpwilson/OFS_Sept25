@@ -139,6 +139,23 @@
 .buttons > * {
   flex: 1;
 }
+/* the More button on a follow request keeps its 44px square */
+.buttons > .moreBtn {
+  flex: none;
+}
+/* "Muted", by the name of someone muted */
+.chip {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+/* the small buttons under what happened (Mute, Block, Undo) */
+.after {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
 .done {
   grid-column: 1 / -1;
   display: flex;

@@ -13,6 +13,7 @@
 //               it, and the database allows few connections.
 //     The counts are asked every 30s while signed in, paused while the tab is hidden: this
 //     poll replaces data.js useNotificationCounts() for the bell (one request, not two).
+//   refreshBell()                      asks the counts once now (after a mute or a block)
 //   readSeen(userId) -> ms | null      markSeen(userId)      localStorage['ofs.seen.<userId>']
 //   seenSince(userId, now) -> ms       the seen time, or FIRST_LOOK_DAYS ago if never opened
 //   noteStories(events, following)     a page that holds the feed passes it here
@@ -128,6 +129,11 @@ async function pollCounts() {
   }
 }
 const onVisible = () => !document.hidden && pollCounts()
+
+/** Ask the counts once now, after a change that moves them (a mute, a block). Not a poll. */
+export function refreshBell() {
+  return pollCounts()
+}
 
 function useCounts(userId) {
   useEffect(() => {
