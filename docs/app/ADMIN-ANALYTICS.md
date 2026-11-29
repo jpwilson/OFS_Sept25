@@ -40,7 +40,7 @@ The response shapes below are the contract between them.
   | `90d` | Chicago midnight − 89 days … now | day, month |
   | `all` | first `users.created_at` … now | month, day |
 
-  An interval the range doesn't allow falls back to the default, and the server echoes the interval it used. Every series is zero-filled, and the last bucket carries `partial: true`.
+  An interval the range doesn't allow falls back to the default, and the server echoes the interval it used. Every series is zero-filled, and the last bucket carries `partial: true`. A first bucket that starts before the window (only `90d` by month: the window starts inside a month) is `partial: true` too, and its `t` is the window start, so the page labels it "August 2026 (from Aug 30)" and the x-axis "Aug 30", never as a whole month.
 - **Staff:** `include_staff=false` by default, which leaves out `is_superuser` and `is_demo_account` users.
 - **Safety:**
   - Every route is superuser-only, set router-wide with `dependencies=[Depends(get_current_superuser)]`, and sends `Cache-Control: no-store`.
@@ -234,7 +234,7 @@ Hand-written SVG; no chart library may be added.
 - **`charts/Bars.jsx`:**
   - Bars use `viewBox` with `preserveAspectRatio="none"`. All text is HTML outside the SVG.
   - Axis labels: the y-axis shows its maximum and baseline; the x-axis labels only the first, middle and last buckets.
-  - A partial bucket is drawn at 50% opacity, labelled "so far".
+  - A partial bucket is drawn at 50% opacity: the last is labelled "so far"; a first one the window starts inside is labelled from its `t` ("from Aug 30").
   - Selecting a bar (tap, hover or arrow keys over transparent hit columns) writes a readout line **above** the chart, never a floating tooltip.
   - Accessibility: `<figure>`, `<figcaption>`, and a "Show as table" `<details>`.
 - **`charts/Funnel.jsx` and `charts/Ranked.jsx`:** HTML bars.

@@ -27,6 +27,20 @@ test('windows: every preset', () => {
   assert.equal(resolveWindow('all', null, now, Date.parse('2025-08-04T15:00:00Z')).interval, 'month')
 })
 
+test('windows: a month the window starts inside is partial and says where it starts', () => {
+  const now = Date.parse('2026-11-28T18:00:00Z') // 90 days back is 31 Aug
+  const w = resolveWindow('90d', 'month', now, 0)
+  assert.equal(w.tOf(0), '2026-08-31T00:00:00-05:00')
+  assert.deepEqual(w.buckets.map((_, i) => w.partialAt(i)), [true, false, false, true])
+  // All is floored to the interval, like the server: its first bucket is whole
+  const first = Date.parse('2025-08-04T15:00:00Z')
+  for (const interval of ['month', 'day']) {
+    const a = resolveWindow('all', interval, now, first)
+    assert.equal(a.partialAt(0), false, interval)
+    assert.equal(a.tOf(0), interval === 'month' ? '2025-08-01T00:00:00-05:00' : '2025-08-04T00:00:00-05:00')
+  }
+})
+
 test('windows: 7 days of hours over the fall-back has 169 buckets and two 1 AM labels', () => {
   const now = Date.parse('2026-11-08T05:59:59Z') // 11:59:59 pm on 7 Nov, Chicago
   const w = resolveWindow('7d', 'hour', now, 0)
@@ -44,14 +58,15 @@ test('windows: spring forward, and 00:30 Chicago lands on its own day', () => {
   assert.equal(d.indexOf(now), 6)
 })
 
-test('every series is zero-filled and the last bucket is partial', { skip: !haveSnap && 'no sample.json (run build-sample.mjs)' }, () => {
+test('every series is zero-filled; the last bucket is partial, and so is a month the window starts inside', { skip: !haveSnap && 'no sample.json (run build-sample.mjs)' }, () => {
   const st = state()
   for (const [range, interval] of [['24h'], ['7d'], ['7d', 'hour'], ['90d', 'month'], ['all', 'day']]) {
     const o = overview(st, { range, interval })
     const v = visitors(st, { range, interval })
     for (const s of [o.signups.series, o.signins.series, v.series]) {
       assert.ok(s.length > 0)
-      assert.equal(s.filter((b) => b.partial).length, 1)
+      assert.equal(s.filter((b) => b.partial).length, range === '90d' && interval === 'month' ? 2 : 1)
+      assert.equal(s[0].partial, range === '90d' && interval === 'month' && s.length > 1)
       assert.equal(s.at(-1).partial, true)
       assert.ok(s.every((b) => /([+-]\d\d:\d\d|Z)$/.test(b.t)))
     }

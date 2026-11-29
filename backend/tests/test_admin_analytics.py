@@ -94,7 +94,9 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(resolve_window("30d", None, NOW).start_label, "2026-10-29T00:00:00-05:00")
         self.assertEqual(len(resolve_window("7d", "hour", NOW).buckets), 7 * 24 - 9)  # midnight 21 Nov .. 2 pm 27 Nov
         months = resolve_window("90d", "month", NOW)
-        self.assertEqual([b.t[:10] for b in months.buckets], ["2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01"])
+        # the window starts on 30 Aug, so the August bar says so (and is partial, below)
+        self.assertEqual([b.t[:10] for b in months.buckets], ["2026-08-30", "2026-09-01", "2026-10-01", "2026-11-01"])
+        self.assertEqual(months.buckets[0].t, months.start_label)
         first = datetime(2026, 6, 1, 12)
         self.assertEqual(len(resolve_window("all", None, NOW, first=first).buckets), 6)
         self.assertEqual(resolve_window("all", None, NOW, first=first).start_label, "2026-06-01T00:00:00-05:00")
@@ -136,6 +138,20 @@ class WindowTest(unittest.TestCase):
         self.assertEqual([p["n"] for p in series], [0, 0, 4, 0, 0, 0, 0])
         self.assertEqual([p["partial"] for p in series], [False] * 6 + [True])
         self.assertIsNone(fill(w, {}, ("x",), nulls=("x",))[0]["x"])
+
+    def test_a_month_the_window_starts_inside_is_partial(self):
+        # 90d by month on 28 Nov: the window starts on 31 Aug, so August holds one day
+        now = datetime(2026, 11, 28, 18, tzinfo=UTC)
+        w = resolve_window("90d", "month", now)
+        self.assertEqual(w.start_label, "2026-08-31T00:00:00-05:00")
+        aug = w.buckets[0]
+        series = fill(w, {aug.key: {"n": 1}}, ("n",))
+        self.assertEqual(series[0], {"t": "2026-08-31T00:00:00-05:00", "partial": True, "n": 1})
+        self.assertEqual([p["partial"] for p in series], [True, False, False, True])
+        # windows that start on a bucket boundary keep a whole first bucket
+        for rng, interval in (("all", "month"), ("all", "day"), ("90d", "day"), ("7d", "hour"), ("24h", "hour")):
+            w = resolve_window(rng, interval, now, first=datetime(2026, 6, 10, 12))
+            self.assertFalse(fill(w, {}, ("n",))[0]["partial"], (rng, interval))
 
     def test_output_times_carry_an_offset(self):
         self.assertEqual(utc_z(datetime(2026, 11, 27, 20, 5, 12)), "2026-11-27T20:05:12Z")
