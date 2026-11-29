@@ -764,7 +764,9 @@ def update_profile(
         "avatar_url": current_user.avatar_url,
         "banner_url": current_user.banner_url,
         "theme_preference": current_user.theme_preference,
-        "created_at": current_user.created_at
+        "created_at": current_user.created_at,
+        # As GET /users/me has them, so a page that keeps this answer keeps the birthday
+        **birthday_fields(db.get(MemberDetails, current_user.id)),
     }
 
 
