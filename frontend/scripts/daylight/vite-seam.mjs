@@ -12,6 +12,9 @@
 //   5. in sample mode (VITE_DAYLIGHT_SAMPLE=1, dev server only) answers /api/v1/**, /__sb/**
 //      and /__fx/** from scripts/daylight/fixtures/sample.json through
 //      src/daylight/dev/sampleApi.js. Refused when VERCEL_ENV=production.
+//      GET /__fx/fail?path=/stripe/payment-history[&method=PUT][&status=503] makes that API
+//      route answer 500 (or status) until GET /__fx/reset; a path ending in * fails every
+//      route under it. GET /__fx/fail alone lists what is failing.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -233,6 +236,19 @@ function installSample(server) {
         if (p === '/__fx/viewer') return sendJson(res, 200, mod.setViewer(state, url.searchParams.get('as') || 'maya'))
         if (p === '/__fx/reset') { state = mod.createState(JSON.parse(fs.readFileSync(SAMPLE, 'utf8'))); return sendJson(res, 200, { ok: true }) }
         if (p === '/__fx/log') return sendJson(res, 200, log.slice(-500))
+        if (p === '/__fx/fail') {
+          // cleared by /__fx/reset with the rest of the state
+          const fp = url.searchParams.get('path')
+          state.fail ||= []
+          if (fp) {
+            state.fail.push({
+              path: fp.split('?')[0].replace(/^\/api\/v1(?=\/)/, ''),
+              method: (url.searchParams.get('method') || '').toUpperCase() || null,
+              status: Number(url.searchParams.get('status')) || 500,
+            })
+          }
+          return sendJson(res, 200, { failing: state.fail })
+        }
         state.origin = origin
         const page = mod.fixturePage ? await mod.fixturePage({ path: p, query: Object.fromEntries(url.searchParams) }, state) : null
         if (page) return page.redirect ? send(res, 302, '', { location: page.redirect }) : send(res, page.status || 200, page.html, { 'content-type': MIME['.html'], 'cache-control': 'no-store' })
@@ -269,7 +285,13 @@ function installSample(server) {
       else if (raw && ctype.includes('multipart/form-data')) body = { __multipart: true, size: raw.length }
       state.origin = origin
       state.viewer = state.viewer || 'maya'
-      const r = await mod.answer({ method: req.method, path: p.replace(/^\/api\/v1/, '') || '/', query: Object.fromEntries(url.searchParams), body, auth: req.headers.authorization || '' }, state)
+      const apiPath = p.replace(/^\/api\/v1/, '') || '/'
+      const failing = (state.fail || []).find((f) => (!f.method || f.method === req.method) && (f.path.endsWith('*') ? apiPath.startsWith(f.path.slice(0, -1)) : f.path === apiPath))
+      if (failing) {
+        log.push({ entry: `${req.method} ${p}${url.search}`, status: failing.status, failed: true })
+        return sendJson(res, failing.status, { detail: `Failed on purpose: /__fx/fail ${failing.path}` })
+      }
+      const r = await mod.answer({ method: req.method, path: apiPath, query: Object.fromEntries(url.searchParams), body, auth: req.headers.authorization || '' }, state)
       const entry = `${req.method} ${p}${url.search}`
       if (!r) {
         log.push({ entry, status: 404, unanswered: true })
