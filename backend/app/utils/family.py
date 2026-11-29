@@ -216,10 +216,19 @@ def check_birthday(value: Optional[date]) -> Optional[date]:
     return value
 
 
+def _check_tag_date(value: Optional[date], stored: Optional[date], what: str):
+    """Between the year 1000 and today (a day's grace for time zones). A date already
+    stored and not changed is not checked again, so older tags stay editable."""
+    if value is not None and value != stored and not EARLIEST_HISTORY <= value <= utc_today() + timedelta(days=1):
+        raise _unprocessable(f"Choose a {what} between the year 1000 and today.")
+
+
 def tag_dates(birth_date: Optional[date], birth_precision: Optional[str],
-              died_on: Optional[date], died_precision: Optional[str]):
+              died_on: Optional[date], died_precision: Optional[str],
+              stored: Tuple[Optional[date], Optional[date]] = (None, None)):
     """The stored (birth_date, birth_date_precision, died_on, died_on_precision) for a tag,
-    or a 422. A birth date without a precision means an exact day (stored as NULL)."""
+    or a 422. A birth date without a precision means an exact day (stored as NULL).
+    stored is the tag's current (birth_date, died_on) on an update."""
     if birth_date is None and birth_precision is not None:
         raise _unprocessable("A birth date precision needs a birth date.")
     if died_on is None and died_precision is not None:
@@ -229,6 +238,8 @@ def tag_dates(birth_date: Optional[date], birth_precision: Optional[str],
     if died_on is not None:
         died_precision = died_precision or "day"
         died_on = normalise_date(died_on, died_precision)
+    _check_tag_date(birth_date, stored[0], "birth date")
+    _check_tag_date(died_on, stored[1], "date of death")
     if birth_date is not None and died_on is not None:
         # Compare at the coarser of the two precisions: born 10 June 1952, died 1952 is fine.
         grain = PRECISIONS[max(PRECISIONS.index(birth_precision or "day"), PRECISIONS.index(died_precision))]

@@ -346,7 +346,8 @@ def update_tag_profile(
     died_on, died_precision = _merged_date(sent, "died_on", "died_on_precision",
                                            profile.died_on, profile.died_on_precision)
     (profile.birth_date, profile.birth_date_precision,
-     profile.died_on, profile.died_on_precision) = tag_dates(birth_date, birth_precision, died_on, died_precision)
+     profile.died_on, profile.died_on_precision) = tag_dates(birth_date, birth_precision, died_on, died_precision,
+                                                             stored=(profile.birth_date, profile.died_on))
     if "birthplace" in sent:
         profile.birthplace = clean_place(sent["birthplace"])
     for field in ("name", "relationship_to_creator", "photo_url"):
@@ -380,9 +381,13 @@ def delete_tag_profile(
             detail="You can only delete your own tag profiles"
         )
 
-    # Explicitly, because SQLite (the tests) does not enforce the ON DELETE CASCADE.
-    db.query(FamilyNote).filter(FamilyNote.subject_tag_profile_id == profile.id) \
-        .delete(synchronize_session=False)
+    # Explicitly, because SQLite (the tests) does not enforce the ON DELETE CASCADE,
+    # and the ORM would otherwise try to set the links' NOT NULL tag_profile_id to NULL.
+    for model, column in ((FamilyNote, FamilyNote.subject_tag_profile_id),
+                          (TagProfileRelationship, TagProfileRelationship.tag_profile_id),
+                          (TagProfileClaim, TagProfileClaim.tag_profile_id),
+                          (TagProfileRelationshipRequest, TagProfileRelationshipRequest.tag_profile_id)):
+        db.query(model).filter(column == profile.id).delete(synchronize_session=False)
     db.delete(profile)
     db.commit()
 

@@ -70,6 +70,17 @@ class MemberBirthdayTest(FamilyApiTest):
         self.assertEqual((me["birth_date"], me["birthplace"], me["birth_date_visibility"]),
                          ("1952-03-03", "Cork", "only_me"))
 
+    def test_profile_save_answers_with_the_birthday_fields(self):
+        res = self.put(self.ruth, "/users/me/profile", {"bio": "Gran of four"})
+        self.assertEqual((res.json()["birth_date"], res.json()["birth_date_visibility"]), (None, "relatives"))
+        self.put(self.ruth, DETAILS, {"birth_date": "1952-03-03", "birthplace": "Cork",
+                                      "birth_date_visibility": "only_me"})
+        res = self.put(self.ruth, "/users/me/profile", {"bio": "Gran of five"})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual((body["bio"], body["birth_date"], body["birthplace"], body["birth_date_visibility"]),
+                         ("Gran of five", "1952-03-03", "Cork", "only_me"))
+
     def test_put_sets_clears_and_keeps(self):
         res = self.put(self.ruth, DETAILS, {"birth_date": "1952-03-03", "birthplace": "  Cork  "})
         self.assertEqual(res.status_code, 200)
@@ -198,6 +209,50 @@ class TagProfileFieldsTest(FamilyApiTest):
         for json in ({"name": "X", "birth_date_precision": "year"},
                      {"name": "X", "birth_date": "1950-01-01", "died_on": "1940-01-01"}):
             self.assertEqual(self.post(self.ruth, "/tag-profiles", json).status_code, 422, json)
+
+    def test_dates_between_the_year_1000_and_today(self):
+        later = (datetime.utcnow().date() + timedelta(days=2)).isoformat()
+        for json in ({"name": "X", "birth_date": later},
+                     {"name": "X", "birth_date": "0999-12-31"},
+                     {"name": "X", "birth_date": "1950-01-01", "died_on": "2062-03-01"},
+                     {"name": "X", "died_on": "0001-01-01"}):
+            self.assertEqual(self.post(self.ruth, "/tag-profiles", json).status_code, 422, json)
+        for json in ({"died_on": "2062-03-01"}, {"birth_date": later}, {"birth_date": "0500-01-01"}):
+            self.assertEqual(self.put(self.ruth, self.path, json).status_code, 422, json)
+        today = datetime.utcnow().date().isoformat()
+        self.assertEqual(self.post(self.ruth, "/tag-profiles", {"name": "Baby", "birth_date": today}).status_code, 200)
+        self.assertEqual(self.post(self.ruth, "/tag-profiles", {"name": "Old", "birth_date": "1000-01-01",
+                                                                "birth_date_precision": "year"}).status_code, 200)
+
+    def test_a_stored_date_out_of_range_does_not_block_other_changes(self):
+        # Saved before the server checked the range
+        self.gran.died_on = date(2090, 1, 1)
+        self.db.commit()
+        self.assertEqual(self.put(self.ruth, self.path, {"name": "Granny"}).status_code, 200)
+
+    def test_deleting_a_tag_with_links_claims_and_requests(self):
+        from app.models.family_note import FamilyNote
+        from app.models.tag_profile_claim import TagProfileClaim
+        from app.models.tag_profile_relationship import TagProfileRelationship
+        from app.models.tag_profile_relationship_request import TagProfileRelationshipRequest
+        res = self.post(self.ruth, "/tag-profiles", {"name": "Grandma", "relationship_to_creator": "grandmother"})
+        tag_id = res.json()["id"]
+        self.assertEqual(self.db.query(TagProfileRelationship).filter_by(tag_profile_id=tag_id).count(), 1)
+        self.db.add(TagProfileClaim(tag_profile_id=tag_id, claimant_id=self.sam.id))
+        self.db.add(TagProfileRelationshipRequest(tag_profile_id=tag_id, proposer_id=self.sam.id,
+                                                  relationship_type="aunt"))
+        self.db.commit()
+        self.assertEqual(self.write(self.ruth, tag_profile_id=tag_id).status_code, 201)
+
+        res = self.delete(self.ruth, f"/tag-profiles/{tag_id}")
+        self.assertEqual(res.status_code, 200, res.text)
+        self.db.expire_all()
+        self.assertIsNone(self.db.get(TagProfile, tag_id))
+        for model in (TagProfileRelationship, TagProfileClaim, TagProfileRelationshipRequest):
+            self.assertEqual(self.db.query(model).filter_by(tag_profile_id=tag_id).count(), 0, model.__name__)
+        self.assertEqual(self.db.query(FamilyNote).filter_by(subject_tag_profile_id=tag_id).count(), 0)
+        # Other tags keep their links
+        self.assertEqual(self.db.query(TagProfileRelationship).filter_by(tag_profile_id=self.gran.id).count(), 1)
 
 
 if __name__ == "__main__":
