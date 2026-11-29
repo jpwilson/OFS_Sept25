@@ -111,6 +111,12 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
 
 router = APIRouter(prefix="/events", tags=["events"])
 
+# Pages match on "Free plan limit reached", so the message keeps those words.
+TRIAL_LIMIT_MESSAGE = (
+    "Free plan limit reached. The trial allows 5 published stories. "
+    "Upgrade to Pro to publish more."
+)
+
 
 def get_new_event_email_recipients(event: Event, db: Session) -> List[User]:
     """Followers who should get the "new story" email for this event.
@@ -366,8 +372,9 @@ def create_event(
             detail="Your subscription has expired. Please subscribe to create new events."
         )
 
-    # Check event limit for free users (those still on trial)
-    if current_user.subscription_tier == 'free':
+    # Trial limit: only when the story is being published. A draft always saves;
+    # publishing it later is checked by publish_event / update_event.
+    if is_published and current_user.subscription_tier == 'free':
         published_events_count = db.query(Event).filter(
             Event.author_id == current_user.id,
             Event.is_published == True,
@@ -377,7 +384,7 @@ def create_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only create 5 events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     # Validate location count (max 20)
@@ -725,7 +732,7 @@ def update_event(
             if published_events_count >= 5:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                    detail=TRIAL_LIMIT_MESSAGE
                 )
 
     # Validate location count (max 20)
@@ -855,7 +862,7 @@ def restore_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     event.is_deleted = False
@@ -896,7 +903,7 @@ def publish_event(
         if published_events_count >= 5:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Free plan limit reached. You can only have 5 published events. Please upgrade to Premium for unlimited events."
+                detail=TRIAL_LIMIT_MESSAGE
             )
 
     event.is_published = True
