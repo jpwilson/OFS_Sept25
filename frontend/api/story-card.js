@@ -40,16 +40,19 @@ const GENERIC_CARD = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 
 const answer = (body) => new Response(body, { status: 200, headers: HEADERS })
 
-/** kind and key from the query string, else from the path (/event/<key> or /share/<key>). */
+/**
+ * kind and key. The story's own address wins when the function is given it
+ * (/event/<key> or /share/<key>), so a link's query string can never choose the card.
+ * Otherwise they come from the rewrite's query string, and only when each is given once.
+ */
 function addressOf(request) {
   const url = new URL(request.url, 'https://www.ourfamilysocials.com')
-  let kind = url.searchParams.get('kind')
-  let key = url.searchParams.get('key')
-  if (!kind || !key) {
-    const m = url.pathname.match(/^\/(event|share)\/([^/]+)\/?$/)
-    if (m) [, kind, key] = m
-  }
-  return { kind, key }
+  const m = url.pathname.match(/^\/(event|share)\/([^/]+)\/?$/)
+  if (m) return { kind: m[1], key: m[2] }
+  const kinds = url.searchParams.getAll('kind')
+  const keys = url.searchParams.getAll('key')
+  if (kinds.length !== 1 || keys.length !== 1) return { kind: null, key: null }
+  return { kind: kinds[0], key: keys[0] }
 }
 
 /** The body as bytes, or null once it passes MAX_BYTES. */

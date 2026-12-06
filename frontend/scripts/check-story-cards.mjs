@@ -216,6 +216,13 @@ const fromPath = await call('/event/123', (url) => {
 })
 check(fromPath.body === GOOD && seen.url.endsWith('/api/v1/preview/event/123'), 'kind and key are read from the path when the query has none')
 
+// a story link's own query string must never choose the card
+const pathWins = await call('/event/a-trip?kind=share&key=someone-elses-token', (url) => {
+  seen = { url }
+  return html(GOOD)()
+})
+check(pathWins.body === GOOD && seen.url.endsWith('/api/v1/preview/event/a-trip'), `the address wins over its query string (asked the server for ${seen.url})`)
+
 process.env.OFS_API_ORIGIN = 'https://api.example.test'
 await call('/api/story-card?kind=event&key=x', (url) => {
   seen = { url }
@@ -276,7 +283,11 @@ const bad = [
   '/api/story-card?kind=event&key=a%20b',
   '/api/story-card?kind=event&key=%3Cscript%3E',
   '/event/a.b',
-  '/profile/someone'
+  '/profile/someone',
+  // the rewrite gives each of kind and key once; a request that carries a second one is refused
+  '/api/story-card?kind=event&key=a-trip&key=another-story',
+  '/api/story-card?key=another-story&kind=event&key=a-trip',
+  '/api/story-card?kind=event&kind=share&key=a-trip'
 ]
 for (const path of bad) {
   const r = await call(path, () => {
