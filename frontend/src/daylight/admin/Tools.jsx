@@ -33,14 +33,15 @@ export default function Tools({ section, onSection }) {
   const [open, setOpen] = useState(() => new Set(section ? [section] : []))
   const refreshCounts = () => setStatsNonce((n) => n + 1)
 
-  // ?section= (a classic address, or a link): open it and bring it into view, once
-  const landed = useRef(false)
+  // ?section= on arrival (a classic address, or a link): it is open already; bring it into
+  // view once. Opening a section here later changes the URL but never scrolls.
+  const arrivedAt = useRef(section)
   useEffect(() => {
-    if (!section || landed.current) return
-    landed.current = true
-    setOpen((o) => new Set([...o, section]))
-    requestAnimationFrame(() => document.getElementById(`tools-${section}`)?.scrollIntoView({ block: 'start' }))
-  }, [section])
+    const key = arrivedAt.current
+    if (!key) return undefined
+    const raf = requestAnimationFrame(() => document.getElementById(`tools-${key}`)?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   const toggle = (key) => {
     const opening = !open.has(key)
