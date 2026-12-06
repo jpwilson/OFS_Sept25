@@ -13,6 +13,23 @@ export const getUnfinished = ({ range }, signal) => apiFetch(`${BASE}/unfinished
 // POST, so search text stays out of URLs and logs
 export const postMembers = (body, signal) => apiFetch(`${BASE}/members`, { method: 'POST', body, signal })
 
+// the Tools tab: the classic admin routes (backend/app/api/admin.py), unchanged on the server
+export const getStats = (signal) => apiFetch('/admin/stats', { signal })
+export const getFeedback = (query, signal) => apiFetch('/admin/feedback', { query, signal })
+// patch: {status} | {admin_notes} | {admin_reply}
+export const patchFeedback = (id, patch) => apiFetch(`/admin/feedback/${id}`, { method: 'PATCH', body: patch })
+export const getStories = (query, signal) => apiFetch('/admin/events', { query, signal })
+// a toggle on the server: it answers the new is_deleted
+export const toggleStory = (id) => apiFetch(`/admin/events/${id}/visibility`, { method: 'PATCH' })
+// the classic list takes the search as a query parameter (the server is not changed here)
+export const getUsers = (query, signal) => apiFetch('/admin/users', { query, signal })
+export const setAdmin = (id, on) => apiFetch(`/admin/users/${id}/superuser`, { method: 'PATCH', body: { is_superuser: on } })
+export const getDemo = (signal) => apiFetch('/admin/demo-account', { signal })
+// the password goes in the body only, never in a URL or a log
+export const putDemoPassword = (password) => apiFetch('/admin/demo-password', { method: 'PUT', body: { password } })
+export const getAiModel = (signal) => apiFetch('/admin/settings/ai-model', { signal })
+export const putAiModel = (modelId) => apiFetch('/admin/settings/ai-model', { method: 'PUT', body: { model_id: modelId } })
+
 /**
  * useResource(key, load) -> {data, error, loading, at}
  * load(signal) runs whenever `key` changes (null: not yet). The last answer stays on screen

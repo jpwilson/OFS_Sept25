@@ -2,7 +2,7 @@
 //
 // Added to the Vite plugin list ONLY when the app look is not 'classic' (vite.config.js),
 // so a classic build never sees it. It:
-//   1. redirects twenty-three imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
+//   1. redirects twenty-two imports made by src/App.jsx to src/daylight/seam/<Name>.jsx, and fails
 //      the build if any of them did not happen (no existing file under src/ is edited);
 //   2. in 'daylight' builds, rewrites index.html for the new look (theme colour, status bar,
 //      a Bricolage preload) and adds the scheme boot script right after LANDING:BOOT (the
@@ -70,7 +70,8 @@ export const SEAMS = {
   './pages/DemoLogin': 'DemoLogin.jsx',
   // the family tree (docs/app/FAMILY.md)
   './pages/FamilyTree': 'FamilyTree.jsx',
-  './pages/AdminDashboard': 'AdminDashboard.jsx',
+  // (the admin page is no longer a seam: App.jsx imports seam/AdminDashboard.jsx itself, in
+  // both looks, since the classic admin pages are gone)
   // the account pages (round/account-1): each starts as a pass-through to the classic page,
   // and each later batch edits only its own seam file
   './pages/Preferences': 'Preferences.jsx',

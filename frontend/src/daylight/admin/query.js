@@ -1,5 +1,7 @@
 // The admin page's state in the URL (owner: ADMIN). docs/app/ADMIN-ANALYTICS.md "State".
 //   ?range=7d&interval=day&tab=members&sort=last_active&order=desc
+//   ?tab=tools&section=feedback   the Tools section opened last (the classic /admin/users,
+//                                 /admin/events and /admin/feedback land on theirs)
 // Search text never goes in the URL. The last range is kept in localStorage. Pure, apart
 // from the two storage helpers (which never throw).
 
@@ -12,6 +14,8 @@ export const RANGES = [
 ]
 export const INTERVAL_LABEL = { hour: 'Hourly', day: 'Daily', month: 'Monthly' }
 export const TABS = ['overview', 'members', 'tools']
+// tools.js SECTIONS, by key (kept here too so this file stays free of the Tools words)
+export const TOOL_SECTIONS = ['feedback', 'stories', 'admins', 'demo', 'ai', 'drafts']
 export const SORTS = [
   { value: 'joined', label: 'Joined' },
   { value: 'last_active', label: 'Last active' },
@@ -28,7 +32,7 @@ export const intervalsFor = (r) => rangeOf(r).intervals
 /** An interval the range does not allow falls back to the range's default (as the server does). */
 export const intervalFor = (r, i) => (intervalsFor(r).includes(i) ? i : intervalsFor(r)[0])
 
-/** URLSearchParams (or a string) -> {range, interval, tab, sort, order} */
+/** URLSearchParams (or a string) -> {range, interval, tab, sort, order, section} */
 export function readQuery(search, storedRange = null) {
   const q = new URLSearchParams(search)
   const range = rangeOf(q.get('range') || storedRange).value
@@ -38,6 +42,7 @@ export function readQuery(search, storedRange = null) {
     tab: TABS.includes(q.get('tab')) ? q.get('tab') : 'overview',
     sort: SORTS.some((s) => s.value === q.get('sort')) ? q.get('sort') : 'joined',
     order: q.get('order') === 'asc' ? 'asc' : 'desc',
+    section: TOOL_SECTIONS.includes(q.get('section')) ? q.get('section') : null,
   }
 }
 
@@ -50,6 +55,7 @@ export function writeQuery(state, search = '') {
   put('tab', state.tab, 'overview')
   put('sort', state.sort, 'joined')
   put('order', state.order, 'desc')
+  put('section', state.tab === 'tools' ? state.section : null, null)
   const s = q.toString()
   return s ? `?${s}` : ''
 }
