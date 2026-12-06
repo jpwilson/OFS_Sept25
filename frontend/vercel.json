@@ -4,6 +4,8 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/event/:id", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|LinkedInBot|Discordbot|TelegramBot|WhatsApp/).*" }], "destination": "/api/story-card?kind=event&key=:id" },
+    { "source": "/share/:token", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|LinkedInBot|Discordbot|TelegramBot|WhatsApp/).*" }], "destination": "/api/story-card?kind=share&key=:token" },
     { "source": "/login", "destination": "/" },
     { "source": "/signup", "destination": "/" },
     { "source": "/signup/invited", "destination": "/" },

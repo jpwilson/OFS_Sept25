@@ -21,7 +21,9 @@ const { rewrites = [] } = JSON.parse(readFileSync(join(ROOT, '../vercel.json'), 
 
 // Vercel source patterns, limited to the syntax this project uses:
 // literal paths, :param (one segment) and :param* (the rest of the path).
-const compiled = rewrites.map(({ source, destination }) => ({
+// Rules with `has` (the link-crawler rules that send /event/ and /share/ to
+// api/story-card.js) are skipped: this serves what a person's browser gets.
+const compiled = rewrites.filter((r) => !r.has).map(({ source, destination }) => ({
   destination,
   re: new RegExp(
     '^' +
