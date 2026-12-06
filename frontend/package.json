@@ -12,7 +12,8 @@
     "seo:indexnow": "node scripts/indexnow.mjs",
     "landing:facts": "node scripts/landing/check-facts.mjs",
     "landing:shots": "node scripts/landing/shots.mjs",
-    "landing:variant": "node scripts/landing/variant.mjs"
+    "landing:variant": "node scripts/landing/variant.mjs",
+    "cards:check": "node scripts/check-story-cards.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",

@@ -429,4 +429,38 @@ Disallow: /signup
 Disallow: /tag-profile/
 Disallow: /tags
 
+# Link crawlers may fetch a shared story's address to draw its preview card.
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: Twitterbot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: LinkedInBot
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Allow: /
+Allow: /event/
+Allow: /share/
+Disallow: /admin
+Disallow: /api/
+Disallow: /auth/
+Disallow: /billing
+Disallow: /create
+Disallow: /demo-login
+Disallow: /family-tree
+Disallow: /feed
+Disallow: /groups
+Disallow: /import
+Disallow: /join/
+Disallow: /my-feedback
+Disallow: /notifications
+Disallow: /profile/
+Disallow: /relationships
+Disallow: /reset-password
+Disallow: /settings
+Disallow: /signup
+Disallow: /tag-profile/
+Disallow: /tags
+
 Sitemap: https://www.ourfamilysocials.com/sitemap.xml
