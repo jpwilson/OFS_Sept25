@@ -457,6 +457,14 @@ class LinkPreviewTest(unittest.TestCase):
         expected = f"{SUPA}/storage/v1/object/public/{settings.SUPABASE_BUCKET}/medium/{UUID}.jpg"
         self.assertEqual(self.image_of(cover), (expected, False))
 
+    def test_supabase_cover_saved_with_a_trailing_question_mark(self):
+        # every cover on the live site looks like this: Supabase's public-URL helper adds the "?"
+        base = f"{SUPA}/storage/v1/object/public/{settings.SUPABASE_BUCKET}"
+        expected = f"{base}/medium/{UUID}.jpg"
+        for cover in (f"{base}/medium/{UUID}.jpg?", f"{base}/full/{UUID}.jpg?"):
+            with self.subTest(cover=cover):
+                self.assertEqual(self.image_of(cover), (expected, False))
+
     def test_cloudinary_cover_is_cropped_to_the_card(self):
         cover = "https://res.cloudinary.com/ofs/image/upload/v1712345/stories/abc_123.jpg"
         self.assertEqual(self.image_of(cover), (
@@ -476,6 +484,9 @@ class LinkPreviewTest(unittest.TestCase):
             "data:image/png;base64,iVBORw0KGgo=",
             f"http://{R2}/full/{UUID}.jpg",
             f"https://{R2}/full/{UUID}.jpg?x=1",
+            f"https://{R2}/full/{UUID}.jpg??",
+            f"https://{R2}/full/{UUID}.jpg?x=1?",
+            f"{SUPA}/storage/v1/object/public/{settings.SUPABASE_BUCKET}/full/{UUID}.jpg?download=1",
             f"https://{R2}/videos/{UUID}.mp4",
             f"https://{R2}.evil.example/full/{UUID}.jpg",
             f"https://evil.example/full/{UUID}.jpg",

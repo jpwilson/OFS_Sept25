@@ -176,6 +176,12 @@ def card_image(cover_url: Optional[str]):
     The cover URL comes from the client, so only our own media is used: the medium
     copy of a cover in our storage, or a legacy Cloudinary image cropped to the card
     size. Anything else gives the site's share image."""
+    # Supabase's public-URL helper ends an address with a bare "?", and covers saved
+    # through it carry that. That one character is dropped; a real query string is
+    # still refused below.
+    if isinstance(cover_url, str) and cover_url.endswith("?") and "?" not in cover_url[:-1]:
+        cover_url = cover_url[:-1]
+
     ref = parse_media_url(cover_url)
     if ref is not None:
         if ref.kind != "image" or not ref.name.endswith(".jpg"):
