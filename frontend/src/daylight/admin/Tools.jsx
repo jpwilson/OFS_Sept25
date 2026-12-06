@@ -17,15 +17,13 @@ import { LoadError } from '../account/LoadError.jsx'
 import { Row } from '../account/Row.jsx'
 import { getAiModel, getDemo, getStats, putAiModel, putDemoPassword, useResource } from './api.js'
 import { ago, stamp } from './time.js'
-import { DRAFT_PAGES, SECTIONS, demoPasswordProblem, modelBlocked, providerLabel, sectionCount } from './tools.js'
+import { DRAFT_PAGES, SECTIONS, demoPasswordProblem, modelBlocked, providerLabel, sectionCount, utc } from './tools.js'
 import { changeError } from './ToolsParts.jsx'
 import Feedback from './ToolsFeedback.jsx'
 import Stories from './ToolsStories.jsx'
 import Admins from './ToolsAdmins.jsx'
 import t from './Tools.module.css'
 
-// the server writes naive UTC times (datetime.utcnow().isoformat())
-const utc = (x) => (x && !/Z|[+-]\d\d:\d\d$/.test(x) ? `${x}Z` : x)
 
 export default function Tools({ section, onSection }) {
   const [statsNonce, setStatsNonce] = useState(0)

@@ -11,7 +11,7 @@ import { Menu } from '../ui/Menu.jsx'
 import { useToast } from '../../components/Toast.jsx'
 import { getStories, toggleStory, useDebounced } from './api.js'
 import { dayLabel } from './time.js'
-import { STORY_FILTERS, STORY_SORTS, audienceLabel, storiesQuery, storyCounts, storyStatus } from './tools.js'
+import { STORY_FILTERS, STORY_SORTS, audienceLabel, storiesQuery, storyCounts, storyStatus, wallDay } from './tools.js'
 import { Confirm, CountLine, ListState, Pager, changeError, countOf, useLast, useList } from './ToolsParts.jsx'
 import t from './Tools.module.css'
 
@@ -105,7 +105,7 @@ export default function Stories({ onChanged }) {
                 <div className={t.itemBody}>
                   <span className={t.itemTop}>
                     <Chip size="sm" wash={st.wash}>{st.label}</Chip>
-                    <span className={t.when}>{e.event_date ? dayLabel(e.event_date) : 'No date'}</span>
+                    <span className={t.when}>{e.event_date ? dayLabel(wallDay(e.event_date)) : 'No date'}</span>
                   </span>
                   {e.is_deleted ? (
                     <span className={t.itemTitle}>{e.title || 'Untitled'}</span>

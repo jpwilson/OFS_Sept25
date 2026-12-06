@@ -9,7 +9,7 @@ import { answer, tools } from './sample.js'
 import { readQuery, writeQuery, TOOL_SECTIONS } from './query.js'
 import {
   SECTIONS, sectionCount, feedbackQuery, feedbackCountLine, senderName, storiesQuery, storyStatus, storyCounts, usersQuery,
-  planLabel, demoPasswordProblem, modelBlocked, audienceLabel, pageOf, DRAFT_PAGES,
+  planLabel, demoPasswordProblem, modelBlocked, audienceLabel, pageOf, DRAFT_PAGES, utc, wallDay,
 } from './tools.js'
 
 const SNAP = fileURLToPath(new URL('../../../scripts/daylight/fixtures/sample.json', import.meta.url))
@@ -171,6 +171,12 @@ test('tools.js: words and request shapes', () => {
   assert.equal(modelBlocked({ provider: 'openrouter' }, { has_openrouter_key: false }), true)
   assert.equal(modelBlocked({ provider: 'anthropic' }, { has_openrouter_key: false }), false)
   assert.equal(pageOf(40, 20), 3)
+  assert.equal(utc('2026-11-02T15:00:00'), '2026-11-02T15:00:00Z')
+  assert.equal(utc('2026-11-02T15:00:00.123456'), '2026-11-02T15:00:00.123456Z')
+  assert.equal(utc('2026-11-02T15:00:00Z'), '2026-11-02T15:00:00Z')
+  assert.equal(utc('2026-11-02T15:00:00-06:00'), '2026-11-02T15:00:00-06:00')
+  assert.equal(utc(null), null)
+  assert.equal(wallDay('2026-11-14T23:30:00'), '2026-11-14T12:00:00Z')
   assert.deepEqual(sectionCount('feedback', { new_feedback: 3, total_feedback: 14 }), { text: '3 new', wash: 'sun' })
   assert.deepEqual(sectionCount('feedback', { new_feedback: 0, total_feedback: 14 }), { text: '14 in all' })
   assert.equal(sectionCount('admins', { superusers: 1 }).text, '1 admin')

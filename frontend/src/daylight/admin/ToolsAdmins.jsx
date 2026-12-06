@@ -14,7 +14,7 @@ import { Field } from '../ui/Field.jsx'
 import { Menu } from '../ui/Menu.jsx'
 import { getUsers, setAdmin, useDebounced } from './api.js'
 import { ago, dayLabel } from './time.js'
-import { MEMBER_SORTS, memberName, planLabel, usersQuery } from './tools.js'
+import { MEMBER_SORTS, memberName, planLabel, usersQuery, utc, wallDay } from './tools.js'
 import { Confirm, CountLine, ListState, Pager, changeError, countOf, useLast, useList } from './ToolsParts.jsx'
 import t from './Tools.module.css'
 
@@ -25,8 +25,8 @@ function storiesLine(u) {
   if (!u.event_count) return 'No stories'
   const n = countOf(u.event_count, 'story', 'stories')
   if (!u.earliest_event) return n
-  const a = dayLabel(u.earliest_event)
-  const b = dayLabel(u.latest_event)
+  const a = dayLabel(wallDay(u.earliest_event))
+  const b = dayLabel(wallDay(u.latest_event))
   return a === b || !b ? `${n}, ${a}` : `${n}, ${a} to ${b}`
 }
 
@@ -118,7 +118,7 @@ export default function Admins({ onChanged }) {
                 </Link>
                 {u.email ? <span className={t.meta}>{u.email}</span> : null}
                 <span className={t.meta}>
-                  Joined {dayLabel(u.created_at)} · {u.last_login ? `signed in ${ago(u.last_login)}` : 'never signed in'}
+                  Joined {dayLabel(utc(u.created_at))} · {u.last_login ? `signed in ${ago(utc(u.last_login))}` : 'never signed in'}
                 </span>
                 <span className={t.meta}>{storiesLine(u)}</span>
                 <span className={t.itemTop}>

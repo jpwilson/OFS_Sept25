@@ -24,6 +24,11 @@
 //     email, attachment; change the status; notes only admins see; a reply the member sees;
 //     pages                                                                 Feedback
 
+/** The classic routes send naive UTC times (datetime.utcnow, no zone): read them as UTC. */
+export const utc = (x) => (x && !/(Z|[+-]\d\d:?\d\d)$/.test(x) ? `${x}Z` : x)
+/** A story's own date and time are the wall clock where it happened: its day, as written. */
+export const wallDay = (x) => (x && /^\d{4}-\d\d-\d\d/.test(x) ? `${x.slice(0, 10)}T12:00:00Z` : x)
+
 /** The sections, in order. `key` is ?section= (query.js TOOL_SECTIONS). */
 export const SECTIONS = [
   { key: 'feedback', title: 'Feedback', note: 'What members sent, newest first.' },

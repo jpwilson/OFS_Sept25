@@ -10,7 +10,7 @@ import { Field } from '../ui/Field.jsx'
 import { Sheet } from '../ui/Sheet.jsx'
 import { getFeedback, patchFeedback } from './api.js'
 import { ago, stamp } from './time.js'
-import { FEEDBACK_FILTERS, FEEDBACK_STATUS, feedbackCountLine, feedbackKind, feedbackQuery, feedbackStatus, isVideo, senderName } from './tools.js'
+import { FEEDBACK_FILTERS, FEEDBACK_STATUS, feedbackCountLine, feedbackKind, feedbackQuery, feedbackStatus, isVideo, senderName, utc } from './tools.js'
 import { CountLine, ListState, Pager, changeError, useLast, useList } from './ToolsParts.jsx'
 import t from './Tools.module.css'
 
@@ -76,7 +76,7 @@ function FeedbackRow({ f, onOpen }) {
         <Chip size="sm" wash={kind.wash}>{kind.label}</Chip>
         <Chip size="sm" wash={st.wash}>{st.label}</Chip>
         {f.admin_reply ? <Chip size="sm" icon="check">Replied</Chip> : null}
-        <span className={t.when}>{ago(f.created_at)}</span>
+        <span className={t.when}>{ago(utc(f.created_at))}</span>
       </span>
       <span className={t.itemTitle}>{senderName(f)}</span>
       <span className={t.preview}>{f.message}</span>
@@ -120,7 +120,7 @@ function FeedbackDetail({ f, onChanged }) {
     <div className={t.detail} data-ui="feedback-detail">
       <div className={t.itemTop}>
         <Chip size="sm" wash={kind.wash}>{kind.label}</Chip>
-        <span className={t.when}>{stamp(f.created_at)}</span>
+        <span className={t.when}>{stamp(utc(f.created_at))}</span>
       </div>
       <p className={t.message}>{f.message}</p>
 
@@ -204,7 +204,7 @@ function FeedbackDetail({ f, onChanged }) {
             save('reply', { admin_reply: reply.trim() }, { admin_reply: reply.trim(), admin_reply_at: new Date().toISOString() })
           }}
         >
-          <Field label={`Reply to ${f.display_name || `@${f.username}`}`} hint={f.admin_reply_at ? `Sent ${stamp(f.admin_reply_at)}. They see it under My feedback.` : 'They see it under My feedback.'} error={errors.reply}>
+          <Field label={`Reply to ${f.display_name || `@${f.username}`}`} hint={f.admin_reply_at ? `Sent ${stamp(utc(f.admin_reply_at))}. They see it under My feedback.` : 'They see it under My feedback.'} error={errors.reply}>
             <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Thank them, or say what happens next" maxLength={5000} data-ui="feedback-reply" />
           </Field>
           <div className={t.formFoot}>
