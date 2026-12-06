@@ -55,7 +55,9 @@ const mapInEntry = entryClosure.filter((k) => isMapLib(k) || isMapPkg(k))
 if (mapInEntry.length) failures.push(`the main bundle contains map code: ${mapInEntry.join(', ')}`)
 
 // the admin package: nothing of the map, by any import
-const isAdmin = (k) => /src\/daylight\/admin\//.test(k)
+// The admin page's own chunk is keyed by its file (_AdminPage-<hash>.js, no source) once the
+// Tools chunk imports its helpers from it; Tools.jsx keeps the source key.
+const isAdmin = (k) => /src\/daylight\/admin\//.test(k) || /^_AdminPage-[\w-]+\.js$/.test(k)
 function reach(key, seen = new Set()) {
   if (seen.has(key) || !mf[key]) return seen
   seen.add(key)

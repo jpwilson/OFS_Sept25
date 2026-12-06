@@ -9,7 +9,6 @@ import { cx } from '../ui/cx.js'
 import { LoadError } from '../account/LoadError.jsx'
 import { num, useResource } from './api.js'
 import { pageLine } from './query.js'
-import s from './AdminPage.module.css'
 import t from './Tools.module.css'
 
 /**
@@ -49,7 +48,7 @@ export function ListState({ list, what, empty, skeletonRows = 3, children, ui })
   }
   if (!rows.length) return <EmptyState icon={empty.icon || 'search'} as="h3" title={empty.title} body={empty.body} action={empty.action} className={t.state} />
   return (
-    <div className={cx(r.loading && s.stale)} aria-busy={r.loading || undefined} data-ui={ui}>
+    <div className={cx(r.loading && t.stale)} aria-busy={r.loading || undefined} data-ui={ui}>
       {children}
     </div>
   )
@@ -59,9 +58,9 @@ export function ListState({ list, what, empty, skeletonRows = 3, children, ui })
 export function Pager({ page, pageSize, total, onPage }) {
   if (!total || total <= pageSize) return null
   return (
-    <nav className={cx(s.pager, t.pager)} aria-label="Pages">
-      <span className={s.pageLine}>{pageLine(page, pageSize, total)}</span>
-      <span className={s.pageButtons}>
+    <nav className={t.pager} aria-label="Pages">
+      <span className={t.pageLine}>{pageLine(page, pageSize, total)}</span>
+      <span className={t.pageButtons}>
         <Button variant="ghost" size="sm" icon="chevron-left" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
         <Button variant="ghost" size="sm" iconAfter="chevron-right" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>Next</Button>
       </span>
@@ -71,7 +70,7 @@ export function Pager({ page, pageSize, total, onPage }) {
 
 /** "14 in all" over a list, read out when it changes. */
 export function CountLine({ children }) {
-  return <p className={cx(s.countLine, t.countLine)} aria-live="polite">{children || ' '}</p>
+  return <p className={t.countLine} aria-live="polite">{children || ' '}</p>
 }
 export const countOf = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`
 

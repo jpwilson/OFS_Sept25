@@ -104,6 +104,16 @@
 }
 .countLine {
   margin: 0;
+  font-family: var(--a-font-mono);
+  font-weight: 500;
+  font-size: var(--a-size-label);
+  letter-spacing: var(--a-track-label);
+  text-transform: uppercase;
+  color: var(--a-mute);
+}
+.stale {
+  opacity: 0.55;
+  transition: opacity var(--a-dur) var(--a-ease);
 }
 .state {
   margin: 0;
@@ -113,7 +123,21 @@
   gap: 8px;
 }
 .pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-top: 12px;
+}
+.pageLine {
+  font-family: var(--a-font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pageButtons {
+  display: flex;
+  gap: 8px;
 }
 
 /* ---- list rows */
