@@ -3,13 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 import logging
+import re
 import sys
 import time
 import uuid
 
 from .core.config import settings
 from .core.database import engine, Base
-from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes, contact, activity
+from .api import auth, events, users, comments, likes, upload, locations, geocoding, custom_groups, share_links, stripe_api, email_api, invitations, media_engagement, tag_profiles, event_tags, relationships, feedback, admin, admin_analytics, ai_creator, ai_public, family_notes, contact, activity, link_preview
 
 # Configure logging for Vercel (stdout capture)
 logging.basicConfig(
@@ -84,6 +85,18 @@ async def block_demo_writes(request: Request, call_next):
     return await call_next(request)
 
 
+# Share-link tokens are secrets: a path that carries one is logged without it.
+_TOKEN_PATH = re.compile(re.escape(settings.API_V1_STR) + r"(/(?:preview/)?share/).*",
+                         re.DOTALL | re.IGNORECASE)
+# Preview cards answer the same headers every time, so they get no request ID.
+_PREVIEW_PATH = f"{settings.API_V1_STR}/preview/"
+
+
+def loggable_path(path: str) -> str:
+    """The request path with any share-link token replaced by [redacted]."""
+    return _TOKEN_PATH.sub(lambda m: f"{settings.API_V1_STR}{m.group(1)}[redacted]", path)
+
+
 # Request logging middleware with correlation IDs
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
@@ -94,7 +107,7 @@ async def log_requests(request: Request, call_next):
     # Log request start (skip health checks to reduce noise)
     path = request.url.path
     if path not in ["/", "/health", "/debug/env"]:
-        logger.info(f"[{request_id}] START {request.method} {path}")
+        logger.info(f"[{request_id}] START {request.method} {loggable_path(path)}")
 
     try:
         response = await call_next(request)
@@ -105,7 +118,8 @@ async def log_requests(request: Request, call_next):
             logger.info(f"[{request_id}] END {response.status_code} in {duration:.3f}s")
 
         # Add correlation ID to response headers for debugging
-        response.headers["X-Request-ID"] = request_id
+        if not path.startswith(_PREVIEW_PATH):
+            response.headers["X-Request-ID"] = request_id
         return response
 
     except Exception as e:
@@ -142,6 +156,7 @@ app.include_router(admin_analytics.router, prefix=settings.API_V1_STR, tags=["ad
 app.include_router(ai_creator.router, prefix=settings.API_V1_STR, tags=["ai-creator"])
 app.include_router(ai_public.router, prefix=settings.API_V1_STR, tags=["ai-public"])
 app.include_router(contact.router, prefix=settings.API_V1_STR, tags=["contact"])
+app.include_router(link_preview.router, prefix=settings.API_V1_STR, tags=["link-preview"])
 
 # Mount static files for serving uploaded images (only if directory exists)
 # In production (Vercel), files will be served from Supabase Storage instead
