@@ -1,8 +1,8 @@
 // The admin page, /admin (owner: ADMIN). docs/app/ADMIN-ANALYTICS.md "Page".
 // Did anyone visit, sign up or sign in? Overview (the default) answers that; Members lists
-// everyone with filters; Tools is the classic dashboard (stats, demo password, AI model,
-// links to Users, Events and Feedback). Phone first: the owner reads it on an iPhone.
-// URL: ?range=7d&interval=day&tab=members&sort=last_active (never the search text).
+// everyone with filters; Tools holds what the classic admin pages did (feedback, stories,
+// admin rights, the demo password, the AI model). Phone first: the owner reads it on an iPhone.
+// URL: ?range=7d&interval=day&tab=members&sort=last_active&section=feedback (never the search text).
 // One load makes at most three requests: overview and visitors at once, and members only
 // when its tab or the Recent members card is on screen. No polling: a refresh button, and
 // one refetch when the tab comes back after more than five minutes.
@@ -131,7 +131,7 @@ export default function AdminPage() {
         <Members q={q} onSort={(sort, order) => set({ sort, order })} />
       ) : (
         <Suspense fallback={<Skeleton h={320} r={20} />}>
-          <Tools />
+          <Tools section={q.section} onSection={(section) => set({ section })} />
         </Suspense>
       )}
     </div>

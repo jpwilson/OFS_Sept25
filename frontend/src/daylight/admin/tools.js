@@ -169,5 +169,5 @@ export const DRAFT_PAGES = [
     ['Split screen', 'Words on one side, pictures on the other.'],
     ['Social proof', 'Built around families who use it.'],
     ['Emotional convert', 'Heart first, against social media.'],
-  ].map(([label, note], i) => ({ to: `/admin/landing-${i + 1}`, label: `Landing draft ${i + 1}: ${label.toLowerCase()}`, note })),
+  ].map(([label, note], i) => ({ to: `/admin/landing-${i + 1}`, label: `Landing draft ${i + 1}: ${label}`, note })),
 ]
