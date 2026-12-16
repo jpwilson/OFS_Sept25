@@ -103,10 +103,10 @@ test('sample states: 404, not set up, PostHog failing', { skip: !haveSnap && 'no
 })
 
 test('URL state round-trips and leaves defaults out', () => {
-  assert.deepEqual(readQuery(''), { range: '7d', interval: 'day', tab: 'overview', sort: 'joined', order: 'desc' })
+  assert.deepEqual(readQuery(''), { range: '7d', interval: 'day', tab: 'overview', sort: 'joined', order: 'desc', section: null })
   assert.equal(readQuery('', '30d').range, '30d')
   assert.equal(readQuery('?range=all&interval=hour').interval, 'month')
-  const s = { range: '90d', interval: 'month', tab: 'members', sort: 'last_active', order: 'desc' }
+  const s = { range: '90d', interval: 'month', tab: 'members', sort: 'last_active', order: 'desc', section: null }
   assert.equal(writeQuery(s), '?range=90d&interval=month&tab=members&sort=last_active')
   assert.deepEqual(readQuery(writeQuery(s)), s)
   assert.equal(writeQuery({ range: '7d', interval: 'day', tab: 'overview', sort: 'joined', order: 'desc' }, 'only=admin'), '?only=admin&range=7d')

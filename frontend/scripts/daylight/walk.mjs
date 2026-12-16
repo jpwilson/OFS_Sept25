@@ -489,8 +489,10 @@ for (const dev of devices) {
     if (only && !only.has(scene.name)) continue
     const wide = dev.width >= 900
     if ((scene.wide && !wide) || (scene.narrow && wide) || (scene.maxW && dev.width > scene.maxW)) continue
-    if ((scene.as !== undefined && scene.as !== args.as) || scene.me || scene.family || scene.create) {
-      report.notes.push(`${scene.name} (${scene.file}): left to check-overlap.mjs (another member, account or family set)`)
+    // the admin page needs a superuser, which only check-overlap.mjs gives its member
+    const admin = String(scene.path || '').startsWith('/admin')
+    if ((scene.as !== undefined && scene.as !== args.as) || scene.me || scene.family || scene.create || admin) {
+      report.notes.push(`${scene.name} (${scene.file}): left to check-overlap.mjs (${admin ? 'the admin page' : 'another member, account or family set'})`)
       continue
     }
     await step(scene.name, async () => {

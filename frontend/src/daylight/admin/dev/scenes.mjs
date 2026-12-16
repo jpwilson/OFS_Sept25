@@ -92,7 +92,11 @@ export async function adminScene(page, device, { base, settle, shoot, report }) 
   await section('tools', async () => {
     await go('/admin?tab=tools', '[data-ui="admin-tools"]')
     await page.waitForTimeout(800)
-    await shoot(page, device, 'Tools (the classic dashboard)')
+    await shoot(page, device, 'Tools (every section closed)')
+    for (const [key, wait, label] of [['feedback', 'feedback-item', 'Feedback'], ['stories', 'story-row', 'Stories'], ['admins', 'admin-row', 'Admins'], ['demo', 'demo-form', 'Demo account'], ['ai', 'ai-option', 'AI model']]) {
+      await go(`/admin?tab=tools&section=${key}`, `[data-ui="${wait}"]`)
+      await screens(`Tools: ${label}`, 2)
+    }
   })
   await section('visitors not set up', async () => {
     await posthog('0')

@@ -49,10 +49,8 @@ import Layout from './components/Layout'
 import InstallPrompt from './components/InstallPrompt'
 // Admin pages
 import CloudflareTest from './pages/CloudflareTest'
-import AdminDashboard from './pages/AdminDashboard'
-import AdminUsers from './pages/AdminUsers'
-import AdminEvents from './pages/AdminEvents'
-import AdminFeedback from './pages/AdminFeedback'
+// the admin page is the new look's in both looks; the classic admin pages are gone
+import AdminDashboard from './daylight/seam/AdminDashboard'
 import AdminDesignPreview from './pages/AdminDesignPreview'
 // Landing page variations (superuser only)
 import LandingV1 from './pages/LandingV1'
@@ -195,9 +193,10 @@ function App() {
                 <Route path="/alternatives" element={<Alternatives />} />
                 {/* Admin routes - superuser only */}
                 <Route path="/admin" element={<SuperuserRoute><AdminDashboard /></SuperuserRoute>} />
-                <Route path="/admin/users" element={<SuperuserRoute><AdminUsers /></SuperuserRoute>} />
-                <Route path="/admin/events" element={<SuperuserRoute><AdminEvents /></SuperuserRoute>} />
-                <Route path="/admin/feedback" element={<SuperuserRoute><AdminFeedback /></SuperuserRoute>} />
+                {/* the classic admin addresses open their section of the Tools tab */}
+                <Route path="/admin/users" element={<Navigate to="/admin?tab=tools&section=admins" replace />} />
+                <Route path="/admin/events" element={<Navigate to="/admin?tab=tools&section=stories" replace />} />
+                <Route path="/admin/feedback" element={<Navigate to="/admin?tab=tools&section=feedback" replace />} />
                 <Route path="/admin/design" element={<SuperuserRoute><AdminDesignPreview /></SuperuserRoute>} />
                 <Route path="/admin/cloudflare-test" element={<SuperuserRoute><CloudflareTest /></SuperuserRoute>} />
                 {/* Landing page variations - superuser only */}

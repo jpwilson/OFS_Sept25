@@ -6,8 +6,7 @@
 //   POST /admin/analytics/members          (body as the spec)
 //   GET  /admin/analytics/unfinished?range
 //   GET  /admin/analytics/visitors?range&interval&include_staff
-//   GET  /admin/stats, /admin/demo-account, /admin/settings/ai-model; PUT ai-model, demo-password
-//        (for the Tools tab: the classic dashboard)
+//   the Tools tab's classic routes: see tools() below
 //   /__fx/admin-posthog?on=0|1|fail        visitors not set up, set up, or PostHog failing
 //   /__fx/admin-state?overview=ok|404|error|noauth|sessions|empty&delay=ms
 //                                          the page's other states (404: the server is older)
@@ -120,6 +119,13 @@ export function world(st) {
     u.stories = i < 3 ? 1 : 0
     u.published = i < 2 ? 1 : 0
   }
+  // one member with a very long name and email, for the Tools tab's wrapping (no rng draw, so
+  // everyone else stays as they were)
+  add({
+    id: nextId++, username: 'maxfitzgeraldmontgomery', display_name: 'Maximilian Alexander Fitzgerald-Montgomery the Third', full_name: 'Maximilian Alexander Fitzgerald-Montgomery the Third',
+    email: 'maximilian.alexander.fitzgerald-montgomery.family.archive@example.test', avatar_url: null, joined: Date.parse('2026-09-12T15:00:00Z'), method: 'email', confirmed: true,
+    invited_by: 2, engage: 0.3, stories: 1, published: 0, plan: { state: 'trial_ended', tier: 'free', status: 'expired', trial_ends_at: '2026-10-12T15:00:00Z' },
+  })
   // staff: the owner and the demo account (left out unless include_staff)
   add({ id: 900, username: 'owner', display_name: 'Site owner', full_name: 'Site owner', email: 'owner@example.test', avatar_url: null, joined: Date.parse('2025-10-30T15:00:00Z'), method: 'email', confirmed: true, invited_by: null, engage: 0.9, stories: 2, published: 2, staff: true, is_superuser: true, plan: { state: 'paid', tier: 'family', status: 'active', trial_ends_at: null } })
   add({ id: 901, username: 'demo', display_name: 'Demo account', full_name: 'Demo account', email: 'demo@example.test', avatar_url: null, joined: Date.parse('2025-11-10T15:00:00Z'), method: 'email', confirmed: true, invited_by: null, engage: 0.4, stories: 4, published: 4, staff: true, is_superuser: false, plan: { state: 'paid', tier: 'premium', status: 'active', trial_ends_at: null } })
@@ -482,12 +488,223 @@ export function visitors(st, q = {}) {
   }
 }
 
-// ---------------------------------------------------------------- the Tools tab (classic dashboard)
-const AI_MODELS = [
+// ---------------------------------------------------------------- the Tools tab
+// The classic admin routes the Tools tab calls (backend/app/api/admin.py), with the server's
+// shapes, filters, sorts and refusals. What the owner changes here lasts until the sample
+// is reset. ?__overview=empty (or /__fx/admin-state?overview=empty) empties the lists.
+//   GET /admin/stats, /admin/users, /admin/events, /admin/feedback, /admin/demo-account,
+//       /admin/settings/ai-model
+//   PATCH /admin/users/{id}/superuser, /admin/events/{id}/visibility, /admin/feedback/{id}
+//   PUT /admin/demo-password, /admin/settings/ai-model
+export const AI_MODELS = [
   { id: 'anthropic/claude-haiku-4-5-20251001', name: 'Claude Haiku 4.5', provider: 'anthropic', vision: true },
   { id: 'anthropic/claude-sonnet-4-5-20250514', name: 'Claude Sonnet 4.5', provider: 'anthropic', vision: true },
   { id: 'openrouter/google/gemini-2.0-flash-001', name: 'Gemini 2.0 Flash', provider: 'openrouter', vision: true },
+  { id: 'openrouter/google/gemini-2.5-flash-preview', name: 'Gemini 2.5 Flash', provider: 'openrouter', vision: true },
+  { id: 'openrouter/meta-llama/llama-4-scout', name: 'Llama 4 Scout', provider: 'openrouter', vision: true },
+  { id: 'openrouter/openai/gpt-4o-mini', name: 'GPT-4o Mini', provider: 'openrouter', vision: true },
+  { id: 'openrouter/openai/gpt-4o', name: 'GPT-4o', provider: 'openrouter', vision: true },
 ]
+const LONG_FEEDBACK = [
+  'I love the app and so does my mother, who is 84 and has never liked a single website before this one. A few things that would make it even better for us:',
+  'First, when I upload more than about forty photos from my iPhone at once, the progress bar stops at 90% and sits there for a long time. It does finish in the end, but my mother thought it had broken and closed the tab, and then half of the photos were missing and she had to start again.',
+  'Second, it would be lovely if the map could show the route between the places in order, like a little dotted line, because our trips are usually road trips and the order matters to us.',
+  'Third, my brother-in-law signed up with Google and now cannot find where to change his name, because it shows his work email address as his name everywhere, which he finds a bit embarrassing at family events.',
+  'Thank you for making something that feels like ours and not like an advertising company. We have recommended it to two other families at church already.',
+].join('\n\n')
+// [days ago, member key (sample.json users, 'long' for the long-named member, null for anonymous), type, status, message, extras]
+const FEEDBACK = [
+  [0.1, 'kate', 'bug', 'new', 'The share button on a story does nothing on my iPad. I tap it and nothing opens.', { page_url: '/event/seven-days-in-the-tetons', is_mobile: true }],
+  [0.6, 'long', 'feature', 'new', LONG_FEEDBACK, { page_url: '/create?from=photos' }],
+  [1.4, null, 'general', 'new', 'Is there a way to print a story as a little book? My grandmother does not use a computer and would love a paper copy.', { page_url: '/' }],
+  [3, 'tom', 'bug', 'in_progress', 'Videos longer than a minute show a black square in the feed until you open the story.', { page_url: '/feed', is_mobile: true, attachment_url: '__ORIGIN__/__fx/ph/feedback-black-square-3.png', admin_notes: 'Seen on iOS 18 only. The poster frame is not made for long videos.' }],
+  [5, 'priya', 'feature', 'in_progress', 'Could followers get an email when I add photos to an old story, not only for new ones?', { page_url: '/settings' }],
+  [9, 'ruth', 'general', 'in_progress', 'Thank you for this. Our whole family is on it now, all eleven of us.', { admin_reply: 'Thank you, Ruth! That made our week.', admin_reply_at: 8 }],
+  [14, 'joe', 'bug', 'resolved', 'I signed up twice by mistake and now I have two accounts.', { admin_notes: 'Merged by hand.', admin_reply: 'All sorted: your stories are on the account you sign in to with Google.', admin_reply_at: 13 }],
+  [21, 'deb', 'feature', 'resolved', 'Dark mode please! I read stories in bed.', { admin_reply: 'It is here: Settings, then Light or dark.', admin_reply_at: 2 }],
+  [30, 'maya', 'bug', 'resolved', 'The calendar view showed my birthday story a day early.', { page_url: '/feed?view=calendar' }],
+  [42, 'sam', 'general', 'resolved', 'Love the new map.', {}],
+  [55, 'leo', 'bug', 'resolved', 'Could not crop my profile photo on Android.', { is_mobile: true }],
+  [70, null, 'feature', 'resolved', 'Please add Spanish. My parents read Spanish better than English.', {}],
+  [88, 'finn', 'general', 'resolved', 'How do I leave a group?', {}],
+  [120, 'ivy', 'bug', 'resolved', 'Typo on the pricing page: "familys".', { page_url: '/pricing' }],
+]
+// the stories beyond the sample's eleven: a long draft, one hidden, one more published
+const MORE_STORIES = [
+  { id: 120, title: 'The summer we drove the whole length of Route 66 with three kids, two grandparents and a dog who hated the car', slug: 'the-summer-we-drove-route-66', author: 'long', privacy_level: 'private', is_published: false, is_deleted: false, start_date: '2026-07-01T09:00:00', created_at: '2026-11-25T21:10:00Z', photos: 64, videos: 3, reactions: 0, comments: 0 },
+  { id: 121, title: 'Test story please ignore', slug: 'test-story-please-ignore', author: 'deb', privacy_level: 'public', is_published: true, is_deleted: true, start_date: '2026-10-02T12:00:00', created_at: '2026-10-02T12:05:00Z', photos: 1, videos: 0, reactions: 0, comments: 0 },
+  { id: 122, title: 'Saturday parkrun in the snow', slug: 'saturday-parkrun-in-the-snow', author: 'priya', privacy_level: 'followers', is_published: true, is_deleted: false, start_date: '2026-11-21T08:00:00', created_at: '2026-11-21T13:00:00Z', photos: 9, videos: 1, reactions: 14, comments: 5 },
+]
+
+const pageArgs = (q, max = 100) => ({ skip: Math.max(0, Number(q.skip) || 0), limit: Math.min(max, Math.max(1, Number(q.limit) || 50)) })
+const ilike = (term, ...xs) => xs.some((x) => String(x || '').toLowerCase().includes(term))
+/** Postgres order: NULLs first when descending, last when ascending (the server sets neither). */
+function pgSort(list, key, order) {
+  const dir = order === 'asc' ? 1 : -1
+  return [...list].sort((a, b) => {
+    const x = key(a), y = key(b)
+    if (x == null && y == null) return 0
+    if (x == null) return order === 'asc' ? 1 : -1
+    if (y == null) return order === 'asc' ? -1 : 1
+    return x < y ? -dir : x > y ? dir : 0
+  })
+}
+const viewerId = (st) => st.db.users[st.viewer]?.id
+const isEmpty = (st, q) => modes(st, q).overview === 'empty'
+
+/** Every member as GET /admin/users sends them (staff included), with the owner's changes. */
+function adminUsers(st) {
+  const w = world(st)
+  const sup = (st.adminSuper ||= {})
+  return w.users.map((u) => {
+    const own = st.db.list.filter((e) => e.author_username === u.username).map((e) => Date.parse(e.start_date))
+    let first = own.length ? Math.min(...own) : null
+    let last = own.length ? Math.max(...own) : null
+    if (!own.length && u.stories) {
+      first = u.joined + (2 + hash(u.id) * 20) * D
+      last = u.stories > 1 ? Math.min(SAMPLE_NOW - D, first + (10 + hash(u.id + 1) * 120) * D) : first
+    }
+    const superuser = sup[u.id] ?? (!!u.is_superuser || u.id === viewerId(st))
+    return {
+      id: u.id, username: u.username, email: u.email, display_name: u.display_name, full_name: u.full_name,
+      subscription_tier: u.plan.tier, subscription_status: u.plan.status, is_superuser: superuser, is_active: true,
+      created_at: iso(u.joined), last_login: iso(u.last_login),
+      event_count: u.stories, earliest_event: first == null ? null : iso(first), latest_event: last == null ? null : iso(last),
+    }
+  })
+}
+
+function listUsers(st, q) {
+  const { skip, limit } = pageArgs(q)
+  const term = String(q.search || '').trim().toLowerCase()
+  let list = isEmpty(st, q) ? [] : adminUsers(st)
+  if (term) list = list.filter((u) => ilike(term, u.username, u.email, u.full_name, u.display_name))
+  const sortBy = ['username', 'email', 'created_at', 'subscription_tier', 'last_login'].includes(q.sort_by) ? q.sort_by : 'created_at'
+  list = pgSort(list, (u) => (u[sortBy] == null ? null : String(u[sortBy]).toLowerCase()), q.sort_order === 'asc' ? 'asc' : 'desc')
+  return { users: list.slice(skip, skip + limit), total: list.length, skip, limit }
+}
+
+function allStories(st) {
+  const hidden = (st.adminHidden ||= {})
+  const w = world(st)
+  const byName = Object.fromEntries(w.users.map((u) => [u.username, u]))
+  const longName = 'maxfitzgeraldmontgomery'
+  const base = st.db.list.map((e) => {
+    const media = st.db.details[e.slug]?.event_images || st.db.details[e.id]?.event_images || []
+    return {
+      id: e.id, title: e.title, slug: e.slug, author_id: e.author_id, creator_username: e.author_username, privacy_level: e.privacy_level,
+      is_published: e.is_published !== false, is_deleted: false, view_count: e.view_count || 0, event_date: e.start_date, created_at: e.created_at,
+      photo_count: media.filter((m) => (m.media_type || 'image') === 'image').length || 6 + (e.id % 9), video_count: media.filter((m) => m.media_type === 'video').length,
+      comment_count: e.comment_count || 0, reaction_count: e.like_count || 0,
+    }
+  })
+  const more = MORE_STORIES.map((x) => {
+    const username = x.author === 'long' ? longName : x.author
+    return {
+      id: x.id, title: x.title, slug: x.slug, author_id: byName[username]?.id ?? null, creator_username: username, privacy_level: x.privacy_level,
+      is_published: x.is_published, is_deleted: x.is_deleted, view_count: x.is_published ? 40 + x.id : 0, event_date: x.start_date, created_at: x.created_at,
+      photo_count: x.photos, video_count: x.videos, comment_count: x.comments, reaction_count: x.reactions,
+    }
+  })
+  return [...base, ...more].map((e) => (hidden[e.id] == null ? e : { ...e, is_deleted: hidden[e.id] }))
+}
+
+function listStories(st, q) {
+  const { skip, limit } = pageArgs(q)
+  let list = isEmpty(st, q) ? [] : allStories(st)
+  if (!truthy(q.include_deleted)) list = list.filter((e) => !e.is_deleted)
+  if (q.status_filter === 'published') list = list.filter((e) => e.is_published)
+  else if (q.status_filter === 'draft') list = list.filter((e) => !e.is_published)
+  const term = String(q.search || '').trim().toLowerCase()
+  if (term) list = list.filter((e) => ilike(term, e.title, e.slug))
+  const col = { title: (e) => e.title.toLowerCase(), created_at: (e) => e.created_at, start_date: (e) => e.event_date, is_published: (e) => (e.is_published ? 1 : 0) }
+  list = pgSort(list, col[q.sort_by] || col.created_at, q.sort_order === 'asc' ? 'asc' : 'desc')
+  return { events: list.slice(skip, skip + limit), total: list.length, skip, limit }
+}
+
+function feedbackRows(st) {
+  if (st.adminFeedback) return st.adminFeedback
+  const w = world(st)
+  const longOne = w.users.find((u) => u.username === 'maxfitzgeraldmontgomery')
+  st.adminFeedback = FEEDBACK.map(([daysAgo, key, type, status, message, x], i) => {
+    const u = key === 'long' ? longOne : key ? st.db.users[key] : null
+    return {
+      id: 400 + FEEDBACK.length - i, user_id: u?.id ?? null, username: u?.username ?? null, display_name: u ? u.display_name || u.full_name : null, email: u?.email ?? null,
+      feedback_type: type, message, page_url: x.page_url ?? null, status, admin_notes: x.admin_notes ?? null, admin_reply: x.admin_reply ?? null,
+      admin_reply_at: x.admin_reply_at == null ? null : iso(SAMPLE_NOW - x.admin_reply_at * D), is_mobile: !!x.is_mobile, attachment_url: x.attachment_url ?? null,
+      created_at: iso(SAMPLE_NOW - daysAgo * D),
+    }
+  })
+  return st.adminFeedback
+}
+
+function listFeedback(st, q) {
+  const { skip, limit } = pageArgs(q)
+  let list = isEmpty(st, q) ? [] : feedbackRows(st)
+  if (q.status_filter) list = list.filter((f) => f.status === q.status_filter)
+  list = [...list].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  return { feedback: list.slice(skip, skip + limit), total: list.length, skip, limit }
+}
+
+/** The Tools tab's routes; undefined for anything else. */
+export function tools(req, st, ok = (json) => ({ status: 200, json }), later = (r) => r) {
+  const { method: m, path: p, query: q = {}, body } = req
+  const no = (status, detail) => later({ status, json: { detail } })
+  let r
+  if (m === 'GET' && p === '/admin/stats') {
+    const users = isEmpty(st, q) ? [] : adminUsers(st)
+    const stories = isEmpty(st, q) ? [] : allStories(st).filter((e) => !e.is_deleted)
+    const fb = isEmpty(st, q) ? [] : feedbackRows(st)
+    return later(ok({
+      total_users: users.length, total_events: stories.length, published_events: stories.filter((e) => e.is_published).length,
+      total_feedback: fb.length, new_feedback: fb.filter((f) => f.status === 'new').length,
+      premium_users: users.filter((u) => ['premium', 'family'].includes(u.subscription_tier)).length, superusers: users.filter((u) => u.is_superuser).length,
+    }))
+  }
+  if (m === 'GET' && p === '/admin/users') return later(ok(listUsers(st, q)))
+  if (m === 'PATCH' && (r = /^\/admin\/users\/(\d+)\/superuser$/.exec(p))) {
+    const u = adminUsers(st).find((x) => x.id === Number(r[1]))
+    if (!u) return no(404, 'User not found')
+    if (u.id === viewerId(st) && !body?.is_superuser) return no(400, 'Cannot remove your own superuser status')
+    st.adminSuper[u.id] = !!body?.is_superuser
+    return later(ok({ message: `User ${u.username} superuser status: ${!!body?.is_superuser}` }))
+  }
+  if (m === 'GET' && p === '/admin/events') return later(ok(listStories(st, q)))
+  if (m === 'PATCH' && (r = /^\/admin\/events\/(\d+)\/visibility$/.exec(p))) {
+    const e = allStories(st).find((x) => x.id === Number(r[1]))
+    if (!e) return no(404, 'Event not found')
+    st.adminHidden[e.id] = !e.is_deleted
+    return later(ok({ message: `Event '${e.title}' ${e.is_deleted ? 'restored' : 'hidden'}`, is_deleted: !e.is_deleted }))
+  }
+  if (m === 'GET' && p === '/admin/feedback') return later(ok(listFeedback(st, q)))
+  if (m === 'PATCH' && (r = /^\/admin\/feedback\/(\d+)$/.exec(p))) {
+    const f = feedbackRows(st).find((x) => x.id === Number(r[1]))
+    if (!f) return no(404, 'Feedback not found')
+    if (body?.status != null) f.status = body.status
+    if (body?.admin_notes != null) f.admin_notes = body.admin_notes
+    if (body?.admin_reply != null) {
+      f.admin_reply = body.admin_reply
+      f.admin_reply_at = iso(SAMPLE_NOW)
+    }
+    return later(ok({ message: 'Feedback updated', id: f.id, status: f.status }))
+  }
+  if (m === 'GET' && p === '/admin/demo-account') return later(ok({ configured: true, username: 'demo', email: 'demo@example.test', updated_at: st.adminDemoAt || '2026-11-02T15:00:00' }))
+  if (m === 'PUT' && p === '/admin/demo-password') {
+    // the password itself is never kept or logged, here or on the server
+    if (String(body?.password ?? '').length < 4) return no(400, 'Password must be at least 4 characters')
+    st.adminDemoAt = new Date(SAMPLE_NOW).toISOString().slice(0, 19)
+    return later(ok({ message: 'Demo password updated successfully' }))
+  }
+  if (m === 'GET' && p === '/admin/settings/ai-model') return later(ok({ current_model: (st.adminAiModel ||= AI_MODELS[0].id), available_models: AI_MODELS, has_openrouter_key: false }))
+  if (m === 'PUT' && p === '/admin/settings/ai-model') {
+    const model = AI_MODELS.find((x) => x.id === body?.model_id)
+    if (!model) return no(400, 'Invalid model ID')
+    if (model.provider === 'openrouter') return no(400, 'OpenRouter API key not configured. Set OPENROUTER_API_KEY in environment.')
+    st.adminAiModel = model.id
+    return later(ok({ message: `AI model updated to ${model.name}`, current_model: model.id }))
+  }
+  return undefined
+}
 
 // ---------------------------------------------------------------- the router
 export function answer(req, st, h) {
@@ -508,19 +725,7 @@ export function answer(req, st, h) {
     if (m === 'GET' && p === '/admin/analytics/visitors') return later(ok(visitors(st, q)))
     return undefined
   }
-  if (m === 'GET' && p === '/admin/stats') {
-    const { users } = people(st, 'ok', true)
-    return ok({ total_users: users.length, total_events: st.db.list.length, published_events: st.db.list.length, total_feedback: 14, new_feedback: 3, premium_users: users.filter((u) => u.plan.state === 'paid').length, superusers: 1 })
-  }
-  if (m === 'GET' && p === '/admin/demo-account') return ok({ configured: true, username: 'demo', email: 'demo@example.test', updated_at: '2026-11-02T15:00:00' })
-  if (m === 'PUT' && p === '/admin/demo-password') return ok({ message: 'Demo password updated successfully' })
-  if (m === 'GET' && p === '/admin/settings/ai-model') return ok({ current_model: (st.adminAiModel ||= AI_MODELS[0].id), available_models: AI_MODELS, has_openrouter_key: false })
-  if (m === 'PUT' && p === '/admin/settings/ai-model') {
-    if (!AI_MODELS.some((x) => x.id === body?.model_id)) return { status: 400, json: { detail: 'Invalid model ID' } }
-    st.adminAiModel = body.model_id
-    return ok({ message: 'AI model updated', current_model: body.model_id })
-  }
-  return undefined
+  return tools(req, st, ok, later)
 }
 
 /** /__fx/admin-posthog?on=0|1|fail and /__fx/admin-state?overview=…&delay=…  (optional &next=/admin) */
