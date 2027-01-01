@@ -88,6 +88,15 @@ def get_current_user_profile(
             current_user.stripe_subscription_id = None
             state_corrected = True
 
+    # A plan with a set end date and no Stripe subscription has nothing else to end it
+    if (current_user.subscription_status == 'active'
+            and current_user.subscription_tier in ('premium', 'family')
+            and not current_user.has_active_subscription()):
+        print(f"[AUTO-CORRECT] User {current_user.id}: active -> expired (set end date passed)")
+        current_user.subscription_status = 'expired'
+        current_user.subscription_tier = 'free'
+        state_corrected = True
+
     if current_user.subscription_status == 'trial' and current_user.trial_end_date:
         if current_user.trial_end_date < datetime.utcnow():
             print(f"[AUTO-CORRECT] User {current_user.id} ({current_user.username}): trial -> expired (trial ended)")
@@ -112,6 +121,7 @@ def get_current_user_profile(
         "subscription_status": current_user.subscription_status,
         "subscription_started_at": current_user.subscription_started_at.isoformat() if current_user.subscription_started_at else None,
         "subscription_ends_at": current_user.subscription_ends_at.isoformat() if current_user.subscription_ends_at else None,
+        "subscription_renews": current_user.subscription_renews(),
         "trial_end_date": current_user.trial_end_date.isoformat() if current_user.trial_end_date else None,
         "trial_days_remaining": current_user.get_trial_days_remaining(),
         "is_within_first_5_days": current_user.is_within_first_5_days(),
