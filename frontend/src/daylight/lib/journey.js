@@ -66,7 +66,8 @@ export function buildJourney(event, parsed) {
   const loose = []
   photoList.forEach((p, i) => {
     const located = isLatLng(p.lat, p.lng)
-    const rec = { id: p.id, src: p.src, caption: p.caption || '', lat: located ? +p.lat : null, lng: located ? +p.lng : null, ts: p.ts || null, stopId: null, order: i }
+    // a clip is shown by its still, if it has one: a video file is not a picture
+    const rec = { id: p.id, src: p.kind === 'video' ? p.poster || null : p.src, caption: p.caption || '', lat: located ? +p.lat : null, lng: located ? +p.lng : null, ts: p.ts || null, stopId: null, order: i }
     photos[p.id] = rec
     let stop = stops.find((s) => s.id === precedingStop.get(p.id))
     if (!stop && located) {
