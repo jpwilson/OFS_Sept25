@@ -358,3 +358,40 @@ def get_event_privacy_display(event: Event, db: Session) -> dict:
             "display": "Unknown",
             "description": "Privacy level not set"
         }
+
+
+# ---- places on the map
+# Everyone a story is shared with sees exactly where it happened: the author chose
+# them. A public story is open to strangers, who get each place to about 1 km.
+STRANGER_DECIMALS = 2
+
+
+def sees_exact_places(event: Event, viewer: Optional[User], db: Session) -> bool:
+    """For a viewer who may already open the event: exact places, or rounded ones?"""
+    if (event.privacy_level or "public") != "public":
+        return True
+    if not viewer:
+        return False
+    if viewer.id == event.author_id or viewer.is_superuser:
+        return True
+    return db.query(Follow.id).filter(
+        Follow.follower_id == viewer.id,
+        Follow.following_id == event.author_id,
+        Follow.status == "accepted",
+    ).first() is not None
+
+
+def rough(value: Optional[float]) -> Optional[float]:
+    return None if value is None else round(value, STRANGER_DECIMALS)
+
+
+def rough_places_in_html(html: Optional[str]) -> Optional[str]:
+    """The location markers in a story's text, rounded as rough() does."""
+    import re
+    if not html:
+        return html
+    return re.sub(
+        r'(\b(?:data-)?(?:latitude|longitude)=")(-?\d+(?:\.\d+)?)(")',
+        lambda m: f"{m[1]}{rough(float(m[2]))}{m[3]}",
+        html,
+    )

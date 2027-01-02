@@ -252,3 +252,13 @@
     padding-top: 24px;
   }
 }
+
+/* the Draft bar floats over the end of the page: leave room to read past it */
+.withDraft {
+  padding-bottom: 130px;
+}
+@media (max-width: 899px) {
+  .withDraft {
+    padding-bottom: calc(190px + var(--a-safe-bottom));
+  }
+}

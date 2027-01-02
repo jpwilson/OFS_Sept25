@@ -53,7 +53,7 @@ class TrialLimitTest(unittest.TestCase):
     def test_publishing_the_draft_later_is_still_checked(self):
         draft = self._create(is_published=False)
         with self.assertRaises(HTTPException) as cm:
-            events_api.publish_event(draft.id, current_user=self.member, db=self.db)
+            events_api.publish_event(draft.id, BackgroundTasks(), current_user=self.member, db=self.db)
         self.assertEqual(cm.exception.status_code, 403)
         self.assertNotIn("Premium", cm.exception.detail)
 

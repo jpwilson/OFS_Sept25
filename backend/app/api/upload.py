@@ -632,13 +632,19 @@ async def get_event_images(
     Only returned to viewers who are allowed to see the event.
     """
     from ..utils.privacy import get_viewable_event_or_404
-    get_viewable_event_or_404(event_id, current_user, db, share_token)
+    event = get_viewable_event_or_404(event_id, current_user, db, share_token)
 
     images = db.query(EventImage).filter(
         EventImage.event_id == event_id
     ).order_by(EventImage.order_index).all()
 
-    return images
+    from ..utils.privacy import rough, sees_exact_places
+    if sees_exact_places(event, current_user, db):
+        return images
+    rows = [EventImageResponse.model_validate(image) for image in images]
+    for row in rows:
+        row.latitude, row.longitude = rough(row.latitude), rough(row.longitude)
+    return rows
 
 
 @router.patch("/upload/event-image/{image_id}", response_model=EventImageResponse)

@@ -239,7 +239,8 @@ def view_shared_event(
 
     # Build response with event details
     from ..api.events import build_event_dict
-    event_data = build_event_dict(event)
+    from ..utils.privacy import sees_exact_places
+    event_data = build_event_dict(event, exact_places=sees_exact_places(event, current_user, db))
 
     # Add share context
     share_context = {

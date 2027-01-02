@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
+from html import escape
 from typing import List, Optional
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
@@ -19,7 +21,15 @@ logger = logging.getLogger("ofs")
 
 router = APIRouter(prefix="/admin/ai", tags=["ai-creator"])
 
-DAILY_LIMIT = 5
+DAILY_LIMIT = 5                  # stories and questions, a day
+DAILY_TRANSCRIBE_LIMIT = 20      # voice notes, a day: counted apart, so talking never uses up writing
+
+DEFAULT_AI_MODEL = "anthropic/claude-sonnet-5-6"   # the app setting "ai_model" overrides it
+# whisper-1 shuts down on 2027-02-26 (developers.openai.com/api/docs/deprecations)
+TRANSCRIBE_MODEL = "gpt-transcribe"
+TRANSCRIBE_FALLBACK = "whisper-1"
+STORY_MAX_TOKENS = 16000         # thinking counts towards it
+AI_TIMEOUT_SECONDS = 140         # the browser gives up at 150
 
 # Request limits (AI cost control)
 MAX_PHOTOS_PER_REQUEST = 100     # larger requests are refused (the model rejects >100 images anyway)
@@ -55,6 +65,8 @@ def check_ai_access(user: User):
 def reserve_ai_use(user: User, action_type: str, db: Session):
     """Count one AI use before the model is called. Superusers have no daily limit.
 
+    Voice notes have their own allowance; stories and questions share the other.
+
     The check and the usage row share one transaction, and the user's row is locked
     first (SELECT ... FOR UPDATE), so a second parallel request from the same user
     waits until the first has committed its row and then sees it. The use stays
@@ -66,16 +78,21 @@ def reserve_ai_use(user: User, action_type: str, db: Session):
 
     if not user.is_superuser:
         today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        talking = action_type == "transcribe"
+        limit = DAILY_TRANSCRIBE_LIMIT if talking else DAILY_LIMIT
+        kind = AIUsageLog.action_type == "transcribe"
         usage_count = db.query(func.count(AIUsageLog.id)).filter(
             AIUsageLog.user_id == user.id,
-            AIUsageLog.created_at >= today_start
+            AIUsageLog.created_at >= today_start,
+            kind if talking else ~kind
         ).scalar()
 
-        if usage_count >= DAILY_LIMIT:
+        if usage_count >= limit:
             db.rollback()
+            what = "voice note" if talking else "AI"
             raise HTTPException(
                 status_code=429,
-                detail=f"Daily AI limit reached ({DAILY_LIMIT}/day). Try again tomorrow."
+                detail=f"Daily {what} limit reached ({limit}/day). Try again tomorrow."
             )
 
     db.add(AIUsageLog(user_id=user.id, action_type=action_type, created_at=datetime.utcnow()))
@@ -107,29 +124,22 @@ CONTENT GUIDELINES:
 - Maintain a warm, positive, celebratory tone
 - If photos appear to show anything inappropriate, describe the scene neutrally and focus on the family context
 - Never speculate about private matters, health conditions, or personal conflicts
-- Do not invent names for people — use generic terms like "the family", "everyone", "the group" unless the user provides names
+- Do not invent names for people: use generic terms like "the family", "everyone", "the group" unless the user provides names
 
 PHOTO ANALYSIS:
-- Look carefully at each photo and describe what you actually see (people, settings, activities, expressions, clothing)
-- Note visual details: time of day, weather, indoor/outdoor, decorations, food, landscapes
-- Identify relationships from context clues (matching outfits, age differences, interactions)
-- If GPS/location data is provided, incorporate it naturally into the narrative
-- If you recognize a landmark or notable place, mention it
+- Look carefully at each photo and describe only what you can actually see (people, settings, activities, weather, food)
+- If a place is provided for a photo, use it naturally
+
+TRUTH:
+- The story is the author's. State names, relationships, feelings, reasons, conversations and events only if the author said them
+- Never guess how people are related or which place a photo shows
+- When the author said little, write a short story. Do not pad it
 
 WRITING STYLE:
-- Write as if the family member is sharing their story with loved ones
-- Be warm and conversational, not formal or generic
-- Include sensory details from the photos (colors, expressions, atmosphere)
-- Create a narrative arc when possible (beginning, highlights, ending)"""
-
-
-def sanitize_html(html: str) -> str:
-    """Remove potentially dangerous HTML from AI output."""
-    html = re.sub(r'<script[^>]*>.*?</script>', '', html, flags=re.DOTALL | re.IGNORECASE)
-    html = re.sub(r'<iframe[^>]*>.*?</iframe>', '', html, flags=re.DOTALL | re.IGNORECASE)
-    html = re.sub(r'\s+on\w+\s*=\s*"[^"]*"', '', html, flags=re.IGNORECASE)
-    html = re.sub(r'\s+on\w+\s*=\s*\'[^\']*\'', '', html, flags=re.IGNORECASE)
-    return html
+- When the author's own words are given, build the story from them: keep their phrases, their humour and their order, and fix only stumbles, repeats and grammar
+- Write in the first person, as the author telling their family
+- Plain, warm and specific. No greeting-card phrases
+- Give it a shape when there is enough to tell: a beginning, the best moments, an ending"""
 
 
 def validate_user_text(text: str) -> str:
@@ -142,7 +152,7 @@ def validate_user_text(text: str) -> str:
 def get_ai_model_config(db: Session):
     """Get configured AI model from app_settings. Returns (model_id, provider)."""
     setting = db.query(AppSetting).filter(AppSetting.key == "ai_model").first()
-    model_key = setting.value if setting else "anthropic/claude-haiku-4-5-20251001"
+    model_key = setting.value if setting else DEFAULT_AI_MODEL
 
     if model_key.startswith("openrouter/"):
         return model_key.replace("openrouter/", ""), "openrouter"
@@ -150,8 +160,16 @@ def get_ai_model_config(db: Session):
         return model_key.replace("anthropic/", ""), "anthropic"
 
 
-def call_ai_model(model_id: str, provider: str, system_prompt: str, content, max_tokens: int = 4096):
-    """Call the configured AI model (Anthropic or OpenRouter)."""
+class StoryCutShort(Exception):
+    """The model stopped before it finished, so the answer cannot be used."""
+
+
+def call_ai_model(model_id: str, provider: str, system_prompt: str, content, max_tokens: int = 4096, schema: Optional[dict] = None):
+    """Call the configured AI model (Anthropic or OpenRouter). Blocking: run it in a thread.
+
+    schema: a JSON schema for the answer. Claude is held to it; any other model gets
+    the shape from the prompt alone.
+    """
     if provider == "openrouter":
         if not settings.OPENROUTER_API_KEY:
             raise HTTPException(status_code=500, detail="OpenRouter API key not configured")
@@ -160,6 +178,8 @@ def call_ai_model(model_id: str, provider: str, system_prompt: str, content, max
         client = openai.OpenAI(
             base_url="https://openrouter.ai/api/v1",
             api_key=settings.OPENROUTER_API_KEY,
+            timeout=AI_TIMEOUT_SECONDS,
+            max_retries=0,
         )
 
         # Convert Anthropic content format to OpenAI format
@@ -181,23 +201,41 @@ def call_ai_model(model_id: str, provider: str, system_prompt: str, content, max
                 {"role": "user", "content": openai_content}
             ]
         )
+        if response.choices[0].finish_reason == "length":
+            raise StoryCutShort("length")
         return response.choices[0].message.content.strip()
 
-    else:
-        # Anthropic (default)
-        if not settings.ANTHROPIC_API_KEY:
-            raise HTTPException(status_code=500, detail="Anthropic API key not configured")
+    # Anthropic (default)
+    if not settings.ANTHROPIC_API_KEY:
+        raise HTTPException(status_code=500, detail="Anthropic API key not configured")
 
-        import anthropic
-        client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+    import anthropic
+    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=AI_TIMEOUT_SECONDS, max_retries=0)
+    request = dict(
+        model=model_id,
+        max_tokens=max_tokens,
+        system=system_prompt,
+        messages=[{"role": "user", "content": content}],
+    )
+    extra = {"output_config": {"format": {"type": "json_schema", "schema": schema}}} if schema else {}
+    try:
+        response = client.messages.create(**request, **extra)
+    except anthropic.BadRequestError as e:
+        # a model that does not take a schema still gets the shape from the prompt
+        if not extra:
+            raise
+        logger.warning(f"Structured answer refused, asking without it: {e}")
+        response = client.messages.create(**request)
+    if response.stop_reason not in ("end_turn", "stop_sequence"):
+        raise StoryCutShort(response.stop_reason)
+    # thinking blocks come first; the answer is the last text block
+    return next(b.text for b in reversed(response.content) if b.type == "text").strip()
 
-        response = client.messages.create(
-            model=model_id,
-            max_tokens=max_tokens,
-            system=system_prompt,
-            messages=[{"role": "user", "content": content}]
-        )
-        return response.content[0].text.strip()
+
+def read_json_answer(text: str) -> dict:
+    """The model's JSON, with or without a markdown fence around it."""
+    fenced = re.search(r"```(?:json)?\s*\n(.*?)\n\s*```", text, flags=re.DOTALL)
+    return json.loads(fenced[1] if fenced else text)
 
 
 # --- Schemas ---
@@ -218,6 +256,8 @@ class InterviewAnswer(BaseModel):
 class GenerateStoryRequest(BaseModel):
     photos: List[PhotoData] = Field(max_length=MAX_PHOTOS_PER_REQUEST)
     user_text: str = Field(default="", max_length=MAX_REQUEST_TEXT)
+    # What the author said or typed, apart from the outline in user_text
+    author_words: str = Field(default="", max_length=MAX_REQUEST_TEXT)
     interview_answers: Optional[List[InterviewAnswer]] = Field(default=None, max_length=MAX_INTERVIEW_ANSWERS)
 
 
@@ -228,6 +268,9 @@ class GenerateStoryResponse(BaseModel):
     suggested_category: str
     location_name: Optional[str] = None
     original_text: str
+    # Found in author_words, each backed by a quote from it
+    date: Optional[str] = None
+    people: List[str] = []
 
 
 class GenerateQuestionsRequest(BaseModel):
@@ -287,7 +330,7 @@ async def transcribe_audio(
     current_user: User = Depends(require_not_demo),
     db: Session = Depends(get_db)
 ):
-    """Transcribe audio using OpenAI Whisper API."""
+    """Turn a voice note into text (OpenAI)."""
     check_ai_access(current_user)
 
     if not settings.OPENAI_API_KEY:
@@ -300,28 +343,133 @@ async def transcribe_audio(
 
     reserve_ai_use(current_user, "transcribe", db)
 
-    try:
+    def listen(client, model):
+        # A named file: OpenAI tells the format from the extension
+        return client.audio.transcriptions.create(
+            model=model, file=(file.filename or "recording.webm", audio_bytes)
+        ).text
+
+    def transcribe():
         import openai
 
-        client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
+        client = openai.OpenAI(api_key=settings.OPENAI_API_KEY, timeout=AI_TIMEOUT_SECONDS, max_retries=1)
+        try:
+            return listen(client, TRANSCRIBE_MODEL)
+        except (openai.NotFoundError, openai.BadRequestError, openai.PermissionDeniedError) as e:
+            logger.warning(f"{TRANSCRIBE_MODEL} refused the recording, trying {TRANSCRIBE_FALLBACK}: {type(e).__name__}")
+            return listen(client, TRANSCRIBE_FALLBACK)
 
-        # Whisper expects a file-like object with a name
-        import io
-        audio_file = io.BytesIO(audio_bytes)
-        audio_file.name = file.filename or "recording.webm"
-
-        transcription = client.audio.transcriptions.create(
-            model="whisper-1",
-            file=audio_file
-        )
-
-        return {"text": transcription.text}
+    try:
+        return {"text": await run_in_threadpool(transcribe)}
 
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Transcription failed: {type(e).__name__}")
         raise HTTPException(status_code=500, detail="Transcription failed. Please try again.")
+
+
+STORY_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["title", "category", "blocks", "place", "date", "people"],
+    "properties": {
+        "title": {"type": "string"},
+        "category": {"type": "string", "enum": ALLOWED_CATEGORIES},
+        "blocks": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["type", "text", "photo", "search"],
+                "properties": {
+                    "type": {"type": "string", "enum": ["chapter", "heading", "text", "photo", "place"]},
+                    "text": {"type": "string"},
+                    "photo": {"type": "integer"},
+                    "search": {"type": "string"},
+                },
+            },
+        },
+        "place": {
+            "type": "object", "additionalProperties": False, "required": ["name", "quote"],
+            "properties": {"name": {"type": "string"}, "quote": {"type": "string"}},
+        },
+        "date": {
+            "type": "object", "additionalProperties": False, "required": ["iso", "quote"],
+            "properties": {"iso": {"type": "string"}, "quote": {"type": "string"}},
+        },
+        "people": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+STORY_INSTRUCTIONS = f"""Return the story as a list of blocks, in reading order:
+- "chapter": a main heading, in "text". Chapters become the table of contents. One per day for a trip, or per part of the event. A short story needs only one or two
+- "heading": a smaller heading inside a chapter, in "text". Only where a chapter is long
+- "text": one paragraph of plain text, in "text". No HTML or markdown
+- "photo": a photo's number in "photo", and a short caption in "text". Put each photo next to the words it belongs with. Use every photo exactly once
+- "place": a place the author named, put just before the words about it. Its name as the author said it in "text", and in "search" the same place with its town, region and country for looking it up on a map. Only places the author actually said they were at, at most 12
+Use 0 or "" for what a block does not need.
+
+Also return:
+- "title": short and specific to this story
+- "category": one of {", ".join(ALLOWED_CATEGORIES)}
+- "place": where it happened, and the author's exact words that say so in "quote". Both "" if they did not say
+- "date": the day it happened (or started) as YYYY-MM-DD in "iso", only if the author's words settle the exact day, and those words in "quote". Otherwise both ""
+- "people": names of people the author said were there, as they said them
+
+Return ONLY valid JSON (no markdown, no code blocks), in this shape:
+{{"title": "", "category": "", "blocks": [{{"type": "text", "text": "", "photo": 0, "search": ""}}], "place": {{"name": "", "quote": ""}}, "date": {{"iso": "", "quote": ""}}, "people": []}}"""
+
+
+def was_said(quote, words: str) -> bool:
+    """Is this in what the author said? Case, spacing and punctuation aside."""
+    def plain(s):
+        return " ".join(re.findall(r"\w+", str(s or "").lower()))
+    q = plain(quote)
+    return bool(q) and f" {q} " in f" {plain(words)} "
+
+
+def build_story_html(blocks: list, photos: list, said: str, places: bool):
+    """The model's blocks as the app's own HTML, and the captions.
+
+    All text is escaped. Unknown or repeated photo numbers are dropped, and a photo
+    the model left out goes beside its neighbour in time, so none is lost. Places are
+    kept only if the author said them; the browser looks them up and makes each a
+    map stop (compose.js).
+    """
+    parts, captions, used = [], [], set()
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        kind, text = block.get("type"), str(block.get("text") or "").strip()
+        if kind == "photo":
+            n = block.get("photo")
+            if not isinstance(n, int) or not 1 <= n <= len(photos) or n in used:
+                continue
+            used.add(n)
+            parts.append([n, f'<p><img src="{escape(photos[n - 1].image_url)}"></p>'])
+            if text:
+                captions.append({"image_url": photos[n - 1].image_url, "caption": text[:500]})
+        elif not text:
+            continue
+        elif kind == "place":
+            if places and was_said(text, said):
+                search = str(block.get("search") or text)[:200]
+                parts.append([0, f'<p data-ofs-place="{escape(search)}">{escape(text)}</p>'])
+        elif kind in ("chapter", "heading"):
+            tag = "h1" if kind == "chapter" else "h2"
+            parts.append([0, f"<{tag}>{escape(text)}</{tag}>"])
+        else:
+            parts.append([0, "".join(f"<p>{escape(p.strip())}</p>" for p in text.split("\n") if p.strip())])
+    for n, photo in enumerate(photos, 1):
+        if n in used:
+            continue
+        placed = [(m, i) for i, (m, _) in enumerate(parts) if m]
+        earlier = [x for x in placed if x[0] < n]
+        later = [x for x in placed if x[0] > n]
+        at = max(earlier)[1] + 1 if earlier else min(later)[1] if later else len(parts)
+        parts.insert(at, [n, f'<p><img src="{escape(photo.image_url)}"></p>'])
+    return "".join(html for _, html in parts), captions
 
 
 @router.post("/generate-questions", response_model=GenerateQuestionsResponse)
@@ -371,23 +519,8 @@ Return ONLY valid JSON (no markdown, no code blocks):
             })
         content.append({"type": "text", "text": question_prompt})
 
-        response_text = call_ai_model(model_id, provider, SYSTEM_PROMPT, content, max_tokens=1024)
-
-        if response_text.startswith("```"):
-            lines = response_text.split("\n")
-            json_lines = []
-            in_block = False
-            for line in lines:
-                if line.startswith("```") and not in_block:
-                    in_block = True
-                    continue
-                elif line.startswith("```") and in_block:
-                    break
-                elif in_block:
-                    json_lines.append(line)
-            response_text = "\n".join(json_lines)
-
-        result = json.loads(response_text)
+        result = read_json_answer(await run_in_threadpool(
+            call_ai_model, model_id, provider, SYSTEM_PROMPT, content, max_tokens=4000))
 
         return GenerateQuestionsResponse(
             questions=result.get("questions", []),
@@ -433,12 +566,12 @@ async def generate_story(
         place_names = [p.place_name for p in sorted_photos if p.place_name]
         unique_places = list(dict.fromkeys(place_names))  # preserve order, deduplicate
 
-        # Build the photo descriptions for the text prompt (include URLs so AI can reference them)
+        # Build the photo descriptions for the text prompt (numbers, never URLs: the server builds the HTML)
         photo_descriptions = []
         for i, p in enumerate(sorted_photos, 1):
             ts = p.timestamp or "no timestamp"
             place = p.place_name or "unknown location"
-            photo_descriptions.append(f"{i}. [{ts}] - [{place}] - URL: {p.image_url}")
+            photo_descriptions.append(f"Photo {i}: {ts}, {place}")
 
         places_text = ""
         if unique_places:
@@ -457,123 +590,69 @@ async def generate_story(
             if qa_lines:
                 interview_section = f"\n\nThe user answered follow-up questions about this event:\n" + "\n\n".join(qa_lines)
 
-        categories_list = ", ".join(ALLOWED_CATEGORIES)
+        author_words = request.author_words.strip()
+        words_section = (
+            f'\n\nThe author\'s own words about it. Build the story from these:\n"""\n{author_words}\n"""'
+            if author_words else ""
+        )
 
+        # Each image follows its number, so the model can name photos without copying URLs
+        numbered = {id(p): i for i, p in enumerate(sorted_photos, 1)}
         model_photos = images_for_model(sorted_photos)
         attached_note = ""
         if len(model_photos) < len(sorted_photos):
             attached_note = (
                 f"\nOnly {len(model_photos)} of the {len(sorted_photos)} photos are attached as images. "
-                "For the others, rely on their timestamps, places and the photos taken around them."
+                "For the others, rely on their timestamps, places and the photos taken around them, and leave the caption empty."
             )
-
-        text_prompt = f"""You are creating a family event post for "Our Family Socials", a private family social network.
+        content = []
+        for p in model_photos:
+            content.append({"type": "text", "text": f"Photo {numbered[id(p)]}:"})
+            content.append({"type": "image", "source": {"type": "url", "url": p.image_url}})
+        content.append({"type": "text", "text": f"""Write a family story for "Our Family Socials", a private family social network.
 
 {len(sorted_photos)} photos were provided{places_text}.
 
-Photos (sorted chronologically where timestamps available):
+Photos (in time order where the time is known):
 {chr(10).join(photo_descriptions)}{attached_note}
 
-{user_text_section}{interview_section}
+{user_text_section}{interview_section}{words_section}
 
-Instructions:
-- Generate a warm, personal family narrative
-- Use <h1> tags for main story sections (these become the table of contents)
-- Use <h2> tags for subsections within each main section
-- Include <img src="EXACT_URL"> tags to place photos inline where they fit the story
-- IMPORTANT: Use the EXACT URLs listed above for each photo. Do NOT modify or abbreviate the URLs.
-- If GPS locations show a journey (multiple places), narrate in chronological order
-- If no GPS data, describe what you see in the photos
-- Pick the best category from: {categories_list}
-- Write in a warm, conversational tone as if the family member is sharing their story
-- Each photo MUST be included as an <img> tag exactly once in the story_html using its exact URL from the list above
+{STORY_INSTRUCTIONS}"""})
 
-IMPORTANT for captions: Return exactly {len(sorted_photos)} captions in the SAME ORDER as the numbered photo list above (photo 1 first, photo 2 second, etc). Each caption should describe what is happening in that specific photo.
-
-Return ONLY valid JSON (no markdown, no code blocks):
-{{
-  "title": "Event title",
-  "story_html": "<h1>...</h1><p>...</p><img src='...'/>...",
-  "captions": ["caption for photo 1", "caption for photo 2", ...],
-  "category": "one from the allowed list",
-  "location_name": "primary location or null"
-}}"""
-
-        # Build message content with images
-        content = []
-
-        # Add each photo as an image block (capped, see images_for_model)
-        for p in model_photos:
-            content.append({
-                "type": "image",
-                "source": {
-                    "type": "url",
-                    "url": p.image_url
-                }
-            })
-
-        # Add the text prompt
-        content.append({
-            "type": "text",
-            "text": text_prompt
-        })
-
-        response_text = call_ai_model(model_id, provider, SYSTEM_PROMPT, content, max_tokens=4096)
-
-        # Try to extract JSON from the response (handle potential markdown wrapping)
-        if response_text.startswith("```"):
-            # Strip markdown code block
-            lines = response_text.split("\n")
-            json_lines = []
-            in_block = False
-            for line in lines:
-                if line.startswith("```") and not in_block:
-                    in_block = True
-                    continue
-                elif line.startswith("```") and in_block:
-                    break
-                elif in_block:
-                    json_lines.append(line)
-            response_text = "\n".join(json_lines)
-
-        result = json.loads(response_text)
-
-        # Sanitize HTML output
-        if "story_html" in result:
-            result["story_html"] = sanitize_html(result["story_html"])
+        answer = await run_in_threadpool(
+            call_ai_model, model_id, provider, SYSTEM_PROMPT, content,
+            max_tokens=STORY_MAX_TOKENS, schema=STORY_SCHEMA)
+        result = read_json_answer(answer)
+        said = author_words or user_text
+        story_html, photo_captions = build_story_html(
+            result.get("blocks") or [], sorted_photos, said,
+            places=bool(author_words) and not any(p.latitude is not None for p in sorted_photos))
+        if not re.search(r"<(p|h1|h2)>[^<]", story_html):
+            raise StoryCutShort("no text")
 
         # Validate category
         suggested_category = result.get("category", "Daily Life")
         if suggested_category not in ALLOWED_CATEGORIES:
             suggested_category = "Daily Life"
 
-        # Build photo captions list - match by position, override URLs for correctness
-        raw_captions = result.get("captions", [])
-        photo_captions = []
-        for i, photo in enumerate(sorted_photos):
-            caption_text = ""
-            if i < len(raw_captions):
-                cap = raw_captions[i]
-                # Handle both string captions and dict captions
-                if isinstance(cap, str):
-                    caption_text = cap
-                elif isinstance(cap, dict):
-                    caption_text = cap.get("caption", "")
-            if caption_text:
-                photo_captions.append({
-                    "image_url": photo.image_url,  # Always use our known URL
-                    "caption": caption_text
-                })
-
+        place = result.get("place") or {}
+        date = result.get("date") or {}
+        iso = str(date.get("iso") or "")
         return GenerateStoryResponse(
-            suggested_title=result.get("title", "Untitled Event"),
-            story_html=result.get("story_html", ""),
+            suggested_title=str(result.get("title") or "Untitled Event")[:200],
+            story_html=story_html,
             photo_captions=photo_captions,
             suggested_category=suggested_category,
-            location_name=result.get("location_name"),
-            original_text=request.user_text
+            location_name=place.get("name") if was_said(place.get("quote"), said) else None,
+            original_text=request.user_text,
+            date=iso if re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso) and was_said(date.get("quote"), said) else None,
+            people=[n for n in result.get("people") or [] if isinstance(n, str) and was_said(n, said)][:20],
         )
 
+    except StoryCutShort as e:
+        logger.error(f"Story not usable: {e}")
+        raise HTTPException(status_code=500, detail="AI generated invalid response. Please try again.")
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse AI response as JSON: {e}")
         raise HTTPException(status_code=500, detail="AI generated invalid response. Please try again.")

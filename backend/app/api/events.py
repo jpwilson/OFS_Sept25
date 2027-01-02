@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 import re
 from ..core.database import get_db
@@ -42,10 +42,12 @@ def extract_media_urls(html_content: str) -> List[dict]:
     return media
 
 
-def sync_event_images(event_id: int, html_content: str, db: Session):
+def sync_event_images(event_id: int, html_content: str, db: Session, media: Optional[list] = None):
     """Sync event_images table with media URLs in HTML content.
 
     Adds new images and removes orphaned ones (including from cloud storage).
+    media (PhotoMeta) gives new rows their time, place, size and caption; an entry
+    for a photo that is not in the story is ignored.
     """
     from ..utils.image_cleanup import (
         extract_filename_from_url,
@@ -93,17 +95,22 @@ def sync_event_images(event_id: int, html_content: str, db: Session):
 
     # ADD new images that don't exist yet
     existing_urls = {normalize_url(img.image_url) for img in existing_images}
-    for idx, media in enumerate(media_urls):
-        url = media['url']
+    meta_by_url = {normalize_url(m.image_url): m for m in media or []}
+    for idx, item in enumerate(media_urls):
+        url = item['url']
         normalized = normalize_url(url)
 
         if normalized not in existing_urls:
             event_image = EventImage(
                 event_id=event_id,
                 image_url=normalized,
-                media_type=media['type'],
+                media_type=item['type'],
                 order_index=idx
             )
+            meta = meta_by_url.get(normalized)
+            if meta:
+                for field in ('latitude', 'longitude', 'timestamp', 'width', 'height', 'caption'):
+                    setattr(event_image, field, getattr(meta, field))
             db.add(event_image)
 
     db.commit()
@@ -158,8 +165,33 @@ def get_new_event_email_recipients(event: Event, db: Session) -> List[User]:
     return recipients
 
 
-def build_event_dict(event):
-    """Helper to build event dict without SQLAlchemy internals"""
+def queue_new_story_emails(event: Event, author: User, background_tasks: BackgroundTasks, db: Session):
+    """The "new story" email to everyone who may open it. Never fails the request."""
+    try:
+        author_name = author.display_name or author.full_name or author.username
+        event_url = f"https://www.ourfamilysocials.com/event/{event.id}"
+        for follower in get_new_event_email_recipients(event, db):
+            background_tasks.add_task(
+                send_new_event_notification_email,
+                to_email=follower.email,
+                follower_username=follower.display_name or follower.username,
+                author_name=author_name,
+                event_title=event.title,
+                event_url=event_url,
+                cover_image_url=event.cover_image_url
+            )
+            print(f"📧 Queued new event notification for user {follower.id}")
+    except Exception as e:
+        print(f"⚠️ Failed to queue follower notifications: {e}")
+
+
+def build_event_dict(event, exact_places: bool = True):
+    """Helper to build event dict without SQLAlchemy internals.
+
+    exact_places=False rounds every coordinate (see privacy.sees_exact_places).
+    """
+    from ..utils.privacy import rough, rough_places_in_html
+    place = (lambda v: v) if exact_places else rough
     # Serialize locations properly (manual pins + GPS-extracted from images)
     locations = []
     if hasattr(event, 'locations') and event.locations:
@@ -168,8 +200,8 @@ def build_event_dict(event):
                 "id": loc.id,
                 "event_id": loc.event_id,
                 "location_name": loc.location_name,
-                "latitude": loc.latitude,
-                "longitude": loc.longitude,
+                "latitude": place(loc.latitude),
+                "longitude": place(loc.longitude),
                 "location_type": loc.location_type,  # 'manual', 'exif', 'inline_marker'
                 "timestamp": loc.timestamp.isoformat() if loc.timestamp else None,
                 "order_index": loc.order_index,
@@ -189,8 +221,8 @@ def build_event_dict(event):
                 "event_id": img.event_id,
                 "image_url": img.image_url,
                 "caption": img.caption,
-                "latitude": img.latitude,
-                "longitude": img.longitude,
+                "latitude": place(img.latitude),
+                "longitude": place(img.longitude),
                 "timestamp": img.timestamp.isoformat() if img.timestamp else None,
                 "order_index": img.order_index,
                 "alt_text": img.alt_text,
@@ -207,12 +239,12 @@ def build_event_dict(event):
         "title": event.title,
         "short_title": event.short_title,
         "summary": event.summary,
-        "description": event.description,
+        "description": event.description if exact_places else rough_places_in_html(event.description),
         "start_date": event.start_date,
         "end_date": event.end_date,
         "location_name": event.location_name,
-        "latitude": event.latitude,
-        "longitude": event.longitude,
+        "latitude": place(event.latitude),
+        "longitude": place(event.longitude),
         "cover_image_url": event.cover_image_url,
         "has_multiple_locations": event.has_multiple_locations,
         "author_id": event.author_id,
@@ -298,6 +330,16 @@ def get_events(
 
         print(f"[EVENTS] Found {len(events)} events")
 
+        # Public stories by people the viewer does not follow show rounded places
+        from ..utils.privacy import rough
+        followed = {row[0] for row in db.query(Follow.following_id).filter(
+            Follow.follower_id == current_user.id, Follow.status == "accepted"
+        )} if current_user else set()
+
+        def exact(event):
+            return (event.privacy_level or "public") != "public" or bool(current_user and (
+                current_user.is_superuser or event.author_id == current_user.id or event.author_id in followed))
+
         response = []
         for i, event in enumerate(events):
             try:
@@ -314,8 +356,8 @@ def get_events(
                     "start_date": event.start_date,
                     "end_date": event.end_date,
                     "location_name": event.location_name,
-                    "latitude": event.latitude,
-                    "longitude": event.longitude,
+                    "latitude": event.latitude if exact(event) else rough(event.latitude),
+                    "longitude": event.longitude if exact(event) else rough(event.longitude),
                     "cover_image_url": event.cover_image_url,
                     "has_multiple_locations": event.has_multiple_locations,
                     "author_id": event.author_id,
@@ -397,7 +439,7 @@ def create_event(
 
     # Use authenticated user as the event author
     # Exclude gps_locations from event creation as it's handled separately
-    event_dict = event_data.model_dump(exclude={'gps_locations'})
+    event_dict = event_data.model_dump(exclude={'gps_locations', 'media'})
     event_dict['description'] = clean_story_html(event_dict.get('description'))
 
     # Generate URL-friendly slug from title
@@ -477,29 +519,12 @@ def create_event(
 
     # Sync event_images table with media URLs in HTML content
     if event.description:
-        sync_event_images(event.id, event.description, db)
+        sync_event_images(event.id, event.description, db, event_data.media)
         db.refresh(event)
 
     # Send notification to the followers who may open this event, if published
     if is_published:
-        try:
-            author_name = current_user.display_name or current_user.full_name or current_user.username
-            event_url = f"https://www.ourfamilysocials.com/event/{event.id}"
-
-            for follower in get_new_event_email_recipients(event, db):
-                background_tasks.add_task(
-                    send_new_event_notification_email,
-                    to_email=follower.email,
-                    follower_username=follower.display_name or follower.username,
-                    author_name=author_name,
-                    event_title=event.title,
-                    event_url=event_url,
-                    cover_image_url=event.cover_image_url
-                )
-                print(f"📧 Queued new event notification for user {follower.id}")
-        except Exception as e:
-            print(f"⚠️ Failed to queue follower notifications: {e}")
-            # Don't fail event creation if notifications fail
+        queue_new_story_emails(event, current_user, background_tasks, db)
 
     try:
         # Explicitly map fields - don't use **event.__dict__
@@ -694,7 +719,8 @@ def get_event(
         joinedload(Event.images)
     ).filter(Event.id == event.id).first()
 
-    event_dict = build_event_dict(event)
+    from ..utils.privacy import sees_exact_places
+    event_dict = build_event_dict(event, exact_places=sees_exact_places(event, current_user, db))
     return EventResponse.model_validate(event_dict)
 
 @router.put("/{event_identifier}", response_model=EventResponse)
@@ -877,10 +903,16 @@ def restore_event(
 @router.post("/{event_id}/publish")
 def publish_event(
     event_id: int,
+    background_tasks: BackgroundTasks,
+    notify: bool = False,
     current_user: User = Depends(require_not_demo),
     db: Session = Depends(get_db)
 ):
-    """Publish a draft event (make it visible to followers)"""
+    """Publish a draft event (make it visible to followers).
+
+    notify: email the audience, for a story going out for the first time. Off by
+    default, so moving a story to drafts and back does not email everyone again.
+    """
     event = db.query(Event).filter(Event.id == event_id).first()
 
     if not event:
@@ -912,6 +944,8 @@ def publish_event(
 
     event.is_published = True
     db.commit()
+    if notify:
+        queue_new_story_emails(event, current_user, background_tasks, db)
 
     return {"message": "Event published successfully"}
 

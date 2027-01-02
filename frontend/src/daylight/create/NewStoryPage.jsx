@@ -1,7 +1,6 @@
 // /create?from=photos, "From photos" (owner: CREATE). PLAN-DAYLIGHT 2.8 and 4.2.
-// Pick photos and the story appears straight away from their own time and place; uploads,
-// place names and the write-up improve it in place; a voice note, a few words or answers
-// make it better; nothing is posted until Publish or Save draft.
+// Pick photos, talk about them (or type, or neither), and the story is written, saved as a
+// draft and opened on its own page, where Publish is the one thing left (Tell.jsx, maker.js).
 //   <NewStoryPage />                                   the route
 //   <NewStoryPage files metaOf onBack backLabel />     Smart Import hands over an album
 import { useEffect, useRef, useState } from 'react'
@@ -9,17 +8,17 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useChrome } from '../shell/chrome.js'
 import { useMaker, StoryMaker } from './maker.js'
-import CreateFlow from './CreateFlow.jsx'
+import Tell from './Tell.jsx'
 import { Picker, Reading } from './Picker.jsx'
 import { goBackOut } from './useLeaveGuard.js'
 
-function Running({ maker, onLeave, leaveLabel, canUseAI, onEmpty }) {
+function Running({ maker, onLeave, leaveLabel, onEmpty }) {
   const st = useMaker(maker)
   useEffect(() => {
     if (st.phase === 'nophotos') onEmpty()
   }, [st.phase]) // eslint-disable-line react-hooks/exhaustive-deps
   if (st.phase !== 'ready') return <Reading done={st.read.done} total={st.read.total} />
-  return <CreateFlow maker={maker} onLeave={onLeave} leaveLabel={leaveLabel} canUseAI={canUseAI} />
+  return <Tell maker={maker} onLeave={onLeave} leaveLabel={leaveLabel} />
 }
 
 export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }) {
@@ -33,7 +32,7 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
 
   const begin = (files) => {
     setError(null)
-    const m = new StoryMaker({ author: auth.user, canUseAI, unlimited: !!auth.isSuperuser })
+    const m = new StoryMaker({ author: auth.user, canUseAI })
     setMaker(m)
     m.start(files, { metaOf })
   }
@@ -55,7 +54,6 @@ export default function NewStoryPage({ files: given, metaOf, onBack, backLabel }
     return (
       <Running
         maker={maker}
-        canUseAI={canUseAI}
         onLeave={leave}
         leaveLabel={backLabel || 'Leave'}
         onEmpty={() => { setMaker(null); setError('None of those files are photos. Pick photos from your camera roll or a folder.') }}

@@ -39,7 +39,7 @@ from app.core.config import settings  # noqa: E402
 from app.core.deps import get_current_user  # noqa: E402
 from app.api import ai_creator  # noqa: E402
 
-STORY_JSON = json.dumps({"title": "T", "story_html": "<p>x</p>", "captions": [], "category": "Vacation"})
+STORY_JSON = json.dumps({"title": "T", "blocks": [{"type": "text", "text": "x"}], "category": "Vacation"})
 
 
 def photos(n):

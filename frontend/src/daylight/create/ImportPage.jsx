@@ -1,9 +1,10 @@
-// /import, "Find stories in a big batch" (owner: CREATE). Smart Import restyled, with one
+// /import, "Sort a big pile of photos" (owner: CREATE). Smart Import restyled, with one
 // addition (PLAN-DAYLIGHT 2.8): select several albums and Combine into one story. A run of
 // albums that looks like one trip (no more than 40 hours apart and within 200km, the
 // clusterer's own trip constants, photo_clustering.py:38-39) is offered as one story,
 // because the server only merges a trip when the batch also holds photos from home.
-// Choosing an album, or several, opens the same instant-draft flow as From photos.
+// Choosing an album, or several, opens the same flow as the AI helper. "Save for later" keeps
+// albums as drafts (no AI), one after another, to finish from Drafts on the profile.
 // Endpoints: POST /admin/ai/cluster-photos (metadata only, no AI use counted),
 // GET /geocoding/reverse per album, 1.1s apart; then the flow's own.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,7 +21,7 @@ import { EmptyState } from '../ui/EmptyState.jsx'
 import { Label } from '../../landing/ui/Label.jsx'
 import { cx } from '../ui/cx.js'
 import { readMeta } from './draft.js'
-import { placeName } from './maker.js'
+import { placeName, StoryMaker } from './maker.js'
 import { Reading, ACCEPT } from './Picker.jsx'
 import NewStoryPage from './NewStoryPage.jsx'
 import s from './ImportPage.module.css'
@@ -71,7 +72,7 @@ function AlbumCard({ album, idx, photos, place, selected, unsure, onToggle, onOp
         <p className={cx(s.meta, 'a-mono')}>
           {plural(album.photo_count, 'photo')} · {dateRange(album.start_ts, album.end_ts, { short: true })}{album.days > 1 ? ` · ${album.days} days` : ''}
         </p>
-        {unsure ? <p className={s.unsure}>Just {plural(album.photo_count, 'photo')}. It may belong with another album.</p> : null}
+        {unsure ? <p className={s.unsure}>Just {plural(album.photo_count, 'photo')}. It may belong with another event.</p> : null}
       </div>
     </article>
   )
@@ -82,7 +83,7 @@ export default function ImportPage() {
   const canUseAI = !!(auth.isSuperuser || auth.isPaidSubscriber || auth.isTrialActive)
   useChrome({ footer: false })
   const input = useRef(null)
-  const [stage, setStage] = useState('drop') // drop | reading | finding | albums | story
+  const [stage, setStage] = useState('drop') // drop | reading | finding | albums | saving | story
   const [read, setRead] = useState({ done: 0, total: 0 })
   const [photos, setPhotos] = useState([]) // [{file, url, meta}]
   const [albums, setAlbums] = useState([])
@@ -93,6 +94,8 @@ export default function ImportPage() {
   const [error, setError] = useState(null)
   const [over, setOver] = useState(false)
   const [cut, setCut] = useState(0)
+  const [saved, setSaved] = useState([]) // albums kept as drafts
+  const [saving, setSaving] = useState(null) // {done, total, failed, photos}
 
   useEffect(() => () => photos.forEach((p) => p.url && URL.revokeObjectURL(p.url)), [photos])
 
@@ -129,9 +132,11 @@ export default function ImportPage() {
       setUnsorted(res.unsorted_photo_ids || [])
       setPlaces({})
       setSel([])
+      setSaved([])
+      setSaving(null)
       setStage('albums')
     } catch (e) {
-      setError(e.status === 403 ? 'Smart Import needs Pro or the free trial.' : e.message)
+      setError(e.status === 403 ? 'Sorting photos needs Pro or the free trial.' : e.message)
       setStage('drop')
     }
   }
@@ -174,18 +179,47 @@ export default function ImportPage() {
     setChosen({ files: recs.map((r) => r.file), metaOf: (f) => metas.get(f) })
     setStage('story')
   }
+  /** Each album as its own draft: photos, days, places and map, no AI. */
+  const saveForLater = async (idxs) => {
+    setStage('saving')
+    setSel([])
+    let failed = 0, lost = 0
+    for (const [n, i] of idxs.entries()) {
+      setSaving({ done: n, total: idxs.length, failed, lost })
+      const recs = albums[i].photo_ids.map((id) => photos[id]).filter(Boolean)
+      const metas = new Map(recs.map((r) => [r.file, r.meta]))
+      const m = new StoryMaker({ author: auth.user, canUseAI: false })
+      await m.start(recs.map((r) => r.file), { metaOf: (f) => metas.get(f) })
+      m.withoutFailed = true // some of the photos are better than none; the count is reported
+      await m.make()
+      if (m.state.make.state === 'done') {
+        lost += m.uploadCounts().failed
+        setSaved((x) => [...x, i])
+      } else failed++
+      m.destroy()
+    }
+    setSaving({ done: idxs.length, total: idxs.length, failed, lost })
+    setStage('albums')
+  }
+  useEffect(() => {
+    if (stage !== 'saving') return
+    const warn = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [stage])
+  const left = albums.map((_, i) => i).filter((i) => !saved.includes(i))
   const selPhotos = sel.reduce((n, i) => n + albums[i].photo_count, 0)
   const selRange = sel.length ? dateRange(albums[sel[0]].start_ts, albums[sel[sel.length - 1]].end_ts, { short: true }) : ''
 
   if (!auth.user) return null
   if (stage === 'story' && chosen) {
-    return <NewStoryPage files={chosen.files} metaOf={chosen.metaOf} onBack={() => { setChosen(null); setStage('albums') }} backLabel="Back to the albums" />
+    return <NewStoryPage files={chosen.files} metaOf={chosen.metaOf} onBack={() => { setChosen(null); setStage('albums') }} backLabel="Back to the events" />
   }
   if (!canUseAI) {
     return (
       <div className={s.page}>
         <div className={s.wrap} style={{ paddingTop: 32 }}>
-          <EmptyState wash="fizz" icon="stack" before="Smart Import is part of" mark="Pro" after="." body="It reads the time and place of up to a few hundred photos on your device and sorts them into albums. It needs Pro or the free trial. You can still make a story from photos." action={<><Button to="/billing">See the plans</Button><Button variant="ghost" to="/create?from=photos">Make a story from photos</Button></>} />
+          <EmptyState wash="fizz" icon="stack" before="Sorting photos is part of" mark="Pro" after="." body="It reads the time and place of up to a few hundred photos on your device and sorts them into events. It needs Pro or the free trial. You can still make a story from photos." action={<><Button to="/billing">See the plans</Button><Button variant="ghost" to="/create?from=photos">Make a story from photos</Button></>} />
         </div>
       </div>
     )
@@ -200,16 +234,43 @@ export default function ImportPage() {
       </div>
     )
   }
+  if (stage === 'saving') {
+    return (
+      <div className={s.finding} role="status" data-ui="import-saving">
+        <p className={s.findT}>Saving event {Math.min(saving.done + 1, saving.total)} of {saving.total}</p>
+        <p className="a-mute">The photos are uploading. Keep this page open. Only you can see the drafts.</p>
+      </div>
+    )
+  }
   if (stage === 'albums') {
     return (
       <div className={s.page} data-ui="import-albums">
         <div className={s.wrap}>
           <header className={s.head}>
-            <Label strong>Find stories in a big batch</Label>
-            <Head as="h1" size="page" before={`${plural(albums.length, 'album')} in your`} mark="photos" after="." />
-            <p className={s.sub}>Tap an album to make it a story. Or select several and combine them into one.</p>
+            <Label strong>Sort a big pile of photos</Label>
+            <Head as="h1" size="page" before={`${plural(albums.length, 'event')} in your`} mark="photos" after="." />
+            <p className={s.sub}>Tap one to make it a story. Or select several and combine them, or save them for later.</p>
           </header>
-          {runs.map((run) => {
+          {saving ? (
+            <div className={s.hint} role="status" data-ui="import-saved">
+              <Icon name={saving.failed ? 'warning' : 'check'} size={22} />
+              <div>
+                <p className={s.hintT}>{plural(saving.total - saving.failed, 'event')} saved as {saving.total - saving.failed === 1 ? 'a draft' : 'drafts'}</p>
+                <p>{saving.failed ? `${saving.failed} did not save and ${saving.failed === 1 ? 'is' : 'are'} still below. ` : ''}{saving.lost ? `${plural(saving.lost, 'photo')} did not upload. ` : ''}Open one any time to edit or publish it.</p>
+              </div>
+              <div className={s.hintActions}><Button size="sm" to={`/profile/${auth.user.username}?tab=drafts`}>See my drafts</Button></div>
+            </div>
+          ) : left.length > 1 ? (
+            <div className={s.hint} data-ui="save-all">
+              <Icon name="stack" size={22} />
+              <div>
+                <p className={s.hintT}>No time now?</p>
+                <p>Save every event as a draft, with its photos, dates and map, and come back to them later. Only you can see drafts.</p>
+              </div>
+              <div className={s.hintActions}><Button size="sm" onClick={() => saveForLater(left)} data-ui="save-all-btn">Save all {left.length} for later</Button></div>
+            </div>
+          ) : null}
+          {runs.filter((run) => !run.some((i) => saved.includes(i))).map((run) => {
             const extra = strays(run, TRIP_GAP_H).length
             const n = run.reduce((k, i) => k + albums[i].photo_count, 0)
             return (
@@ -217,7 +278,7 @@ export default function ImportPage() {
                 <Icon name="route" size={22} />
                 <div>
                   <p className={s.hintT}>{run.length === albums.length ? 'These all look like one trip' : `${run.length} of these look like one trip`}</p>
-                  <p>{plural(n, 'photo')} in {plural(run.length, 'album')}{extra ? `, and ${extra} more set aside from the same days` : ''}. The albums are no more than {TRIP_GAP_H} hours apart and within {TRIP_KM} km of each other.</p>
+                  <p>{plural(n, 'photo')} in {plural(run.length, 'event')}{extra ? `, and ${extra} more set aside from the same days` : ''}. The events are no more than {TRIP_GAP_H} hours apart and within {TRIP_KM} km of each other.</p>
                 </div>
                 <div className={s.hintActions}>
                   <Button variant="ghost" size="sm" onClick={() => setSel(run)}>Select them</Button>
@@ -227,22 +288,23 @@ export default function ImportPage() {
             )
           })}
           <div className={s.grid}>
-            {albums.map((a, i) => (
+            {albums.map((a, i) => (saved.includes(i) ? null : (
               // "low" is a small album (under five photos): worth a word only where no trip above
               // already gathers it with its neighbours, and where it has neighbours at all
               <AlbumCard key={`${a.start_ts}-${i}`} album={a} idx={i} photos={photos} place={places[i]} selected={sel.includes(i)} unsure={a.confidence === 'low' && albums.length > 1 && !inTrip.has(i)} onToggle={toggle} onOpen={(k) => open([k])} />
-            ))}
+            )))}
           </div>
-          {unsorted.length ? <p className={s.aside}>{plural(unsorted.length, 'photo')} set aside: no date, or too few near the others to make an album. Combining albums brings back the ones from the same days.</p> : null}
+          {unsorted.length ? <p className={s.aside}>{plural(unsorted.length, 'photo')} set aside: no date, or too few near the others to make an event.{left.length > 1 ? ' Combining events brings back the ones from the same days.' : ''}</p> : null}
           {cut ? <p className={s.aside}>Only the first {MAX} photos were read. Run the rest as another batch.</p> : null}
           <Button variant="quiet" icon="swap" onClick={() => { setStage('drop'); setAlbums([]) }}>Start over with different photos</Button>
         </div>
         {sel.length ? (
           <div className={s.bar} data-ui="combine-bar">
             <div className={s.barIn}>
-              <p className={s.barT}><strong>{plural(sel.length, 'album')} selected</strong><span className="a-mono a-mute"> · {plural(selPhotos, 'photo')} · {selRange}</span></p>
+              <p className={s.barT}><strong>{plural(sel.length, 'event')} selected</strong><span className="a-mono a-mute"> · {plural(selPhotos, 'photo')} · {selRange}</span></p>
               <div className={s.barActions}>
                 <Button variant="quiet" onClick={() => setSel([])}>Clear</Button>
+                <Button variant="ghost" onClick={() => saveForLater(sel)} data-ui="save-later">Save for later</Button>
                 <Button onClick={() => open(sel)} data-ui="combine">{sel.length > 1 ? 'Combine into one story' : 'Make this story'}</Button>
               </div>
             </div>
@@ -255,9 +317,9 @@ export default function ImportPage() {
     <div className={s.page} data-ui="import-drop">
       <section className={s.band} data-wash="fizz">
         <div className={s.wrap}>
-          <Label strong>Find stories in a big batch</Label>
+          <Label strong>Sort a big pile of photos</Label>
           <Head as="h1" size="page" before="Drop in the camera roll. Out come the vacations, the birthdays, the" mark="weekends" after="." />
-          <p className={s.sub}>Choose up to {MAX} photos. The time and place of each are read on this device, and only those details are sent to be grouped into albums. No photo uploads until you pick one.</p>
+          <p className={s.sub}>Choose up to {MAX} photos. The time and place of each are read on this device, and only those details are sent to be grouped into events. Make a story from one now, or save them all as drafts to come back to. No photo uploads until you choose.</p>
         </div>
       </section>
       <div className={s.wrap}>
@@ -269,7 +331,7 @@ export default function ImportPage() {
           {error ? <p className={s.err} role="alert">{error}</p> : null}
         </div>
         <nav className={s.other}>
-          <Button variant="ghost" icon="photos" to="/create?from=photos">One story from photos</Button>
+          <Button variant="ghost" icon="photos" to="/create?from=photos">AI helper: one story</Button>
           <Button variant="ghost" icon="pen" to="/create">Write it yourself</Button>
         </nav>
       </div>

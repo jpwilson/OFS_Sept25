@@ -2,9 +2,6 @@
 // PLAN-DAYLIGHT 4.2 step 1, with the stop rule tuned on the Tetons kit (see groupStops).
 //
 //   buildDraft(files, {metaOf, onProgress}) -> Promise<Draft>
-//   draftToEvent(draft, {author, html, captions, settings}) -> an object shaped like
-//       GET /events/{id}, so the preview renders through StoryView, parseStory and
-//       buildJourney exactly like a published story
 //   draftHtml(draft, {lead, urlOf}) -> the photo story: one <h1> per day, a location
 //       marker before each stop's first photo, every photo in time order
 //   markerSpan({name, lat, lng, ts})   exifTime("2026:06:14 10:30:00")   readMeta(file)
@@ -66,7 +63,8 @@ export async function readMeta(file) {
   try {
     const head = await file.slice(0, HEAD_BYTES).arrayBuffer()
     const meta = tagsToMeta(ExifReader.load(head, { expanded: true }))
-    if (meta.ts || file.size <= HEAD_BYTES) return meta
+    // a JPEG's details are all in its first segment; a HEIC may have shown its time but not its place yet
+    if (file.size <= HEAD_BYTES || (meta.ts && (meta.lat != null || !isHeic(file)))) return meta
   } catch {
     // fall through to the whole file (HEIC keeps its EXIF further in)
   }
@@ -323,32 +321,3 @@ export function draftHtml(draft, { lead = '' } = {}) {
 }
 
 export { stopOfPhotoIn }
-
-/** A local object shaped like GET /events/{id}. html is token HTML (draftHtml or the finished write-up). */
-export function draftToEvent(draft, { author, html, captions = {}, settings = {}, urlOf } = {}) {
-  const src = urlOf || ((id) => draft.photos.find((p) => p.id === id)?.url || null)
-  const body = resolvePhotos(html ?? draftHtml(draft), src)
-  const coverId = settings.cover || draft.cover
-  return {
-    id: 0, slug: null, title: settings.title || draft.title, short_title: null, summary: null,
-    description: body, start_date: settings.start || draft.start, end_date: settings.end || draft.end,
-    location_name: settings.place ?? draft.place, latitude: draft.centroid?.lat ?? null, longitude: draft.centroid?.lng ?? null,
-    cover_image_url: src(coverId) || null, has_multiple_locations: draft.stops.length > 1,
-    author_id: author?.id ?? 0, author_username: author?.username || '', author_full_name: author?.full_name || author?.display_name || '',
-    privacy_level: settings.audience || 'followers', category: settings.category || null, category_2: null, custom_group_id: null,
-    view_count: 0, like_count: 0, comment_count: 0, is_published: false,
-    locations: [],
-    event_images: draft.photos
-      .filter((p) => src(p.id))
-      .map((p, i) => ({ id: i + 1, event_id: 0, image_url: src(p.id), caption: captions[p.id] || '', latitude: p.lat, longitude: p.lng, timestamp: p.ts, order_index: i, width: p.w, height: p.h, media_type: 'image' })),
-  }
-}
-
-// ---------------------------------------------------------------- the preview
-/** {event, parsed, journey} for StoryView and JourneyMap, from local photos. parseStory and buildJourney are passed in (browser-only modules). */
-export function previewStory(draft, { author, html, captions, settings, urlOf, parseStory, buildJourney }) {
-  const event = draftToEvent(draft, { author, html, captions, settings, urlOf })
-  // the photos are still blob: URLs on this device; parseStory's localMedia keeps them through sanitising
-  const parsed = parseStory(event.description, event.event_images, { localMedia: true })
-  return { event, parsed, journey: buildJourney(event, parsed) }
-}

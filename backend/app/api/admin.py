@@ -480,6 +480,7 @@ def update_demo_password(
 # ========================================
 
 AI_MODELS = [
+    {"id": "anthropic/claude-sonnet-5-6", "name": "Claude Sonnet 5.6", "provider": "anthropic", "vision": True},
     {"id": "anthropic/claude-haiku-4-5-20251001", "name": "Claude Haiku 4.5", "provider": "anthropic", "vision": True},
     {"id": "anthropic/claude-sonnet-4-5-20250514", "name": "Claude Sonnet 4.5", "provider": "anthropic", "vision": True},
     {"id": "openrouter/google/gemini-2.0-flash-001", "name": "Gemini 2.0 Flash", "provider": "openrouter", "vision": True},
@@ -500,7 +501,8 @@ async def get_ai_model(
 ):
     """Get current AI model setting."""
     setting = db.query(AppSetting).filter(AppSetting.key == "ai_model").first()
-    current_model = setting.value if setting else "anthropic/claude-haiku-4-5-20251001"
+    from .ai_creator import DEFAULT_AI_MODEL
+    current_model = setting.value if setting else DEFAULT_AI_MODEL
     has_openrouter = bool(app_settings.OPENROUTER_API_KEY)
 
     return {

@@ -86,8 +86,8 @@
   padding: 2px 8px;
   border: 2px solid var(--a-keyline-color);
   border-radius: var(--a-r-sticker);
-  background: var(--a-sun);
-  color: var(--a-on-wash);
+  background: var(--a-paper-deep);
+  color: var(--a-mute);
   transform: rotate(-2deg);
 }
 
