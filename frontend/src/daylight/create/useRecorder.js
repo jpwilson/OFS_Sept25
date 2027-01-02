@@ -1,5 +1,5 @@
 // The voice note recorder (owner: CREATE). PLAN-DAYLIGHT 4.2 step 4.
-//   const rec = useRecorder({onDone(recording), maxSeconds = 180})
+//   const rec = useRecorder({onDone(recording), maxSeconds = 300})
 //   rec.state   'idle' | 'asking' | 'recording' | 'denied' | 'nodevice' | 'unsupported' | 'error'
 //   rec.seconds, rec.levels (the last 40 input levels, 0..1, for the live waveform)
 //   rec.start()  rec.stop()  rec.cancel()  rec.reset()
@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 
 const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg']
 const BARS = 40
+const MAX_BYTES = 4 * 1024 * 1024 // the server takes about 4.5 MB a request; some phones ignore the bitrate asked for
 
 export function pickMime() {
   if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return ''
@@ -23,7 +24,7 @@ export function fileNameFor(mime) {
   return 'voice-note.webm'
 }
 
-export function useRecorder({ onDone, maxSeconds = 180 } = {}) {
+export function useRecorder({ onDone, maxSeconds = 300 } = {}) {
   const [state, setState] = useState('idle')
   const [seconds, setSeconds] = useState(0)
   const [levels, setLevels] = useState(() => new Array(BARS).fill(0))
@@ -37,6 +38,7 @@ export function useRecorder({ onDone, maxSeconds = 180 } = {}) {
     clearInterval(x.timer)
     x.stream?.getTracks().forEach((t) => t.stop())
     x.ctx?.close?.().catch(() => {})
+    x.lock?.release().catch(() => {})
     r.current = {}
   }
   useEffect(() => cleanup, [])
@@ -65,7 +67,15 @@ export function useRecorder({ onDone, maxSeconds = 180 } = {}) {
     const chunks = []
     const x = { stream, mr, chunks, started: Date.now(), cancelled: false }
     r.current = x
-    mr.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data) }
+    let size = 0
+    mr.ondataavailable = (e) => {
+      if (!e.data?.size) return
+      chunks.push(e.data)
+      size += e.data.size
+      if (size > MAX_BYTES && mr.state === 'recording') mr.stop()
+    }
+    // a phone that dims its screen stops recording
+    navigator.wakeLock?.request('screen').then((l) => { if (r.current === x) x.lock = l; else l.release() }).catch(() => {})
     mr.onstop = () => {
       const secs = Math.max(1, Math.round((Date.now() - x.started) / 1000))
       const type = mr.mimeType || mime || 'audio/webm'

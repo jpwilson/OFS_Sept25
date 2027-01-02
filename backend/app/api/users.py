@@ -1041,19 +1041,24 @@ def get_user_events(
     query = filter_events_by_privacy(query, current_user, db)
     events = query.order_by(Event.start_date.desc()).offset(skip).limit(limit).all()
 
-    # Build response
+    # Build response. All by one author, so a viewer who sees one public story's
+    # exact places sees them all; strangers get rounded ones.
+    from ..utils.privacy import rough, rough_places_in_html, sees_exact_places
+    public = next((e for e in events if (e.privacy_level or "public") == "public"), None)
+    knows_author = public is None or sees_exact_places(public, current_user, db)
     response = []
     for event in events:
+        exact = knows_author or (event.privacy_level or "public") != "public"
         event_dict = {
             "id": event.id,
             "title": event.title,
             "summary": event.summary,
-            "description": event.description,
+            "description": event.description if exact else rough_places_in_html(event.description),
             "start_date": event.start_date,
             "end_date": event.end_date,
             "location_name": event.location_name,
-            "latitude": event.latitude,
-            "longitude": event.longitude,
+            "latitude": event.latitude if exact else rough(event.latitude),
+            "longitude": event.longitude if exact else rough(event.longitude),
             "cover_image_url": event.cover_image_url,
             "has_multiple_locations": event.has_multiple_locations,
             "author_id": event.author_id,

@@ -58,8 +58,8 @@ def get_event_locations(
 ):
     """Get all locations for an event, ordered by order_index and timestamp.
     Only returned to viewers who are allowed to see the event."""
-    from ..utils.privacy import get_viewable_event_or_404
-    get_viewable_event_or_404(event_id, current_user, db, share_token)
+    from ..utils.privacy import get_viewable_event_or_404, rough, sees_exact_places
+    event = get_viewable_event_or_404(event_id, current_user, db, share_token)
 
     locations = db.query(EventLocation).filter(
         EventLocation.event_id == event_id
@@ -68,7 +68,12 @@ def get_event_locations(
         EventLocation.timestamp
     ).all()
 
-    return locations
+    if sees_exact_places(event, current_user, db):
+        return locations
+    rows = [EventLocationSchema.model_validate(loc) for loc in locations]
+    for row in rows:
+        row.latitude, row.longitude = rough(row.latitude), rough(row.longitude)
+    return rows
 
 
 @router.put("/events/{event_id}/locations/{location_id}", response_model=EventLocationSchema)

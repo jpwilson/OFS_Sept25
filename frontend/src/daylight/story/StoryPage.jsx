@@ -28,6 +28,7 @@ import { useParsedStory } from './useParsedStory.js'
 import { scrollToEl, useReading } from './useReading.js'
 import StoryView from './StoryView.jsx'
 import Contents from './Contents.jsx'
+import { DraftBar, PublishSheet } from './DraftBar.jsx'
 import PrivacyBlock from './PrivacyBlock.jsx'
 import { PhoneBottom, PhoneTop, ShareTop } from './StoryBars.jsx'
 import { firstName, longDay, placeHead } from './words.js'
@@ -56,6 +57,7 @@ export default function StoryPage({ isShareMode = false }) {
   }, [event, loc.hash, loc.key])
   const mode = isShareMode ? 'share' : 'read'
   const isAuthor = !isShareMode && !!user && !!event && user.username === event.author_username
+  const isDraft = isAuthor && event.is_published === false
   const editingBlocked = isAuthor && !canAccessContent && (isExpired || isTrialExpired)
   let toast = {}
   try {
@@ -92,11 +94,11 @@ export default function StoryPage({ isShareMode = false }) {
     return () => io.disconnect()
   }, [event?.id, desktop])
 
-  const [sheet, setSheet] = useState(null) // 'contents' | 'map' | 'signin' | 'share' | 'blocked'
+  const [sheet, setSheet] = useState(null) // 'contents' | 'map' | 'signin' | 'share' | 'blocked' | 'publish'
   const [playing, setPlaying] = useState(false)
   const [mapStop, setMapStop] = useState(null)
   const [hideMedia, setHideMedia] = useState(false)
-  const [ask, setAsk] = useState(null) // {kind: 'publish'|'unpublish'|'trash'}
+  const [ask, setAsk] = useState(null) // {kind: 'unpublish'|'trash'}
   const [busy, setBusy] = useState(false)
   const [askErr, setAskErr] = useState(null)
 
@@ -139,7 +141,7 @@ export default function StoryPage({ isShareMode = false }) {
       { label: 'Edit the story', icon: 'edit', onClick: gate(() => navigate(`/event/${event.id}/edit`)) },
       event.is_published
         ? { label: 'Move to drafts', icon: 'eye-off', note: 'Hide it from your audience', onClick: gate(() => setAsk({ kind: 'unpublish' })) }
-        : { label: 'Publish', icon: 'check', note: 'Show it to your audience', onClick: gate(() => setAsk({ kind: 'publish' })) },
+        : { label: 'Publish', icon: 'check', note: 'Choose who can open it', onClick: gate(() => setSheet('publish')) },
       { divider: true },
       { label: 'Move to trash', icon: 'trash', danger: true, onClick: gate(() => setAsk({ kind: 'trash' })) },
     ]
@@ -222,7 +224,7 @@ export default function StoryPage({ isShareMode = false }) {
   const step = isShareMode && user ? memberStep(story.shareContext, event, user) : null
 
   return (
-    <div className={cx(s.page, isShareMode && s.shareRoot, ownBars && s.ownBars)} data-ui="story-page">
+    <div className={cx(s.page, isShareMode && s.shareRoot, ownBars && s.ownBars, isDraft && s.withDraft)} data-ui="story-page">
       {isShareMode ? <ShareTop user={user} storyTo={step && step.kind !== 'follow' ? step.to : null} /> : null}
       {ownBars ? <PhoneTop title={event.title} past={past} onBack={back} /> : null}
       {isShareMode && story.shareContext && step?.kind !== 'author' ? <ShareNote ctx={story.shareContext} event={event} user={user} /> : null}
@@ -293,6 +295,10 @@ export default function StoryPage({ isShareMode = false }) {
           onWhere={() => (journey ? openMap() : setSheet('contents'))}
           onMap={() => openMap()}
         />
+      ) : null}
+
+      {isDraft ? (
+        <DraftBar made={loc.state?.made} aboveBar={!desktop} onPublish={() => setSheet(editingBlocked ? 'blocked' : 'publish')} />
       ) : null}
 
       {/* ---- overlays */}
@@ -372,12 +378,12 @@ export default function StoryPage({ isShareMode = false }) {
       <Dialog
         open={!!ask}
         onClose={() => { setAsk(null); setAskErr(null) }}
-        title={ask?.kind === 'trash' ? 'Move this story to the trash?' : ask?.kind === 'publish' ? 'Publish this story?' : 'Move this story to drafts?'}
+        title={ask?.kind === 'trash' ? 'Move this story to the trash?' : 'Move this story to drafts?'}
         actions={
           <>
             <Button variant="ghost" onClick={() => { setAsk(null); setAskErr(null) }}>Cancel</Button>
             <Button variant={ask?.kind === 'trash' ? 'danger' : 'solid'} busy={busy} onClick={doAsk}>
-              {ask?.kind === 'trash' ? 'Move to trash' : ask?.kind === 'publish' ? 'Publish' : 'Move to drafts'}
+              {ask?.kind === 'trash' ? 'Move to trash' : 'Move to drafts'}
             </Button>
           </>
         }
@@ -385,13 +391,26 @@ export default function StoryPage({ isShareMode = false }) {
         <p className={s.dialogText}>
           {ask?.kind === 'trash'
             ? 'You can restore it from the trash on your profile, or delete it for good from there.'
-            : ask?.kind === 'publish'
-              ? 'It becomes visible to the audience you chose for it.'
-              : 'Only you will see it. Its comments and likes are kept.'}
+            : 'Only you will see it. Its comments and likes are kept.'}
         </p>
         {askErr ? <p className={s.dialogErr} role="alert">{askErr}</p> : null}
       </Dialog>
 
+      {isAuthor ? (
+        <PublishSheet
+          key={event.id}
+          open={sheet === 'publish'}
+          onClose={() => setSheet(null)}
+          event={event}
+          isNew={!extras.comments.length && !extras.likes?.like_count}
+          onDone={() => {
+            window.dispatchEvent(new Event('ofs:stories-changed'))
+            setSheet(null)
+            toast.showToast?.('Published.', 'success')
+            story.reload()
+          }}
+        />
+      ) : null}
       {isAuthor ? <ShareSheet open={sheet === 'share'} onClose={() => setSheet(null)} event={event} /> : null}
     </div>
   )

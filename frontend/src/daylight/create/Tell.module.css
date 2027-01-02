@@ -1,0 +1,250 @@
+.page {
+  background: var(--a-paper);
+  min-height: calc(100svh - var(--a-bar-h));
+}
+.in {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px var(--a-gutter) 48px;
+  display: grid;
+  gap: 24px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.facts {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--a-mute);
+  min-width: 0;
+}
+.stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.sub {
+  margin: 0;
+  max-width: 32em;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.soft {
+  margin: 0;
+  color: var(--a-mute);
+  font-size: 15px;
+}
+.mic {
+  appearance: none;
+  border: 0;
+  background: none;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--a-ink);
+  cursor: pointer;
+}
+.micDisc {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  border: var(--a-keyline);
+  background: var(--a-fizz);
+  color: var(--a-on-wash);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--a-shadow);
+  transition: transform var(--a-dur) var(--a-ease), box-shadow var(--a-dur) var(--a-ease);
+}
+.mic:hover:not(:disabled) .micDisc {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--a-shadow-lg);
+}
+.mic:active:not(:disabled) .micDisc {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.mic:focus-visible {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 4px;
+  border-radius: var(--a-r-card);
+}
+.mic:disabled {
+  cursor: default;
+}
+.trouble {
+  margin: 0;
+  max-width: 30em;
+  color: var(--a-danger);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.big {
+  width: min(100%, 340px);
+}
+.box {
+  width: 100%;
+  min-height: 190px;
+  padding: 14px 16px;
+  border: var(--a-keyline);
+  border-radius: var(--a-r-card);
+  background: var(--a-white);
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: left;
+  resize: vertical;
+}
+.box:focus {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}
+
+/* ---- recording: alone on the page */
+.stage[data-ui='recording'] {
+  min-height: calc(100svh - var(--a-bar-h) - 120px);
+  gap: 28px;
+}
+.listening {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--a-danger);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% { opacity: 0.35; }
+}
+.wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: min(100%, 420px);
+  height: 96px;
+}
+.wave span {
+  flex: 1;
+  max-width: 7px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--a-ink);
+  transition: transform 90ms linear;
+}
+.clock {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- making */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  font-size: 18px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--a-mute);
+}
+.steps li[data-status='now'] {
+  color: var(--a-ink);
+  font-weight: 800;
+}
+.tick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--a-line-strong);
+  display: grid;
+  place-items: center;
+}
+.steps li[data-status='done'] .tick {
+  background: var(--a-ink);
+  border-color: var(--a-ink);
+  color: var(--a-on-ink);
+}
+.count {
+  font-size: 14px;
+  font-weight: 500;
+}
+.stuckT {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.wall li {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--a-paper-deep);
+}
+.wall img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.more {
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+@media (min-width: 900px) {
+  .in {
+    padding-top: 28px;
+    gap: 32px;
+  }
+  .wall {
+    grid-template-columns: repeat(9, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none; }
+  .wave span { transition: none; }
+}

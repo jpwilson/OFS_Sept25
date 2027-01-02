@@ -16,6 +16,19 @@ This document provides everything you need to know to continue development witho
 
 ---
 
+## 🎙️ Making a story (January 2027)
+
+New story has three choices (`frontend/src/daylight/shell/NewMenu.jsx`): AI helper, Write it yourself, Sort a big pile of photos.
+
+- **AI helper** (`daylight/create/`): pick photos, then talk (Done is the only button while it listens), type, or neither. `maker.js` uploads, names the places, asks for the write-up, saves a **draft** and opens it on its real page. Publishing happens there (`story/DraftBar.jsx`): pick who can open it, then Publish.
+- **Write-up** (`backend/app/api/ai_creator.py`): Claude Sonnet 5.6 unless the `ai_model` setting says otherwise. It returns blocks with photo numbers; the server builds the HTML. Dates, places and people count only if the author said them. If it fails, the draft is still saved with the photos and the author's words.
+- **Listening**: OpenAI `gpt-transcribe`, falling back to `whisper-1` (which OpenAI shuts down on 26 February 2027). Voice notes have their own daily limit.
+- **Photo details**: resizing before upload drops EXIF, so the browser sends each photo's time and place as `media` with `POST /events`.
+- **Places on a map**: exact for everyone a story is shared with. On a public story, people who do not follow the author get them rounded to about 1 km (`sees_exact_places` in `utils/privacy.py`). Any new endpoint that returns coordinates must do the same.
+- **Emails**: `POST /events/{id}/publish?notify=true` emails the audience; without it nobody is emailed.
+
+---
+
 ## 📋 What This App Is
 
 **Our Family Socials** is a private social network for families to share:

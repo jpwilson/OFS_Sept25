@@ -1,21 +1,20 @@
 // From draft to POST /events (owner: CREATE). PLAN-DAYLIGHT 4.2 steps 2, 3 and 5.
 //
-//   writeRequest(draft, {uploaded, author, people, words, answers}) -> {photos, user_text, interview_answers}
-//       the body for POST /admin/ai/generate-story (and, without answers, generate-questions)
+//   writeRequest(draft, {uploaded, author, words}) -> the body for POST /admin/ai/generate-story
 //   finalizeStoryHtml(aiHtml, draft, idOfUrl) -> token HTML: the model's words and photo
 //       placement kept; unknown or repeated photos dropped; every missing photo put back in
 //       its own day; a location marker before the first photo of each stop
-//   composeEvent(draft, written, edits) -> {eventData, captions, tags}
+//   composeEvent(draft, written, edits) -> {eventData}
 //       written: {html, captions:{photoId: text}} from finalizeStoryHtml, or null (the photo story stands)
-//       edits:   {uploaded:{photoId:url}, title, audience, groupId, category, start, end, place, placeLatLng,
-//                 cover, people:[{kind, id}], lead}
+//       edits:   {uploaded:{photoId:url}, title, audience, category, start, end, place, at:{lat,lng}, stops, cover, lead}
 //   normalizeMediaUrl(url)  the server's own rule for matching event_images rows (events.py:58-60)
 import { draftHtml, markerFor, photoToken, resolvePhotos, esc, stopOfPhotoIn, renameMarkers } from './draft.js'
 import { tripDay } from '../lib/geo.js'
 import { dateRange, timeLabel, dayLabel } from '../lib/format.js'
 
 const MAX_MODEL_PHOTOS = 40 // PLAN-DAYLIGHT 4.2: the rest are placed by time
-const MAX_USER_TEXT = 5000 // validate_user_text (ai_creator.py:105-109)
+const MAX_USER_TEXT = 5000 // validate_user_text (ai_creator.py)
+const MAX_WORDS = 10000 // author_words (ai_creator.py MAX_REQUEST_TEXT)
 
 export const normalizeMediaUrl = (u) => String(u || '').replace('/medium/', '/full/').replace('/thumbnails/', '/full/')
 
@@ -32,8 +31,8 @@ export function modelPhotos(draft, uploadedIds) {
 
 const firstName = (u) => String(u?.full_name || u?.display_name || u?.username || '').split(' ')[0]
 
-/** The outline, the names and the author's own words, carried in user_text (the channel SmartImport.jsx:254-259 uses). */
-export function writeRequest(draft, { uploaded, author, people = [], words = [], answers = [] }) {
+/** The request for a write-up: the photos, an outline from their times and places, and the author's own words apart. */
+export function writeRequest(draft, { uploaded, author, words = '' }) {
   const ids = new Set(Object.keys(uploaded))
   const photos = modelPhotos(draft, ids)
   const stopOf = (p) => stopOfPhotoIn(draft.stops, draft.photos, p)
@@ -48,7 +47,7 @@ export function writeRequest(draft, { uploaded, author, people = [], words = [],
   const lines = []
   if (me) lines.push(`Write this as ${me}, in the first person ("I" and "we"). Use people's names as given. Plain, warm and specific: say what happened and where.`)
   if (draft.days.length > 1) {
-    lines.push(`It covers ${draft.days[draft.days.length - 1].n} days, ${dateRange(draft.start, draft.end)}. Use exactly one <h1> per day, in this order, and put each day's photos under its own heading:`)
+    lines.push(`It covers ${draft.days[draft.days.length - 1].n} days, ${dateRange(draft.start, draft.end)}. Use exactly one chapter per day, in this order, and put each day's photos in its own chapter:`)
     for (const d of draft.days) {
       const stops = d.stopIds.map((id) => draft.stops.find((s) => s.id === id)).filter(Boolean)
       const where = stops.map((s) => `${s.name || 'a stop'} (${timeLabel(s.ts)})`).join(', ')
@@ -57,16 +56,9 @@ export function writeRequest(draft, { uploaded, author, people = [], words = [],
   } else if (draft.start) {
     lines.push(`It happened on ${dayLabel(draft.start)}.`)
   }
-  const names = people.map((p) => p.name).filter(Boolean)
-  if (names.length) lines.push(`Who was there: ${names.join(', ')}.`)
-  for (const w of words) {
-    if (!w.text?.trim()) continue
-    lines.push(w.kind === 'voice' ? `What ${me || 'the author'} said about it in a voice note: "${w.text.trim()}"` : `What ${me || 'the author'} wrote about it: "${w.text.trim()}"`)
-  }
   let user_text = lines.join('\n')
   if (user_text.length > MAX_USER_TEXT) user_text = user_text.slice(0, MAX_USER_TEXT - 1) + '…'
-  const interview_answers = answers.filter((a) => a.answer?.trim()).map((a) => ({ question: a.question, answer: a.answer.trim() }))
-  return { photos: payload, user_text, interview_answers: interview_answers.length ? interview_answers : null }
+  return { photos: payload, user_text, author_words: words.slice(0, MAX_WORDS) }
 }
 
 /**
@@ -146,9 +138,30 @@ export function finalizeStoryHtml(aiHtml, draft, idOfUrl, aiCaptions = []) {
   return { html: root.innerHTML, captions }
 }
 
+/**
+ * Places the author named, when the photos carry none: the server marks each with
+ * <p data-ofs-place="search text">name</p>. Each one found becomes a map stop (a marker);
+ * one that is not found is left out. find(query) -> {lat, lng} | null
+ */
+export async function placesInText(html, find) {
+  const doc = new DOMParser().parseFromString(`<div id="r">${html}</div>`, 'text/html')
+  const root = doc.getElementById('r')
+  const stops = []
+  for (const p of root.querySelectorAll('[data-ofs-place]')) {
+    const at = await find(p.getAttribute('data-ofs-place'))
+    if (!at) { p.remove(); continue }
+    const stop = { name: p.textContent.trim(), ...at, ts: null }
+    const tmp = doc.createElement('div')
+    tmp.innerHTML = markerFor(stop)
+    p.replaceWith(tmp.firstChild)
+    stops.push(stop)
+  }
+  return { html: root.innerHTML, stops }
+}
+
 /** The author's own words as the story's opening, used when there is no write-up. */
 export function leadHtml(words) {
-  const parts = words.map((w) => w.text?.trim()).filter(Boolean)
+  const parts = words.map((w) => w?.trim()).filter(Boolean)
   return parts.map((t) => t.split(/\n{2,}/).map((para) => `<p>${esc(para).replace(/\n/g, '<br>')}</p>`).join('')).join('')
 }
 
@@ -157,7 +170,7 @@ export function composeEvent(draft, written, edits = {}) {
   const tokenHtml = written?.html != null ? renameMarkers(written.html, draft.stops) : draftHtml(draft, { lead: edits.lead || '' })
   const html = resolvePhotos(tokenHtml, (id) => uploaded[id] || null)
   const coverId = uploaded[edits.cover] ? edits.cover : uploaded[draft.cover] ? draft.cover : Object.keys(uploaded)[0]
-  const ll = edits.placeLatLng || draft.centroid
+  const ll = draft.centroid || edits.at
   const eventData = {
     title: (edits.title || draft.title || 'A new story').trim(),
     summary: edits.summary ?? null,
@@ -168,14 +181,14 @@ export function composeEvent(draft, written, edits = {}) {
     latitude: ll?.lat ?? null,
     longitude: ll?.lng ?? null,
     cover_image_url: uploaded[coverId] || null,
-    has_multiple_locations: draft.stops.length > 1,
+    has_multiple_locations: Math.max(draft.stops.length, edits.stops || 0) > 1,
     privacy_level: edits.audience || 'followers',
     category: edits.category || null,
     custom_group_id: edits.audience === 'custom_group' ? edits.groupId ?? null : null,
   }
-  const captions = Object.entries(written?.captions || {})
-    .filter(([id, c]) => uploaded[id] && c)
-    .map(([id, caption]) => ({ image_url: uploaded[id], caption }))
-  const tags = (edits.people || []).map((p) => (p.kind === 'profile' ? { profile_id: p.id } : { user_id: p.id }))
-  return { eventData, captions, tags }
+  // what each photo knew: uploading resizes it, which drops its time and place
+  eventData.media = draft.photos.filter((p) => uploaded[p.id]).map((p) => ({
+    image_url: uploaded[p.id], latitude: p.lat, longitude: p.lng, timestamp: p.ts, caption: written?.captions?.[p.id] || null,
+  }))
+  return { eventData }
 }

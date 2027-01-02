@@ -88,7 +88,7 @@ const shotFor = (ts) => {
 }
 
 function tetonsStory(photos, userText) {
-  const voice = /voice note/.test(userText || '')
+  const voice = !!userText
   const byDay = new Map()
   for (const p of photos) {
     const d = p.timestamp ? Number(p.timestamp.slice(8, 10)) - 14 : 6
@@ -355,7 +355,7 @@ export async function answer(req, state, { ok, err }) {
     if (cs.story === 'fail') return err(500, 'Story generation failed: upstream request timeout')
     const photos = body?.photos || []
     const kit = photos.length && photos.every((x) => shotFor(x.timestamp)) && photos.some((x) => (x.timestamp || '').startsWith('2026-06-1'))
-    return ok(kit ? tetonsStory(photos, body?.user_text) : plainStory(photos, body?.user_text))
+    return ok(kit ? tetonsStory(photos, body?.author_words) : plainStory(photos, body?.author_words))
   }
   if (m === 'POST' && p === '/admin/ai/cluster-photos') {
     await wait(500)

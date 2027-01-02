@@ -165,35 +165,27 @@ const SCENES = [
     await h.idle(1200)
   } },
   { name: 'create-picker', path: '/create?from=photos' },
-  { name: 'create-draft', path: '/create?from=photos', create: true },
-  ...['title', 'audience', 'people', 'dates', 'place', 'category', 'cover'].map((k) => ({
-    name: `create-${k}`, path: '/create?from=photos', create: true, prep: async (page, h) => {
-      await h.tap(h.desktop ? `[data-ui="setting-${k}"]` : k === 'title' ? '[data-ui="settings-chips"] button:first-child' : `[data-ui="chip-${k}"]`)
-      await page.waitForSelector('[aria-modal="true"]')
-      await page.waitForTimeout(700)
-    },
-  })),
-  { name: 'create-words', path: '/create?from=photos', create: true, prep: async (page, h) => {
-    await h.tap('[data-ui="words-pill"], [data-ui="words-input"]')
-    await page.waitForTimeout(700)
-  } },
-  { name: 'create-questions', path: '/create?from=photos', create: true, prep: async (page, h) => {
-    await h.tap('[data-ui="questions-toggle"]')
-    await page.waitForTimeout(800)
+  { name: 'create-tell', path: '/create?from=photos', create: true },
+  { name: 'create-typing', path: '/create?from=photos', create: true, prep: async (page, h) => {
+    await h.tap('[data-ui="type-instead"]')
+    await page.waitForSelector('[data-ui="words-input"]')
   } },
   { name: 'create-recording', path: '/create?from=photos', create: true, noSweep: true, prep: async (page, h) => {
     await h.tap('[data-ui="mic"]')
     await page.waitForSelector('[data-ui="recording"]')
     await page.waitForTimeout(1500)
   } },
-  { name: 'create-written', path: '/create?from=photos', create: true, prep: async (page, h) => {
-    await h.tap('[data-ui="mic"]')
-    await page.waitForSelector('[data-ui="recording"]')
-    await page.waitForTimeout(1500)
-    await h.tap('[data-ui="mic-stop"]')
-    await page.waitForSelector('[data-ui="word-voice"][data-state="ready"]', { timeout: 30000 })
-    await page.waitForFunction(() => /Written|did not arrive|used up/.test(document.querySelector('[data-ui="job-write"]')?.textContent || ''), null, { timeout: 90000 })
+  { name: 'create-made', path: '/create?from=photos', create: true, prep: async (page, h) => {
+    await h.tap('[data-ui="just-photos"]')
+    await page.waitForSelector('[data-ui="draft-bar"]', { timeout: 90000 })
     await h.idle(900)
+  } },
+  { name: 'create-publish', path: '/create?from=photos', create: true, prep: async (page, h) => {
+    await h.tap('[data-ui="just-photos"]')
+    await page.waitForSelector('[data-ui="draft-bar"]', { timeout: 90000 })
+    await h.tap('[data-ui="draft-publish"]')
+    await page.waitForSelector('[aria-modal="true"]')
+    await page.waitForTimeout(700)
   } },
   { name: 'create-classic', path: '/create' },
   { name: 'import', path: '/import' },
@@ -496,7 +488,7 @@ async function openScene(page, vp, scene) {
     await page.goto(`${args.base}/create?from=photos`, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-ui="photo-input"]', { state: 'attached', timeout: 20000 })
     await page.setInputFiles('[data-ui="photo-input"]', KIT_FILES)
-    await page.waitForSelector('[data-ui="create-summary"]', { timeout: 30000 })
+    await page.waitForSelector('[data-ui="create-tell"]', { timeout: 30000 })
     await page.waitForTimeout(1200)
   } else if (page.url().startsWith(args.base) && !/^\/__fx\//.test(new URL(page.url()).pathname) && new URL(page.url()).pathname !== new URL(scene.path, args.base).pathname) {
     // another page: move inside the running app, as the router answers popstate like a Back (a
