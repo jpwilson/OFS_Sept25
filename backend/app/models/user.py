@@ -123,8 +123,30 @@ class User(Base):
         return delta.days < 5
 
     def has_active_subscription(self):
-        """Check if user has active paid subscription"""
-        return self.subscription_status == 'active' and self.subscription_tier in ['premium', 'family']
+        """True while a paid plan gives access.
+
+        - canceled: until the paid-until date, not from the moment of canceling
+        - active and renewing through Stripe: yes (Stripe events end it, so a late
+          renewal never locks a paying member out)
+        - active without a Stripe subscription: until the end date, or for good
+          when there is none (Lifetime)
+
+        privacy.paid_plan_filter() is the same rule as an SQL condition.
+        """
+        if self.subscription_tier not in ('premium', 'family'):
+            return False
+        ends_at = self.subscription_ends_at
+        if self.subscription_status == 'canceled':
+            return ends_at is not None and ends_at > datetime.utcnow()
+        if self.subscription_status != 'active':
+            return False
+        if self.stripe_subscription_id or ends_at is None:
+            return True
+        return ends_at > datetime.utcnow()
+
+    def subscription_renews(self):
+        """True when Stripe will bill this member again on subscription_ends_at."""
+        return self.subscription_status == 'active' and bool(self.stripe_subscription_id)
 
     def can_access_content(self):
         """Check if user can access protected content (event details, etc.)"""

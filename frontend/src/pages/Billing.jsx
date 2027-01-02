@@ -21,6 +21,7 @@ export default function Billing() {
     isWithinFirst5Days,
     isPaidSubscriber,
     isSubscriptionCanceled,
+    isFixedTermPlan,
     subscriptionEndsAt,
     subscriptionStartedAt,
     isTrialExpired,
@@ -387,21 +388,34 @@ export default function Billing() {
                     )}
                   </p>
                   <p className={styles.statusSubtext}>
-                    You can resubscribe anytime to regain full access.
+                    {subscriptionEndsAt && subscriptionEndsAt >= new Date()
+                      ? 'You keep full access until then. You can resubscribe anytime.'
+                      : 'You can resubscribe anytime to regain full access.'}
                   </p>
                 </>
+              ) : isFixedTermPlan ? (
+                <p className={styles.statusText}>
+                  You have the <strong>Pro</strong> plan until{' '}
+                  <strong>
+                    {subscriptionEndsAt.toLocaleDateString('en-US', {
+                        month: 'long', day: 'numeric', year: 'numeric'
+                      })}
+                  </strong>
+                </p>
               ) : (
                 <p className={styles.statusText}>
                   You're on the <strong>Pro</strong> plan. Thank you for your support.
                 </p>
               )}
-              <button
-                className={styles.secondaryButton}
-                onClick={handleManageSubscription}
-                disabled={loading}
-              >
-                {isSubscriptionCanceled ? 'Resubscribe' : 'Manage billing'}
-              </button>
+              {!isFixedTermPlan && (
+                <button
+                  className={styles.secondaryButton}
+                  onClick={handleManageSubscription}
+                  disabled={loading}
+                >
+                  {isSubscriptionCanceled ? 'Resubscribe' : 'Manage billing'}
+                </button>
+              )}
             </div>
           ) : isTrialActive ? (
             <div className={styles.statusContent}>
@@ -485,7 +499,7 @@ export default function Billing() {
                 {subscriptionEndsAt && !isSubscriptionCanceled && (
                   <div className={styles.planDetailRow}>
                     <span className={styles.planDetailLabel}>
-                      {isExpired ? 'Ended on' : noPaymentsYet ? 'First billing date' : 'Next billing date'}
+                      {isExpired ? 'Ended on' : isFixedTermPlan ? 'Plan ends on' : noPaymentsYet ? 'First billing date' : 'Next billing date'}
                     </span>
                     <span className={styles.planDetailValue}>
                       {subscriptionEndsAt.toLocaleDateString('en-US', {
@@ -496,7 +510,7 @@ export default function Billing() {
                     </span>
                   </div>
                 )}
-                {!isExpired && noPaymentsYet && subscriptionEndsAt && (
+                {!isExpired && !isFixedTermPlan && noPaymentsYet && subscriptionEndsAt && (
                   <div className={styles.trialNotice}>
                     You're in your free trial period. Billing starts on the date above.
                   </div>

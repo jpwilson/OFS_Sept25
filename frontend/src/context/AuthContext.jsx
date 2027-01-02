@@ -382,6 +382,9 @@ export function AuthProvider({ children }) {
   const isPaidSubscriber = ['active', 'canceled'].includes(subscriptionStatus) && ['premium', 'family'].includes(subscriptionTier)
   // Subscription is set to cancel at end of period (but not yet expired)
   const isSubscriptionCanceled = subscriptionStatus === 'canceled' && ['premium', 'family'].includes(subscriptionTier)
+  // A plan with an end date and no renewal: nothing will be billed on that date
+  const isFixedTermPlan = isPaidSubscriber && !isSubscriptionCanceled &&
+    subscriptionEndsAt !== null && user?.subscription_renews === false
   // Expired: trial ran out OR subscription ended
   const isTrialExpired = subscriptionStatus === 'trial' && hasTrialDates && trialDaysRemaining <= 0
   const isExpired = subscriptionStatus === 'expired'
@@ -429,6 +432,7 @@ export function AuthProvider({ children }) {
     isTrialActive,
     isPaidSubscriber,
     isSubscriptionCanceled,
+    isFixedTermPlan,
     isTrialExpired,
     isExpired,
     isSuperuser,

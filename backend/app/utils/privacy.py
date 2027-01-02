@@ -153,6 +153,21 @@ def audience_filter(viewer: Optional[User], db: Session):
     )
 
 
+def paid_plan_filter():
+    """User.has_active_subscription() as an SQL condition."""
+    from datetime import datetime
+
+    not_over = User.subscription_ends_at > datetime.utcnow()
+    return User.subscription_tier.in_(['premium', 'family']) & or_(
+        (User.subscription_status == 'canceled') & not_over,
+        (User.subscription_status == 'active') & or_(
+            User.stripe_subscription_id.isnot(None),
+            User.subscription_ends_at.is_(None),
+            not_over,
+        ),
+    )
+
+
 def active_author_filter(query, viewer: Optional[User]):
     """Hide events whose author's subscription has lapsed, except the viewer's
     own (and, for a demo account, showcase stories, as in can_view_event)."""
@@ -164,9 +179,8 @@ def active_author_filter(query, viewer: Optional[User]):
             Event.author_id == viewer.id if viewer else False,
             # Demo accounts always see showcase stories
             Event.is_demo_showcase == True if is_demo_viewer(viewer) else False,
-            # Author has premium/family tier with active or canceled status
-            (User.subscription_tier.in_(['premium', 'family'])) &
-            (User.subscription_status.in_(['active', 'canceled'])),
+            # Author's paid plan still gives access
+            paid_plan_filter(),
             # Author is on trial and trial hasn't expired
             (User.subscription_status == 'trial') &
             (
@@ -233,11 +247,8 @@ def is_user_subscription_active(user: User) -> bool:
     if not user:
         return False
 
-    # Paid subscribers are always active
-    if user.subscription_tier in ['premium', 'family']:
-        if user.subscription_status in ['active', 'canceled']:
-            # 'canceled' still has access until period ends
-            return True
+    if user.has_active_subscription():
+        return True
 
     # Trial users need to check if trial is still valid
     if user.subscription_status == 'trial':
