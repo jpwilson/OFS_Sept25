@@ -86,11 +86,6 @@ def r2_full_url(base):
     return r2_public_url(f"full/{base}")
 
 
-def r2_bounded_url(base, width=1200):
-    """Pre-sized delivery URL — for raw HTML <img> that bypasses getImageUrl()."""
-    return f"https://{settings.R2_PUBLIC_DOMAIN}/cdn-cgi/image/width={width},quality=82,format=auto/full/{base}"
-
-
 def r2_video_url(key):
     return r2_public_url(f"videos/{key}")
 
@@ -159,7 +154,8 @@ def rewrite_html(html, dry_run, stats):
             if is_video_url(url):
                 new = r2_video_url(migrate_video(url, dry_run))
             else:
-                new = r2_bounded_url(migrate_image(url, dry_run))
+                # plain address: /cdn-cgi/image/ resizing 404s on r2.dev, and the app picks the size itself
+                new = r2_full_url(migrate_image(url, dry_run))
             if not dry_run:
                 html = html.replace(url, new)
         except Exception as e:
